@@ -159,64 +159,14 @@ class _SectionListScreenState extends State<SectionListScreen> {
 
   void _showDateMenu() {
     final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 12),
-            ListTile(
-              leading: const Icon(Icons.today),
-              title: const Text('Today'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _setDay(now);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: const Text('Yesterday'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _setDay(yesterday);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.date_range),
-              title: const Text('Custom date range'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickDateRange();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.all_inclusive),
-              title: const Text('All time'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _setAllTime();
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+    showPmaOptions(context, title: 'Show entries from', options: [
+      PmaOption(Icons.today_rounded, 'Today', () => _setDay(now)),
+      PmaOption(Icons.history_rounded, 'Yesterday', () => _setDay(now.subtract(const Duration(days: 1)))),
+      PmaOption(Icons.date_range_rounded, 'Custom date range', _pickDateRange, hint: 'Pick a start and end date'),
+      PmaOption(Icons.all_inclusive_rounded, 'All time', _setAllTime),
+    ]);
   }
+
 
   @override
   Widget build(BuildContext context) {

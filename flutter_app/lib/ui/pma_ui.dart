@@ -158,6 +158,26 @@ class GradientHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop: a floating rounded card with margins next to the sidebar
+    // instead of an edge-to-edge band.
+    if (MediaQuery.sizeOf(context).width >= pmaWideBreakpoint) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            decoration: const BoxDecoration(gradient: Pma.heroGradient),
+            child: Stack(
+              children: [
+                Positioned(right: -40, top: -30, child: _Orb(size: 220, alpha: 0.16)),
+                Positioned(left: -50, bottom: -70, child: _Orb(size: 220, alpha: 0.10)),
+                Padding(padding: const EdgeInsets.all(8), child: child),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.vertical(
         bottom: Radius.circular(bottomRadius),
@@ -906,4 +926,79 @@ class PmaAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
+}
+
+/// One choice in [showPmaOptions].
+class PmaOption {
+  const PmaOption(this.icon, this.title, this.onTap, {this.hint});
+  final IconData icon;
+  final String title;
+  final String? hint;
+  final VoidCallback onTap;
+}
+
+/// A list of choices in the PMA style: a bottom sheet with rounded tiles on
+/// phones, a centred dialog on desktop. The sheet closes before the choice
+/// runs.
+Future<void> showPmaOptions(BuildContext context, {required String title, required List<PmaOption> options}) {
+  Widget body(BuildContext ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+              child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Pma.ink)),
+            ),
+            for (final o in options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: Pma.canvas,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      o.onTap();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(color: Pma.flame.withValues(alpha: 0.13), shape: BoxShape.circle),
+                          child: Icon(o.icon, color: Pma.ember, size: 21),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(o.title, style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+                            if (o.hint != null)
+                              Text(o.hint!, style: const TextStyle(fontSize: 12.5, color: Pma.inkSoft)),
+                          ]),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: Pma.inkSoft),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+  if (MediaQuery.sizeOf(context).width >= pmaWideBreakpoint) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(padding: const EdgeInsets.only(top: 18), child: body(ctx)),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: body(ctx)));
 }

@@ -5,6 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../assistant/voice_io.dart';
+import '../screens/analytics/advanced_analytics_screen.dart';
+import '../screens/analytics/week_analysis_screen.dart';
+import '../screens/automations/automations_screen.dart';
+import '../screens/extraction/extraction_screen.dart';
+import '../screens/presentation/weekly_presentation_screen.dart';
+import '../screens/sections/section_home_screen.dart';
+import '../screens/sections/temp_humidity/temp_humidity_screen.dart';
+import '../screens/settings/settings_screen.dart';
 import '../services/local_storage_service.dart';
 import 'dabba_mascot.dart';
 import 'pma_ui.dart';
@@ -26,6 +34,32 @@ class PmaNav {
 
   static final navigatorKey = GlobalKey<NavigatorState>();
   static final observer = _PmaRouteObserver();
+
+  /// Desktop only: pages open inside the content area (next to the sidebar)
+  /// through this nested navigator.
+  static final contentKey = GlobalKey<NavigatorState>();
+  static final contentObserver = _PmaRouteObserver();
+
+  /// Opens Dabba's explanation of the current page (set by DabbaGuide).
+  static VoidCallback? explain;
+
+  /// Back to the tab's first page in both navigators.
+  static void popToTabs() {
+    contentKey.currentState?.popUntil((r) => r.isFirst);
+    navigatorKey.currentState?.popUntil((r) => r.isFirst);
+  }
+
+  static String? _top(_PmaRouteObserver o) {
+    for (final n in o._stack.reversed) {
+      if (n != null) return n;
+    }
+    return null;
+  }
+
+  /// The page on screen: a page in the desktop content area wins, then a
+  /// page on the root navigator (phones).
+  static void _recompute() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => route.value = _top(contentObserver) ?? _top(observer));
 }
 
 class _PmaRouteObserver extends NavigatorObserver {
@@ -36,24 +70,27 @@ class _PmaRouteObserver extends NavigatorObserver {
     final ctx = navigator?.context;
     if (ctx == null) return null;
     try {
-      // Builders only construct the page widget; this reads its type.
-      return r.builder(ctx).runtimeType.toString();
+      // Builders only construct the page widget. Type checks (not
+      // runtimeType names) so this also works in minified web builds.
+      final w = r.builder(ctx);
+      return switch (w) {
+        SectionHomeScreen() => 'SectionHomeScreen',
+        TempHumidityScreen() => 'TempHumidityScreen',
+        SettingsScreen() => 'SettingsScreen',
+        AutomationsScreen() => 'AutomationsScreen',
+        ExtractionScreen() => 'ExtractionScreen',
+        AdvancedAnalyticsScreen() => 'AdvancedAnalyticsScreen',
+        WeekAnalysisScreen() => 'WeekAnalysisScreen',
+        WeeklyPresentationScreen() => 'WeeklyPresentationScreen',
+        _ => '',
+      };
     } catch (_) {
       return null;
     }
   }
 
-  void _publish() {
-    String? top;
-    for (final n in _stack.reversed) {
-      if (n != null) {
-        top = n;
-        break;
-      }
-    }
-    // Page routes are counted; dialogs and menus (null) keep the page below.
-    WidgetsBinding.instance.addPostFrameCallback((_) => PmaNav.route.value = top);
-  }
+  // Page routes are counted; dialogs and menus (null) keep the page below.
+  void _publish() => PmaNav._recompute();
 
   void _popup(Route<dynamic>? route, int delta) {
     if (route is PageRoute || route == null) return;
@@ -216,6 +253,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     PmaNav.tab.addListener(_onNav);
     PmaNav.route.addListener(_onNav);
     PmaNav.popups.addListener(_onNav);
+    PmaNav.explain = _toggle;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 1600));
       if (!mounted) return;
@@ -229,6 +267,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     PmaNav.tab.removeListener(_onNav);
     PmaNav.route.removeListener(_onNav);
     PmaNav.popups.removeListener(_onNav);
+    if (PmaNav.explain == _toggle) PmaNav.explain = null;
     _hover.dispose();
     _speakingNow.dispose();
     _voice.dispose();
@@ -269,7 +308,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
   }
 
   void _startTour() {
-    PmaNav.navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    PmaNav.popToTabs();
     setState(() {
       _hidden = false;
       _tourStep = 0;
@@ -321,34 +360,78 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     if (ctx == null) return;
     final page = DabbaPages.of(_pageKey);
     _say(page.$2);
-    await showModalBottomSheet<void>(
-      context: ctx,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      builder: (sheet) => _ExplainSheet(
-        title: page.$1,
-        en: page.$2,
-        ur: page.$3,
-        speaking: _speakingNow,
-        onListen: () {
-          _voice.stopSpeaking();
-          _say(page.$2);
-        },
-        onTalk: () {
-          Navigator.pop(sheet);
-          _talk();
-        },
-        onTour: () {
-          Navigator.pop(sheet);
-          _startTour();
-        },
-        onHide: () {
-          Navigator.pop(sheet);
-          setState(() => _hidden = true);
-        },
-      ),
-    );
+    Widget sheet(BuildContext sheetCtx) => _ExplainSheet(
+          title: page.$1,
+          en: page.$2,
+          ur: page.$3,
+          speaking: _speakingNow,
+          onListen: () {
+            _voice.stopSpeaking();
+            _say(page.$2);
+          },
+          onTalk: () {
+            Navigator.pop(sheetCtx);
+            _talk();
+          },
+          onTour: () {
+            Navigator.pop(sheetCtx);
+            _startTour();
+          },
+          onHide: () {
+            Navigator.pop(sheetCtx);
+            setState(() => _hidden = true);
+          },
+        );
+    if (MediaQuery.sizeOf(ctx).width >= pmaWideBreakpoint) {
+      // Desktop: a supporting side panel slides in from the right.
+      await showGeneralDialog<void>(
+        context: ctx,
+        barrierDismissible: true,
+        barrierLabel: 'Close Dabba',
+        barrierColor: Colors.black.withValues(alpha: 0.18),
+        transitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (panelCtx, _, _) => Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: Colors.white,
+            elevation: 16,
+            borderRadius: const BorderRadius.horizontal(left: Radius.circular(28)),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              width: 420,
+              height: double.infinity,
+              child: Column(children: [
+                Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(panelCtx),
+                    ),
+                  ),
+                ),
+                Expanded(child: sheet(panelCtx)),
+              ]),
+            ),
+          ),
+        ),
+        transitionBuilder: (_, anim, _, child) => SlideTransition(
+          position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+              .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+          child: child,
+        ),
+      );
+    } else {
+      await showModalBottomSheet<void>(
+        context: ctx,
+        showDragHandle: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        builder: sheet,
+      );
+    }
     await _voice.stopSpeaking();
     _speakingNow.value = false;
     if (mounted) setState(() => _speaking = false);
@@ -356,7 +439,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
 
   void _talk() {
     _voice.stopSpeaking();
-    PmaNav.navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    PmaNav.popToTabs();
     PmaNav.tab.value = 1;
     setState(() => _open = false);
   }
@@ -371,7 +454,9 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     final keyboard = mq.viewInsets.bottom > 0;
     // The Assistant tab has its own Dabba; stay out of the way there and
     // while typing, except during the tour.
-    if (_hidden || (_tourStep == null && (onAssistant || keyboard || PmaNav.popups.value > 0))) {
+    // Desktop: the sidebar's "Ask Dabba" card replaces the floating Dabba,
+    // which would collide with alert cards in the corner.
+    if (_hidden || (_tourStep == null && (wide || onAssistant || keyboard || PmaNav.popups.value > 0))) {
       return const SizedBox.shrink();
     }
     // Clear of the floating pill bar (68 + 12 margin) with room for the hover.

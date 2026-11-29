@@ -67,7 +67,7 @@ class MainActivity : FlutterActivity() {
      * the newest model is skipped for a few minutes so each command does not
      * wait for the same timeout. Same names as lib/assistant/cloud_models.dart.
      */
-    private val fallbackModelName = "gemini-3.5-flash"
+    private val fallbackModelName = "gemini-3.5-flash-lite"
     private val primaryCooldownMs = 5 * 60_000L
     @Volatile private var primaryBadUntil = 0L
 

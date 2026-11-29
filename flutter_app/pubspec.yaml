@@ -66,6 +66,7 @@ dependencies:
   record: 6.2.0
   flutter_soloud: 4.0.4
   archive: ^3.6.1
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

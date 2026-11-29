@@ -17,6 +17,7 @@ import '../automations/automations_screen.dart';
 import '../../ui/conveyor_hero.dart';
 import '../../ui/pma_ui.dart';
 import '../sections/section_home_screen.dart';
+import '../settings/settings_screen.dart';
 import '../sections/temp_humidity/temp_humidity_screen.dart';
 import '../../assistant/hybrid_ai_factory.dart';
 
@@ -78,9 +79,9 @@ class _TodayScreenState extends State<TodayScreen> {
       backgroundColor: Pma.canvas,
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
+        // Desktop: hero on top, then two columns (what to do / trends).
+        child: LayoutBuilder(builder: (context, box) {
+          final hero = <Widget>[
             GradientHero(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -89,14 +90,37 @@ class _TodayScreenState extends State<TodayScreen> {
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: Colors.white.withValues(alpha: 0.25),
-                          child: Text(
-                            (user?.username.isNotEmpty ?? false)
-                                ? user!.username[0].toUpperCase()
-                                : 'P',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        // Tap the avatar for Settings and Sign out, from any role.
+                        PopupMenuButton<String>(
+                          tooltip: 'Account',
+                          onSelected: (v) {
+                            if (v == 'settings') _open(context, const SettingsScreen());
+                            if (v == 'logout') context.read<AuthProvider>().logout();
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem<String>(
+                              enabled: false,
+                              child: Text('${user?.username ?? ''} · ${user?.role ?? ''}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: Pma.ink)),
+                            ),
+                            const PopupMenuItem(
+                              value: 'settings',
+                              child: ListTile(leading: Icon(Icons.settings_outlined), title: Text('Settings')),
+                            ),
+                            const PopupMenuItem(
+                              value: 'logout',
+                              child: ListTile(leading: Icon(Icons.logout_rounded), title: Text('Sign out')),
+                            ),
+                          ],
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: Colors.white.withValues(alpha: 0.25),
+                            child: Text(
+                              (user?.username.isNotEmpty ?? false)
+                                  ? user!.username[0].toUpperCase()
+                                  : 'P',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -183,6 +207,8 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ),
             ),
+          ];
+          final left = <Widget>[
             if (missing.isNotEmpty)
               _SectionTitle('Still to record',
                   trailing: TrendPill(label: '${missing.length} open', color: Pma.bad)),
@@ -286,6 +312,8 @@ class _TodayScreenState extends State<TodayScreen> {
                 },
               ),
             ),
+          ];
+          final right = <Widget>[
             const _SectionTitle('Readings this week'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -311,8 +339,24 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ),
             ),
-          ],
-        ),
+          ];
+          if (box.maxWidth < 980) {
+            return ListView(padding: EdgeInsets.zero, children: [...hero, ...left, ...right]);
+          }
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ...hero,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
+                  Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
+                ],
+              ),
+            ],
+          );
+        }),
       ),
     );
   }

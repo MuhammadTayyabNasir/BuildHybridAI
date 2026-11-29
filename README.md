@@ -1,5 +1,12 @@
 # PMA — Packing & Monitoring App
 
+[![CI](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml/badge.svg?branch=pma-pivot)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.0-ff6a3d.svg)](CHANGELOG.md)
+![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter)
+![Firebase AI Logic](https://img.shields.io/badge/Firebase%20AI%20Logic-Gemini%20Nano%204%20%2B%20Cloud-FFCA28?logo=firebase)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web%20%7C%20iOS-555)
+
 ![PMA: Dabba the box robot next to a phone showing the PMA dashboard](design/generated/devpost_thumbnail.png)
 
 PMA is a voice-first logbook for snack-factory floor staff. Operators speak or
@@ -8,6 +15,16 @@ do"*, *"aaj main ne kitni entries ki?"*, *"aaj meri koi entry miss to nahi
 hui?"* — and PMA records temperature/humidity readings, answers questions about
 their own entries, and opens the right sheet. It is built for the
 #BuildHybridAI 2026 hackathon on Firebase AI Logic hybrid inference.
+
+## Screenshots
+
+| Today | Assistant | Sections | Weekly presentation |
+|---|---|---|---|
+| ![Today](docs/screenshots/android/02-today.png) | ![Assistant](docs/screenshots/android/06-assistant-saved.png) | ![Sections](docs/screenshots/android/09-sections.png) | ![Presentation](docs/screenshots/android/21-presentation-deck.png) |
+
+Desktop: ![Desktop Today](docs/screenshots/desktop/d03-today.png)
+
+More in [`docs/screenshots/`](docs/screenshots/).
 
 ## For judges: try it in 2 minutes
 
@@ -113,7 +130,14 @@ in release).
   the check is read back with green/yellow/red before saving.
 - **Dabba**, the box-robot mascot, shows what the assistant is doing
   (listening, thinking, speaking, happy after a save, worried at a red value).
-- **Desktop layout**: side rail and centered pages on wide screens.
+- **Weekly presentation** (Insights → Weekly presentation): pick a week; the
+  numbers are computed on the phone, cloud Gemini writes a 7-slide review
+  (English or Urdu), the app draws the charts, Dabba presents it aloud, and it
+  exports as a real PowerPoint file with speaker notes.
+- **Dabba guide**: a first-start tour of every tab, and "explain this page"
+  anytime (bottom sheet on phones, side panel on desktop).
+- **Desktop layout**: a persistent sidebar; pages open next to it, Today in
+  two columns.
 - **Try the demo**: a local demo admin with three weeks of made-up data, no
   account needed (for judges and UI tests).
 
@@ -172,6 +196,40 @@ confirm-before-save, corrections, fast mode, undo and audit fields; missed-entry
 schedules; insights dashboards; batch dictation; automations and Cloud
 Functions; paper-form extraction; and the Chrome web build. `git log`
 on this branch shows each step.
+
+## Project structure
+
+```
+flutter_app/
+  lib/
+    assistant/        voice assistant, hybrid AI (Kotlin bridge / Chrome / cloud), rules parser, Gemini Live
+    analytics/        metrics and the Insights dashboard spec
+    automations/      on-device rules engine and cloud alerts
+    extraction/       paper-form extraction (OCR + Gemini, ditto filling)
+    presentation/     weekly report engine, PPTX writer
+    screens/          UI (home, assistant, insights, sections, settings, admin, presentation)
+    ui/               design system (pma_ui.dart), Dabba mascot and guide, animated hero
+  android/            Kotlin Firebase AI Logic bridge (MainActivity.kt)
+  ios/                iOS project (see docs/IOS_BUILD.md)
+  test/               unit tests (flutter test)
+  tools/playwright/   screenshot walk of the web build
+functions/            Cloud Functions (manager push alerts, server shift checks)
+design/               3D art prompts and generated originals
+docs/                 architecture, submission text, iOS guide, screenshots
+```
+
+## Versioning and releases
+
+PMA follows [Semantic Versioning](https://semver.org). The current version is
+**1.0.0** (`flutter_app/pubspec.yaml`); changes are listed in
+[CHANGELOG.md](CHANGELOG.md) and releases are tagged `vX.Y.Z`. Every push runs
+[CI](.github/workflows/ci.yml): `flutter analyze`, `flutter test`, and web and
+Android builds.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Project resources
 

@@ -310,20 +310,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
           tooltip: 'Admin tools',
           onSelected: (val) => _onAdminMenu(context, val),
           itemBuilder: (_) => [
+            const PopupMenuItem<String>(
+              enabled: false,
+              height: 34,
+              child: Text('ADMIN TOOLS',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Pma.inkSoft)),
+            ),
             if (auth.isAdmin)
-              const PopupMenuItem(value: 'users', child: Text('Manage Users')),
+              const PopupMenuItem(
+                value: 'users',
+                child: _MenuRow(Icons.group_outlined, 'Manage users', 'Accounts and roles'),
+              ),
             const PopupMenuItem(
               value: 'products',
-              child: Text('Manage Products'),
+              child: _MenuRow(Icons.inventory_2_outlined, 'Manage products', 'Names, prices, weights'),
             ),
             const PopupMenuItem(
               value: 'machines',
-              child: Text('Manage Machines'),
+              child: _MenuRow(Icons.precision_manufacturing_outlined, 'Manage machines', 'Per section'),
             ),
             if (auth.isAdmin)
               const PopupMenuItem(
                 value: 'bulkImport',
-                child: Text('Bulk Import'),
+                child: _MenuRow(Icons.upload_file_outlined, 'Bulk import', 'Excel to entries'),
               ),
           ],
         ),
@@ -511,4 +520,27 @@ class _AnalyticsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One admin-menu row: icon in a soft orange circle, title and a hint.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(this.icon, this.title, this.hint);
+  final IconData icon;
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(color: Pma.flame.withValues(alpha: 0.12), shape: BoxShape.circle),
+          child: Icon(icon, size: 19, color: Pma.ember),
+        ),
+        const SizedBox(width: 12),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+          Text(hint, style: const TextStyle(fontSize: 12, color: Pma.inkSoft)),
+        ]),
+      ]);
 }

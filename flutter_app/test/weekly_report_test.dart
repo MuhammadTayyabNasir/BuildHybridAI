@@ -87,4 +87,11 @@ void main() {
     expect(deck.slides[6].notes, 'n6');
     expect(deck.slides[2].chart, SlideChart.defects);
   });
+
+  test('Urdu deck uses Urdu templates and asks the model for Urdu', () async {
+    final deck = await WeeklyDeck.build(stats(), _Ai('not json'), urdu: true);
+    expect(deck.urdu, isTrue);
+    expect(deck.slides.first.title, 'ہفتے کا خلاصہ');
+    expect(deck.slides.first.bullets.first, contains('پیکنگ چیکس'));
+  });
 }

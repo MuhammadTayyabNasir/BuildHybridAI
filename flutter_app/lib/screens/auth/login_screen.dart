@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -37,10 +38,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   );
 
   /// Loops: background drift and floating packs.
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  );
+  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 14));
 
   @override
   void didChangeDependencies() {
@@ -70,10 +68,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     // A real sign-in never sees demo rows left on this device.
     await DemoData.clear(context.read<LocalStorageService>());
     if (!mounted) return;
-    await context.read<AuthProvider>().login(
-      _usernameCtrl.text.trim(),
-      _passwordCtrl.text,
-    );
+    await context.read<AuthProvider>().login(_usernameCtrl.text.trim(), _passwordCtrl.text);
     // error is displayed inline via auth.errorMessage watched in build()
   }
 
@@ -82,19 +77,16 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     setState(() => _signUpError = null);
     await DemoData.clear(context.read<LocalStorageService>());
     if (!mounted) return;
-    final err = await context.read<AuthProvider>().signUp(
-      _usernameCtrl.text.trim(),
-      _passwordCtrl.text,
-    );
+    final err = await context.read<AuthProvider>().signUp(_usernameCtrl.text.trim(), _passwordCtrl.text);
     if (mounted && err != null) setState(() => _signUpError = err);
   }
 
   Future<void> _demo() async {
     final local = context.read<LocalStorageService>();
     if (!DemoData.canStart(local)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('The demo is available on a device or browser where nobody has signed in.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The demo is available on a device or browser where nobody has signed in.')),
+      );
       return;
     }
     final demo = DemoData(
@@ -106,8 +98,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   }
 
   /// 0→1 progress of one entrance step between [start] and [end] (0..1).
-  Animation<double> _step(double start, double end, {Curve curve = Curves.easeOutCubic}) =>
-      CurvedAnimation(parent: _intro, curve: Interval(start, end, curve: curve));
+  Animation<double> _step(double start, double end, {Curve curve = Curves.easeOutCubic}) => CurvedAnimation(
+    parent: _intro,
+    curve: Interval(start, end, curve: curve),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -119,19 +113,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       body: AnimatedBuilder(
         animation: _drift,
         builder: (context, child) => _Backdrop(t: _drift.value, child: child!),
+        // The scroll view spans the whole window, so the mouse wheel works
+        // anywhere on desktop; the content stays centred.
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
+          child: LayoutBuilder(
+            builder: (context, viewport) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isWide ? 440 : double.infinity),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildHero(),
-                    const SizedBox(height: 18),
-                    _buildCard(auth),
-                  ],
+                constraints: BoxConstraints(minHeight: viewport.maxHeight - 36),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: isWide ? 440 : double.infinity),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [_buildHero(), const SizedBox(height: 18), _buildCard(auth)],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -180,8 +177,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(26),
-                      child: Image.asset('assets/images/pma_logo.png', fit: BoxFit.cover,
-                          semanticLabel: 'PMA, Packing and Monitoring App, Hybrid AI and Voice'),
+                      child: Image.asset(
+                        'assets/images/pma_logo.png',
+                        fit: BoxFit.cover,
+                        semanticLabel: 'PMA, Packing and Monitoring App, Hybrid AI and Voice',
+                      ),
                     ),
                   ),
                 ),
@@ -248,131 +248,143 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // Frosted glass card over the moving backdrop.
           Container(
             margin: const EdgeInsets.only(top: 22),
-            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
             decoration: BoxDecoration(
-              color: Colors.white,
               borderRadius: BorderRadius.circular(28),
-              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 14))],
+              boxShadow: const [BoxShadow(color: Color(0x29000000), blurRadius: 30, offset: Offset(0, 14))],
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Tabs(
-                    signUp: _signUp,
-                    onChanged: (v) => setState(() {
-                      _signUp = v;
-                      _signUpError = null;
-                      _formKey.currentState?.reset();
-                    }),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.80),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.2),
                   ),
-                  const SizedBox(height: 16),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Text(
-                      _signUp
-                          ? 'Make your own account to try PMA with real, synced data.'
-                          : 'Welcome back. Sign in with your username.',
-                      key: ValueKey(_signUp),
-                      style: const TextStyle(color: Pma.inkSoft, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _usernameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Username',
-                      prefixIcon: Icon(Icons.person_outline),
-                    ),
-                    autofillHints: const [AutofillHints.username],
-                    textInputAction: TextInputAction.next,
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a username' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _passwordCtrl,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        tooltip: _obscure ? 'Show password' : 'Hide password',
-                        icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
-                    textInputAction: _signUp ? TextInputAction.next : TextInputAction.done,
-                    onFieldSubmitted: (_) => _signUp ? null : _login(),
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return 'Enter a password';
-                      if (_signUp && v.length < 6) return 'At least 6 characters';
-                      return null;
-                    },
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    child: _signUp
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: TextFormField(
-                              controller: _confirmCtrl,
-                              obscureText: _obscure,
-                              decoration: const InputDecoration(
-                                labelText: 'Confirm password',
-                                prefixIcon: Icon(Icons.lock_reset_outlined),
-                              ),
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _createAccount(),
-                              validator: (v) => v != _passwordCtrl.text ? 'Passwords do not match' : null,
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  const SizedBox(height: 16),
-                  if (error != null) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Pma.bad.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Pma.bad.withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.error_outline, color: Pma.bad, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(error, style: const TextStyle(color: Pma.bad, fontSize: 13)),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Tabs(
+                          signUp: _signUp,
+                          onChanged: (v) => setState(() {
+                            _signUp = v;
+                            _signUpError = null;
+                            _formKey.currentState?.reset();
+                          }),
+                        ),
+                        const SizedBox(height: 16),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: Text(
+                            _signUp
+                                ? 'Make your own account to try PMA with real, synced data.'
+                                : 'Welcome back. Sign in with your username.',
+                            key: ValueKey(_signUp),
+                            style: const TextStyle(color: Pma.inkSoft, fontSize: 13),
                           ),
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _usernameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Username',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          autofillHints: const [AutofillHints.username],
+                          textInputAction: TextInputAction.next,
+                          validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a username' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _passwordCtrl,
+                          obscureText: _obscure,
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              tooltip: _obscure ? 'Show password' : 'Hide password',
+                              icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                              onPressed: () => setState(() => _obscure = !_obscure),
+                            ),
+                          ),
+                          autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
+                          textInputAction: _signUp ? TextInputAction.next : TextInputAction.done,
+                          onFieldSubmitted: (_) => _signUp ? null : _login(),
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Enter a password';
+                            if (_signUp && v.length < 6) return 'At least 6 characters';
+                            return null;
+                          },
+                        ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                          child: _signUp
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: TextFormField(
+                                    controller: _confirmCtrl,
+                                    obscureText: _obscure,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Confirm password',
+                                      prefixIcon: Icon(Icons.lock_reset_outlined),
+                                    ),
+                                    textInputAction: TextInputAction.done,
+                                    onFieldSubmitted: (_) => _createAccount(),
+                                    validator: (v) => v != _passwordCtrl.text ? 'Passwords do not match' : null,
+                                  ),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                        const SizedBox(height: 16),
+                        if (error != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Pma.bad.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Pma.bad.withValues(alpha: 0.35)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline, color: Pma.bad, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(error, style: const TextStyle(color: Pma.bad, fontSize: 13)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  SizedBox(
-                    height: 52,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Pma.ink,
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: loading ? null : (_signUp ? _createAccount : _login),
-                      child: loading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                          : Text(_signUp ? 'Create account' : 'Sign in',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
+                            onPressed: loading ? null : (_signUp ? _createAccount : _login),
+                            child: loading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                  )
+                                : Text(
+                                    _signUp ? 'Create account' : 'Sign in',
+                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -415,8 +427,7 @@ class _Backdrop extends StatelessWidget {
           _orb(-80 + 25 * math.cos(a), size.height * 0.55 + 30 * math.sin(a), 260, 0.10),
           _orb(size.width * 0.3 + 20 * math.sin(a * 2), size.height * 0.85, 180, 0.08),
           // Snack packs floating up, each on its own lane and speed.
-          for (var i = 0; i < _packs.length; i++)
-            _floatingPack(size, i),
+          for (var i = 0; i < _packs.length; i++) _floatingPack(size, i),
           child,
         ],
       ),
@@ -424,14 +435,17 @@ class _Backdrop extends StatelessWidget {
   }
 
   Widget _orb(double x, double y, double d, double alpha) => Positioned(
-        left: x,
-        top: y,
-        child: Container(
-          width: d,
-          height: d,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: alpha)),
-        ),
-      );
+    left: x,
+    top: y,
+    child: Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
 
   Widget _floatingPack(Size size, int i) {
     final speed = 0.6 + i * 0.15;
@@ -446,8 +460,12 @@ class _Backdrop extends StatelessWidget {
         opacity: 0.22,
         child: Transform.rotate(
           angle: math.sin((p + i) * 2 * math.pi) * 0.4,
-          child: Image.asset(Pma3d.path(_packs[i]), width: 54, height: 54,
-              errorBuilder: (_, _, _) => const SizedBox.shrink()),
+          child: Image.asset(
+            Pma3d.path(_packs[i]),
+            width: 54,
+            height: 54,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
         ),
       ),
     );
@@ -462,13 +480,13 @@ class _FadeUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: animation,
-        builder: (_, c) => Opacity(
-          opacity: animation.value.clamp(0.0, 1.0),
-          child: Transform.translate(offset: Offset(0, distance * (1 - animation.value)), child: c),
-        ),
-        child: child,
-      );
+    animation: animation,
+    builder: (_, c) => Opacity(
+      opacity: animation.value.clamp(0.0, 1.0),
+      child: Transform.translate(offset: Offset(0, distance * (1 - animation.value)), child: c),
+    ),
+    child: child,
+  );
 }
 
 class _Tabs extends StatelessWidget {
@@ -479,30 +497,27 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget tab(String label, bool value) => Expanded(
-          child: Semantics(
-            button: true,
-            selected: signUp == value,
-            child: GestureDetector(
-              onTap: () => onChanged(value),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: signUp == value ? Pma.ink : Colors.transparent,
-                  borderRadius: BorderRadius.circular(21),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: signUp == value ? Colors.white : Pma.inkSoft,
-                  ),
-                ),
-              ),
+      child: Semantics(
+        button: true,
+        selected: signUp == value,
+        child: GestureDetector(
+          onTap: () => onChanged(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: signUp == value ? Pma.ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(21),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(fontWeight: FontWeight.w700, color: signUp == value ? Colors.white : Pma.inkSoft),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: Pma.canvas, borderRadius: BorderRadius.circular(25)),
@@ -517,32 +532,32 @@ class _DemoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: Ink(
-          height: 52,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(26),
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(26),
-            onTap: onPressed,
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.play_circle_fill_rounded, color: Pma.ember),
-                SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Try the demo, no login',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Pma.ember, fontWeight: FontWeight.w800, fontSize: 16),
-                  ),
-                ),
-              ],
+    color: Colors.transparent,
+    child: Ink(
+      height: 52,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(26),
+        onTap: onPressed,
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.play_circle_fill_rounded, color: Pma.ember),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Try the demo, no login',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Pma.ember, fontWeight: FontWeight.w800, fontSize: 16),
+              ),
             ),
-          ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

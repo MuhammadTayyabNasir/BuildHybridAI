@@ -13,6 +13,8 @@ import '../../assistant/hybrid_ai_factory.dart';
 import '../../assistant/voice_io.dart';
 import '../../core/constants/sections.dart';
 import '../../presentation/pptx_export.dart';
+import '../../presentation/save_file.dart'
+    if (dart.library.js_interop) '../../presentation/save_file_web.dart';
 import '../../presentation/weekly_report.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/th_threshold_service.dart';
@@ -37,6 +39,7 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
   bool _presenting = false;
   bool _exporting = false;
   bool _speaking = false;
+  bool _urdu = false;
   int _page = 0;
   final _pages = PageController();
   final _voice = VoiceIo();
@@ -75,7 +78,7 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
       reports: local.getTempHumidityReports(),
       threshold: thresholds.forSection,
     );
-    final deck = await WeeklyDeck.build(stats, createHybridAi());
+    final deck = await WeeklyDeck.build(stats, createHybridAi(), urdu: _urdu);
     if (!mounted) return;
     _keys
       ..clear()
@@ -105,7 +108,7 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
         await _pages.animateToPage(i, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
       }
       setState(() => _speaking = true);
-      final spoke = await _voice.say(deck.slides[i].notes, urdu: false);
+      final spoke = await _voice.say(deck.slides[i].notes, urdu: deck.urdu);
       if (!spoke) await Future<void>.delayed(const Duration(seconds: 4));
       if (!mounted) return;
       setState(() => _speaking = false);
@@ -139,10 +142,10 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
       );
       final name = 'PMA-weekly-${deck.stats.start.year}-${deck.stats.start.month}-${deck.stats.start.day}.pptx';
       if (kIsWeb) {
-        await SharePlus.instance.share(ShareParams(
-          files: [XFile.fromData(bytes, name: name, mimeType: _pptxMime)],
-          fileNameOverrides: [name],
-        ));
+        await downloadFile(bytes, name, _pptxMime);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Downloaded $name')));
+        }
       } else {
         final dir = await getTemporaryDirectory();
         final file = File('${dir.path}/$name');
@@ -207,6 +210,23 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
                       ),
                   ]),
                 ),
+                const SizedBox(height: 10),
+                Row(children: [
+                  const Text('Language', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 10),
+                  for (final (label, ur) in const [('English', false), ('اردو', true)])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _urdu == ur,
+                        onSelected: (_) => setState(() {
+                          _urdu = ur;
+                          _deck = null;
+                        }),
+                      ),
+                    ),
+                ]),
                 const SizedBox(height: 14),
                 Row(children: [
                   Expanded(
@@ -261,7 +281,11 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
               ]),
             ),
             const SizedBox(height: 10),
-            AspectRatio(
+            Center(
+              child: ConstrainedBox(
+                // Readable on desktop: the slide does not grow past ~820 px.
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: AspectRatio(
               aspectRatio: 16 / 9,
               child: PageView.builder(
                 controller: _pages,
@@ -279,6 +303,8 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
                     ),
                   ),
                 ),
+              ),
+            ),
               ),
             ),
             const SizedBox(height: 10),
@@ -305,7 +331,11 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
                   const Icon(Icons.record_voice_over_rounded, color: Pma.ember, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(deck.slides[_page].notes, style: const TextStyle(color: Pma.ink, height: 1.4)),
+                    child: Text(
+                      deck.slides[_page].notes,
+                      textDirection: deck.urdu ? TextDirection.rtl : TextDirection.ltr,
+                      style: const TextStyle(color: Pma.ink, height: 1.5),
+                    ),
                   ),
                 ]),
               ),
@@ -372,6 +402,7 @@ class _Slide extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = deck.slides[index];
     final st = deck.stats;
+    final dir = deck.urdu ? TextDirection.rtl : TextDirection.ltr;
     return SizedBox(
       width: 960,
       height: 540,
@@ -388,13 +419,20 @@ class _Slide extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(54, 36, 44, 30),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('WEEKLY REVIEW · ${st.label.toUpperCase()}',
+              Text(deck.urdu ? 'ہفتہ وار جائزہ · ${st.label}' : 'WEEKLY REVIEW · ${st.label.toUpperCase()}',
                   style: const TextStyle(color: Pma.ember, fontWeight: FontWeight.w800, fontSize: 14, letterSpacing: 1.2)),
               const SizedBox(height: 6),
-              Text(s.title, style: const TextStyle(color: Pma.ink, fontWeight: FontWeight.w800, fontSize: 38, height: 1.1)),
+              Text(
+                s.title,
+                textDirection: dir,
+                style: TextStyle(color: Pma.ink, fontWeight: FontWeight.w800, fontSize: deck.urdu ? 34 : 38, height: deck.urdu ? 1.5 : 1.1),
+              ),
               const SizedBox(height: 22),
               Expanded(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // Urdu mirrors the slide: bullets right, chart left.
+                child: Directionality(
+                  textDirection: dir,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(
                     flex: 5,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -408,14 +446,28 @@ class _Slide extends StatelessWidget {
                               height: 10,
                               decoration: const BoxDecoration(color: Pma.flame, shape: BoxShape.circle),
                             ),
-                            Expanded(child: Text(b, style: const TextStyle(fontSize: 21, color: Pma.ink, height: 1.3))),
+                            Expanded(
+                              child: Text(
+                                b,
+                                textDirection: dir,
+                                style: TextStyle(fontSize: deck.urdu ? 20 : 21, color: Pma.ink, height: deck.urdu ? 1.6 : 1.3),
+                              ),
+                            ),
                           ]),
                         ),
                     ]),
                   ),
                   const SizedBox(width: 28),
-                  Expanded(flex: 6, child: _SlideChart(chart: s.chart, stats: st)),
+                  Expanded(
+                    flex: 6,
+                    // Charts keep left-to-right numbers and labels.
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: _SlideChart(chart: s.chart, stats: st),
+                    ),
+                  ),
                 ]),
+                ),
               ),
               Row(children: [
                 Image.asset('assets/images/pma_mark.png', width: 26, height: 26, errorBuilder: (_, _, _) => const SizedBox()),

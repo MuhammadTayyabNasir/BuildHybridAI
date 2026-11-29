@@ -199,10 +199,13 @@ class DeckSlide {
 }
 
 class WeeklyDeck {
-  const WeeklyDeck({required this.stats, required this.slides, required this.source});
+  const WeeklyDeck({required this.stats, required this.slides, required this.source, this.urdu = false});
   final WeeklyStats stats;
   final List<DeckSlide> slides;
   final AnswerSource source;
+
+  /// Slides and narration in Urdu script (right-to-left) instead of English.
+  final bool urdu;
 
   static const _order = [
     SlideChart.kpis,
@@ -217,16 +220,23 @@ class WeeklyDeck {
   /// Builds the deck: Gemini (cloud, through Firebase AI Logic) writes titles,
   /// bullets and narration from the numbers; without a model, or if its reply
   /// is not valid, the same slides are worded from fixed templates.
-  static Future<WeeklyDeck> build(WeeklyStats stats, HybridAi? ai) async {
-    final fallback = WeeklyDeck(stats: stats, slides: _template(stats), source: AnswerSource.rules);
+  static Future<WeeklyDeck> build(WeeklyStats stats, HybridAi? ai, {bool urdu = false}) async {
+    final fallback = WeeklyDeck(
+      stats: stats,
+      slides: urdu ? _templateUr(stats) : _template(stats),
+      source: AnswerSource.rules,
+      urdu: urdu,
+    );
     if (ai == null || stats.isEmpty) return fallback;
-    final answer = await ai.generate(_prompt(stats), cloudOnly: true);
+    final answer = await ai.generate(_prompt(stats, urdu: urdu), cloudOnly: true);
     if (answer == null) return fallback;
-    final slides = _parse(answer.text, stats);
-    return slides == null ? fallback : WeeklyDeck(stats: stats, slides: slides, source: answer.source);
+    final slides = _parse(answer.text, stats, urdu: urdu);
+    return slides == null
+        ? fallback
+        : WeeklyDeck(stats: stats, slides: slides, source: answer.source, urdu: urdu);
   }
 
-  static String _prompt(WeeklyStats s) => '''
+  static String _prompt(WeeklyStats s, {bool urdu = false}) => '''
 You are the QC analyst of a snack factory presenting the weekly packing and
 monitoring review to the plant manager. Using ONLY these numbers (do not invent
 any other numbers, names or causes), write a 7-slide presentation.
@@ -238,9 +248,10 @@ for next week, based only on the numbers).
 Return ONLY JSON: {"slides":[{"id":"kpis","title":"...","bullets":["...","..."],"notes":"..."}]}
 Titles at most 8 words. 2 to 4 bullets per slide, each at most 14 words.
 "notes" is what the presenter says aloud: 2 or 3 friendly sentences.
+${urdu ? 'Write every title, bullet and note in Urdu script (اردو), natural factory-floor Urdu, digits as 0-9. Keep the "id" values in English.' : 'Write in English.'}
 Numbers: ${jsonEncode(s.toJson())}''';
 
-  static List<DeckSlide>? _parse(String text, WeeklyStats stats) {
+  static List<DeckSlide>? _parse(String text, WeeklyStats stats, {bool urdu = false}) {
     try {
       final start = text.indexOf('{');
       final end = text.lastIndexOf('}');
@@ -249,7 +260,7 @@ Numbers: ${jsonEncode(s.toJson())}''';
       final raw = (json['slides'] as List).cast<Map<String, dynamic>>();
       if (raw.length < 5) return null;
       const ids = ['kpis', 'dailyChecks', 'defects', 'sections', 'environment', 'products', 'actions'];
-      final templ = _template(stats);
+      final templ = urdu ? _templateUr(stats) : _template(stats);
       final out = <DeckSlide>[];
       for (var i = 0; i < ids.length; i++) {
         final m = raw.firstWhere((r) => r['id'] == ids[i], orElse: () => i < raw.length ? raw[i] : <String, dynamic>{});
@@ -354,4 +365,84 @@ Numbers: ${jsonEncode(s.toJson())}''';
       ),
     ];
   }
+
+  /// Urdu wording of [_template], used offline or if the model reply fails.
+  static List<DeckSlide> _templateUr(WeeklyStats s) {
+    final pr = s.passRate.round();
+    final prev = s.prevPassRate?.round();
+    final weak = s.weakestSection == null ? null : _sectionUr(s.weakestSection!);
+    const defectUr = {'Weight': 'وزن', 'Leakage': 'لیکج', 'Printing': 'پرنٹنگ', 'Moisture': 'نمی'};
+    final topD = s.topDefect == null ? null : defectUr[s.topDefect];
+    final busiest = s.checksPerDay.indexOf(s.checksPerDay.reduce((a, b) => a > b ? a : b));
+    const days = ['پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ', 'اتوار'];
+    return [
+      DeckSlide(
+        chart: SlideChart.kpis,
+        title: 'ہفتے کا خلاصہ',
+        bullets: [
+          '${s.checks} پیکنگ چیکس، $pr فیصد تمام چیکس میں پاس${prev == null ? '' : ' (پچھلا ہفتہ $prev فیصد)'}',
+          '${s.readings} درجہ حرارت/نمی ریڈنگز، ${s.redReadings} سرخ حد سے اوپر',
+        ],
+        notes: 'اس ہفتے ٹیم نے ${s.checks} پیکنگ چیکس کیے اور $pr فیصد تمام چیکس میں پاس ہوئے۔ '
+            '${s.readings} ریڈنگز میں سے ${s.redReadings} سرخ حد سے اوپر تھیں۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.dailyChecks,
+        title: 'روزانہ چیکس',
+        bullets: [
+          'سب سے زیادہ: ${days[busiest]} کو ${s.checksPerDay[busiest].round()} چیکس',
+          'پچھلے ہفتے کل ${s.prevChecks} چیکس',
+        ],
+        notes: 'سب سے زیادہ چیکس ${days[busiest]} کو ہوئے۔ پچھلے ہفتے کل ${s.prevChecks} چیکس ہوئے تھے۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.defects,
+        title: 'کون سے چیکس فیل ہوئے',
+        bullets: [
+          for (final d in s.defects.entries) '${defectUr[d.key]}: ${d.value} (پچھلا ہفتہ ${s.prevDefects[d.key] ?? 0})',
+        ],
+        notes: topD == null ? 'اس ہفتے کوئی چیک فیل نہیں ہوا۔' : 'اس ہفتے سب سے بڑا مسئلہ $topD رہا۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.sections,
+        title: 'سیکشن کے لحاظ سے پاس ریٹ',
+        bullets: [
+          if (weak != null) 'سب سے کمزور سیکشن: $weak، ${s.sectionPassRate[s.weakestSection]!.round()} فیصد',
+        ],
+        notes: weak == null ? 'اس ہفتے کسی سیکشن میں چیکس نہیں ہوئے۔' : 'اس ہفتے $weak پر سب سے زیادہ توجہ چاہیے۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.environment,
+        title: 'درجہ حرارت اور نمی',
+        bullets: ['${s.readings} ریڈنگز', '${s.redReadings} سرخ حد سے اوپر'],
+        notes: '${s.readings} میں سے ${s.redReadings} ریڈنگز سرخ حد سے اوپر گئیں۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.products,
+        title: 'اہم پروڈکٹس',
+        bullets: [for (final p in s.topProducts.take(3)) '${p.$1}: ${p.$2} چیکس، ${p.$3.round()} فیصد پاس'],
+        notes: s.topProducts.isEmpty ? 'اس ہفتے کوئی پیکنگ چیک نہیں ہوا۔' : 'سب سے زیادہ ${s.topProducts.first.$1} کو چیک کیا گیا۔',
+      ),
+      DeckSlide(
+        chart: SlideChart.none,
+        title: 'اگلے ہفتے کے اقدامات',
+        bullets: [
+          if (topD != null) '$topD کے چیکس پر خاص توجہ',
+          if (weak != null) '$weak کا سپروائزر کے ساتھ جائزہ',
+          if (s.redReadings > 0) 'جہاں ریڈنگ سرخ ہوئی وہاں ہوا کا نظام چیک کریں',
+          'ہر ریڈنگ وقت پر درج کریں',
+        ],
+        notes: 'اگلے ہفتے بڑے مسائل پر توجہ دیں اور ہر ریڈنگ وقت پر درج کریں۔',
+      ),
+    ];
+  }
+
+  static String _sectionUr(String id) => const {
+        'chips': 'چپس',
+        'peri_peri': 'پیری پیری',
+        'nimko': 'نمکو',
+        'wafer': 'ویفر',
+        'chocolate': 'چاکلیٹ',
+      }[id] ??
+      id;
 }
