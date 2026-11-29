@@ -11,7 +11,6 @@ import '../../core/constants/sections.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/th_threshold_service.dart';
-import '../../ui/dabba_mascot.dart';
 import '../../ui/pma_ui.dart';
 import '../../assistant/hybrid_ai_factory.dart';
 
@@ -156,10 +155,12 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
           if (rules.isEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: DabbaSays(
-                mood: DabbaMood.thinking,
-                message: 'No rules yet. Tap "Suggest" and I will propose some from '
-                    'your readings, or add one with "New rule".',
+              child: PmaEmpty(
+                image: 'tile_automations',
+                size: 120,
+                title: 'No rules yet',
+                message: 'Tap "Suggest" and Dabba will propose some from your readings, '
+                    'or add one with "New rule".',
               ),
             ),
           for (final r in rules)
@@ -222,9 +223,11 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
           if (svc.inbox.isEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: DabbaSays(
-                mood: DabbaMood.sleeping,
-                message: 'All quiet. Alerts will appear here when a rule fires.',
+              child: PmaEmpty(
+                image: 'empty_alerts',
+                size: 140,
+                title: 'All quiet',
+                message: 'Alerts will appear here when a rule fires.',
               ),
             ),
           for (final e in svc.inbox)

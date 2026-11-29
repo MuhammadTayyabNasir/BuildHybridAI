@@ -40,6 +40,116 @@ class Pma {
   };
 }
 
+/// One of the glossy 3D illustrations in `assets/images/3d/` (made from
+/// `design/ASSET_PROMPTS_V2.md`), with a slow floating motion so the screen
+/// feels alive. The motion stops when the system asks for reduced motion.
+class Pma3d extends StatefulWidget {
+  const Pma3d(this.name, {super.key, this.size = 120, this.float = true, this.label});
+
+  /// File name without extension, e.g. `sec_chips` or `empty_alerts`.
+  final String name;
+  final double size;
+  final bool float;
+
+  /// Screen-reader label; null hides the image from screen readers.
+  final String? label;
+
+  static String path(String name) => 'assets/images/3d/$name.webp';
+
+  @override
+  State<Pma3d> createState() => _Pma3dState();
+}
+
+class _Pma3dState extends State<Pma3d> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = !widget.float || MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (still) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      Pma3d.path(widget.name),
+      width: widget.size,
+      height: widget.size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: widget.label,
+      excludeFromSemantics: widget.label == null,
+      errorBuilder: (_, _, _) => SizedBox(width: widget.size, height: widget.size),
+    );
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => Transform.translate(
+        offset: Offset(0, (Curves.easeInOut.transform(_c.value) - 0.5) * widget.size * 0.06),
+        child: child,
+      ),
+      child: image,
+    );
+  }
+}
+
+/// Empty state: a 3D illustration, a short title and one helpful line.
+class PmaEmpty extends StatelessWidget {
+  const PmaEmpty({
+    super.key,
+    required this.image,
+    required this.title,
+    this.message,
+    this.action,
+    this.size = 160,
+  });
+
+  final String image;
+  final String title;
+  final String? message;
+  final Widget? action;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Pma3d(image, size: size),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Pma.ink),
+            ),
+            if (message != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Pma.inkSoft, height: 1.35),
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: 14), action!],
+          ],
+        ),
+      );
+}
+
 /// Rounded gradient header with soft decorative circles.
 class GradientHero extends StatelessWidget {
   const GradientHero({super.key, required this.child, this.bottomRadius = 32});
@@ -286,7 +396,9 @@ class PillNavItem {
   final String label;
 }
 
-/// Floating pill bottom navigation with a dark circle behind the active icon.
+/// Floating pill bottom navigation. The active tab is a dark capsule with its
+/// icon and label; the others show a small label under the icon so every tab
+/// is named.
 class PillNavBar extends StatelessWidget {
   const PillNavBar({
     super.key,
@@ -305,7 +417,7 @@ class PillNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Container(
-          height: 66,
+          height: 68,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -319,29 +431,68 @@ class PillNavBar extends StatelessWidget {
             ],
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (var i = 0; i < items.length; i++)
-                Semantics(
-                  button: true,
-                  selected: i == index,
-                  label: items[i].label,
-                  child: InkResponse(
-                    onTap: () => onTap(i),
-                    radius: 32,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i == index ? Pma.ink : Colors.transparent,
-                      ),
-                      child: Icon(
-                        items[i].icon,
-                        color: i == index ? Colors.white : Pma.inkSoft,
-                        size: 24,
+                Expanded(
+                  flex: i == index ? 4 : 2,
+                  child: Semantics(
+                    button: true,
+                    selected: i == index,
+                    label: items[i].label,
+                    excludeSemantics: true,
+                    child: InkResponse(
+                      onTap: () => onTap(i),
+                      radius: 36,
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          height: 52,
+                          padding: EdgeInsets.symmetric(horizontal: i == index ? 12 : 4),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(26),
+                            color: i == index ? Pma.ink : Colors.transparent,
+                          ),
+                          child: i == index
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(items[i].icon, color: Colors.white, size: 22),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        items[i].label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.fade,
+                                        softWrap: false,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(items[i].icon, color: Pma.inkSoft, size: 22),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      items[i].label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.fade,
+                                      softWrap: false,
+                                      style: const TextStyle(
+                                        color: Pma.inkSoft,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
                       ),
                     ),
                   ),

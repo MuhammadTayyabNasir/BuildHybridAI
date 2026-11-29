@@ -119,38 +119,31 @@ class _TodayScreenState extends State<TodayScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
-                          child: KpiTile(
-                            onDark: true,
-                            caption: 'Readings today',
-                            value: '${readings7.last.toInt()}',
-                            pill: readingTrend == null
-                                ? null
-                                : TrendPill(
-                                    label: '${readingTrend.abs().toStringAsFixed(0)}%',
-                                    up: readingTrend >= 0,
-                                    onDark: true,
-                                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              KpiTile(
+                                onDark: true,
+                                caption: 'Readings today',
+                                value: '${readings7.last.toInt()}',
+                                pill: _trendPill(readings7.last, readingTrend),
+                              ),
+                              const SizedBox(height: 12),
+                              KpiTile(
+                                onDark: true,
+                                caption: 'Packing checks today',
+                                value: '${entries7.last.toInt()}',
+                                pill: _trendPill(entries7.last, entryTrend),
+                              ),
+                            ],
                           ),
                         ),
-                        Expanded(
-                          child: KpiTile(
-                            onDark: true,
-                            caption: 'Packing checks',
-                            value: '${entries7.last.toInt()}',
-                            pill: entryTrend == null
-                                ? null
-                                : TrendPill(
-                                    label: '${entryTrend.abs().toStringAsFixed(0)}%',
-                                    up: entryTrend >= 0,
-                                    onDark: true,
-                                  ),
-                          ),
-                        ),
+                        const Pma3d('today_hero', size: 136),
                       ],
                     ),
                     const SizedBox(height: 18),
@@ -231,10 +224,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 return PmaCard(
                   onTap: () => AutomationsScreen.open(context),
                   child: Row(children: [
-                    CircleAvatar(
-                      backgroundColor: Pma.flame.withValues(alpha: 0.12),
-                      child: const Icon(Icons.bolt_rounded, color: Pma.ember),
-                    ),
+                    const Pma3d('tile_automations', size: 52, float: false),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,10 +247,7 @@ class _TodayScreenState extends State<TodayScreen> {
               child: PmaCard(
                 onTap: () => _open(context, const ExtractionScreen()),
                 child: const Row(children: [
-                  CircleAvatar(
-                    backgroundColor: Color(0x1FFF6A3D),
-                    child: Icon(Icons.document_scanner_outlined, color: Pma.ember),
-                  ),
+                  Pma3d('tile_scan', size: 52, float: false),
                   SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -329,6 +316,17 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
+  /// Today against the 6-day average. Hidden while today is still at zero
+  /// (early in the shift), where "-100%" would only alarm people.
+  Widget? _trendPill(double today, double? trend) {
+    if (trend == null || today == 0) return null;
+    return TrendPill(
+      label: '${trend.abs().toStringAsFixed(0)}% vs avg',
+      up: trend >= 0,
+      onDark: true,
+    );
+  }
+
   void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 }
@@ -373,10 +371,7 @@ class _SectionTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(section.imagePath, width: 36, height: 36, fit: BoxFit.cover),
-              ),
+              Pma3d(section.art, size: 40, float: false),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(section.name,

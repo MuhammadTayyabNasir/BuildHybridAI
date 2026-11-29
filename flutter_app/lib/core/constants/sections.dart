@@ -10,6 +10,9 @@ class SectionInfo {
     required this.imagePath,
     required this.moistureRule,
   });
+
+  /// 3D illustration name in `assets/images/3d/` (see `Pma3d`).
+  String get art => 'sec_$id';
 }
 
 class Sections {

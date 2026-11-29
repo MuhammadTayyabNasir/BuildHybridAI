@@ -90,22 +90,37 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildLogo() {
     return Column(
       children: [
-        // The PMA logo already carries the name and tagline.
-        Container(
-          width: 200,
-          height: 200,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 24)],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(32),
-            child: Image.asset('assets/images/pma_logo.png', fit: BoxFit.cover,
-                semanticLabel: 'PMA, Package Monitoring App, Hybrid AI and Voice'),
+        // 3D hero (a claw lifting a snack pack) with the PMA logo, which
+        // carries the name and tagline, tucked in front of it.
+        SizedBox(
+          width: 280,
+          height: 210,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Positioned(right: 0, top: 0, child: Pma3d('login_hero', size: 200)),
+              Positioned(
+                left: 8,
+                bottom: 4,
+                child: Container(
+                  width: 112,
+                  height: 112,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 24)],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.asset('assets/images/pma_logo.png', fit: BoxFit.cover,
+                        semanticLabel: 'PMA, Packing and Monitoring App, Hybrid AI and Voice'),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         const Text(
           'Speak it. Check it. Save it.',
           style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),

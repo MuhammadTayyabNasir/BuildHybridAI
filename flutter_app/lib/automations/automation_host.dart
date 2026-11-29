@@ -99,8 +99,16 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(e.en, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(e.ur, textDirection: TextDirection.rtl),
+          // Short on screen; the full text stays in the Automations inbox.
+          Text(e.en,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(e.ur,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
+              style: const TextStyle(fontSize: 12)),
         ],
       ),
     ));

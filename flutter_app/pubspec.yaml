@@ -87,6 +87,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/3d/
     - assets/icon/
 msix_config:
   display_name: PMA

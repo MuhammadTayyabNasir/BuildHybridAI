@@ -319,11 +319,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: SyncStatusBadge(),
           ),
         IconButton(
-          icon: const Icon(Icons.download),
-          tooltip: 'Download Daily Report',
-          onPressed: () => _showReportDialog(context),
-        ),
-        IconButton(
           icon: const Icon(Icons.settings),
           tooltip: 'Settings',
           onPressed: () => Navigator.push(
@@ -357,6 +352,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: const Icon(Icons.more_vert),
           onSelected: (val) {
             if (val == 'logout') context.read<AuthProvider>().logout();
+            if (val == 'report') _showReportDialog(context);
           },
           itemBuilder: (_) => [
             PopupMenuItem(
@@ -379,6 +375,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const PopupMenuDivider(),
+            const PopupMenuItem(
+              value: 'report',
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.download),
+                title: Text('Download daily report'),
+              ),
+            ),
             const PopupMenuItem(value: 'logout', child: Text('Sign Out')),
           ],
         ),
@@ -435,53 +439,38 @@ class _SectionCard extends StatelessWidget {
         .watch<MachinesProvider>()
         .forSection(section.id)
         .length;
-    return GestureDetector(
+    return PmaCard(
+      padding: EdgeInsets.zero,
       onTap: onTap,
-      child: Card(
-        clipBehavior: Clip.hardEdge,
-        child: Stack(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Pma.radius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color.withValues(alpha: 0.16), Colors.white],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Positioned.fill(
-              child: Image.asset(
-                section.imagePath,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    Container(color: color.withValues(alpha: 0.1)),
-              ),
-            ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, color.withValues(alpha: 0.88)],
-                  ),
+            Expanded(
+              child: Center(
+                child: LayoutBuilder(
+                  builder: (_, c) => Pma3d(section.art, size: c.biggest.shortestSide),
                 ),
               ),
             ),
-            Positioned(
-              bottom: 12,
-              left: 12,
-              right: 12,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    section.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
-                    ),
-                  ),
-                  Text(
-                    machineCount > 0 ? '$machineCount machines' : 'Loading…',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
-              ),
+            Text(
+              section.name,
+              style: const TextStyle(color: Pma.ink, fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              machineCount > 0
+                  ? '$machineCount ${machineCount == 1 ? 'machine' : 'machines'}'
+                  : 'Loading…',
+              style: const TextStyle(color: Pma.inkSoft, fontSize: 12),
             ),
           ],
         ),
@@ -499,42 +488,31 @@ class _AnalyticsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
+    return PmaCard(
+      padding: EdgeInsets.zero,
       onTap: onTap,
-      child: Card(
-        clipBehavior: Clip.hardEdge,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [const Color(0xFF1A237E), const Color(0xFF283593)]
-                  : [const Color(0xFF3949AB), const Color(0xFF1A237E)],
-            ),
-          ),
-          child: const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.analytics, size: 40, color: Colors.white70),
-                SizedBox(height: 10),
-                Text(
-                  'Analytics',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Pma.radius),
+          gradient: Pma.heroGradient,
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Center(
+                child: LayoutBuilder(
+                  builder: (_, c) => Pma3d('tile_insights', size: c.biggest.shortestSide),
                 ),
-                Text(
-                  'Charts & Reports',
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-              ],
+              ),
             ),
-          ),
+            const Text(
+              'Analytics',
+              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const Text('Charts & reports', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          ],
         ),
       ),
     );

@@ -382,7 +382,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     return Scaffold(
       backgroundColor: Pma.canvas,
       appBar: AppBar(
-        title: const Text('PMA Assistant'),
+        title: const Text('Dabba'),
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         flexibleSpace: Container(
@@ -413,8 +413,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
             child: ListView.builder(
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              itemCount: _turns.length,
+              // Until the first message, tappable examples under the greeting.
+              itemCount: _turns.length + (_turns.length == 1 ? 1 : 0),
               itemBuilder: (_, i) {
+                if (i == _turns.length) {
+                  return _Examples(urdu: _urdu, onTap: _busy ? null : _send);
+                }
                 final turn = _turns[i];
                 if (turn.fromUser) return _UserBubble(turn.text);
                 return _BotBubble(reply: turn.reply!, urdu: _urdu);
@@ -473,6 +477,47 @@ class _AssistantScreenState extends State<AssistantScreen> {
       ),
     );
   }
+}
+
+/// Example commands the operator can tap instead of typing.
+class _Examples extends StatelessWidget {
+  const _Examples({required this.urdu, required this.onTap});
+  final bool urdu;
+  final ValueChanged<String>? onTap;
+
+  static const _en = [
+    'Peri Peri humidity 45',
+    'Any missed entries today?',
+    "Today's report",
+    'Why does humidity make chips soggy?',
+  ];
+  static const _roman = [
+    'Peri Peri ki humidity 45 dal do',
+    'Aaj meri koi entry miss to nahi hui?',
+    'Aaj ki report kya hai',
+    'Chips ki sheet kholo',
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in urdu ? _roman : _en)
+              ActionChip(
+                avatar: const Icon(Icons.north_west, size: 14, color: Pma.ember),
+                label: Text(t),
+                labelStyle: const TextStyle(fontSize: 12.5, color: Pma.ink),
+                backgroundColor: Colors.white,
+                side: BorderSide(color: Pma.flame.withValues(alpha: 0.35)),
+                shape: const StadiumBorder(),
+                onPressed: onTap == null ? null : () => onTap!(t),
+              ),
+          ],
+        ),
+      );
 }
 
 class _LangSwitch extends StatelessWidget {

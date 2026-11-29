@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../ui/dabba_mascot.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -270,7 +269,7 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
   Widget _buildEmpty() {
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Dabba(mood: DabbaMood.thinking, size: 96),
+        const Pma3d('empty_entries', size: 140),
         const SizedBox(height: 16),
         const Text('No entries for selected filters', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
         const SizedBox(height: 8),

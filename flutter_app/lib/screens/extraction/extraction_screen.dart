@@ -160,10 +160,19 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
                 ]),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(12, 8, 0, 0),
-                  child: Text(
-                    'Photograph a packing sheet or upload a scanned PDF. Ditto marks (") are '
-                    'filled from the row above, and you review every row before it is saved.',
-                    style: TextStyle(color: Colors.white),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Photograph a packing sheet or upload a scanned PDF. Ditto marks (") are '
+                          'filled from the row above, and you review every row before it is saved.',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Pma3d('empty_scan', size: 112),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 12),
