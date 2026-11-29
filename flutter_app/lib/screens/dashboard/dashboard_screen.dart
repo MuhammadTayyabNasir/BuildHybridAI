@@ -269,31 +269,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       flexibleSpace: Container(
         decoration: const BoxDecoration(gradient: Pma.heroGradient),
       ),
+      // Same title size as every other PMA header; settings, report and
+      // sign-out live in the menu so the bar is not crowded on phones.
+      titleTextStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+      ),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/images/pma_mark.png',
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
           const Flexible(
-            child: Text(
-              'Sections',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
+            child: Text('Sections', overflow: TextOverflow.ellipsis),
           ),
           if (auth.isOfflineMode)
             Container(
@@ -318,14 +305,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             padding: EdgeInsets.only(right: 4),
             child: SyncStatusBadge(),
           ),
-        IconButton(
-          icon: const Icon(Icons.settings),
-          tooltip: 'Settings',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SettingsScreen()),
-          ),
-        ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.admin_panel_settings),
           tooltip: 'Admin tools',
@@ -350,9 +329,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert),
+          tooltip: 'Menu',
           onSelected: (val) {
             if (val == 'logout') context.read<AuthProvider>().logout();
             if (val == 'report') _showReportDialog(context);
+            if (val == 'settings') {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            }
           },
           itemBuilder: (_) => [
             PopupMenuItem(
@@ -375,6 +361,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const PopupMenuDivider(),
+            const PopupMenuItem(
+              value: 'settings',
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.settings),
+                title: Text('Settings'),
+              ),
+            ),
             const PopupMenuItem(
               value: 'report',
               child: ListTile(

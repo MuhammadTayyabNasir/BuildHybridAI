@@ -100,7 +100,7 @@ in release).
 |---|---|---|
 | Android | Gemini Nano via Firebase AI Logic (Kotlin bridge) | Cloud Gemini, then rules |
 | Chrome | Built-in Gemini Nano (Prompt API) | Cloud Gemini via Firebase AI Logic, then rules |
-| iOS (planned on a Mac) | — (Apple Foundation Models not bridged yet) | Cloud Gemini, then rules |
+| iOS ([build guide](docs/IOS_BUILD.md)) | — (Apple Foundation Models not bridged yet) | Cloud Gemini via Firebase AI Logic, then rules |
 
 - **Gemini Live** (Assistant → *Live*, online): talk freely in Urdu or English
   and get a natural spoken reply you can interrupt. Gemini Live (Firebase AI

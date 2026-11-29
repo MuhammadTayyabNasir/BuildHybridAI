@@ -448,22 +448,24 @@ class PillNavBar extends StatelessWidget {
                           duration: const Duration(milliseconds: 240),
                           curve: Curves.easeOutCubic,
                           height: 52,
-                          padding: EdgeInsets.symmetric(horizontal: i == index ? 12 : 4),
+                          padding: EdgeInsets.symmetric(horizontal: i == index ? 10 : 2),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(26),
                             color: i == index ? Pma.ink : Colors.transparent,
                           ),
+                          // FittedBox shrinks the label instead of cutting it
+                          // ("Assist…") on narrow phones.
                           child: i == index
-                              ? Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(items[i].icon, color: Colors.white, size: 22),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
+                              ? FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(items[i].icon, color: Colors.white, size: 20),
+                                      const SizedBox(width: 6),
+                                      Text(
                                         items[i].label,
                                         maxLines: 1,
-                                        overflow: TextOverflow.fade,
                                         softWrap: false,
                                         style: const TextStyle(
                                           color: Colors.white,
@@ -471,26 +473,28 @@ class PillNavBar extends StatelessWidget {
                                           fontSize: 13,
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 )
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(items[i].icon, color: Pma.inkSoft, size: 22),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      items[i].label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                      style: const TextStyle(
-                                        color: Pma.inkSoft,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
+                              : FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(items[i].icon, color: Pma.inkSoft, size: 22),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        items[i].label,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: const TextStyle(
+                                          color: Pma.inkSoft,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                         ),
                       ),

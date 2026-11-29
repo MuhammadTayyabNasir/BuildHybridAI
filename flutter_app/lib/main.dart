@@ -40,8 +40,8 @@ Future<void> main() async {
       providerAndroid: kDebugMode || judgeToken.isNotEmpty
           ? AndroidDebugProvider(debugToken: judgeToken.isEmpty ? null : judgeToken)
           : const AndroidPlayIntegrityProvider(),
-      providerApple: kDebugMode
-          ? const AppleDebugProvider()
+      providerApple: kDebugMode || judgeToken.isNotEmpty
+          ? AppleDebugProvider(debugToken: judgeToken.isEmpty ? null : judgeToken)
           : const AppleAppAttestWithDeviceCheckFallbackProvider(),
       providerWeb: kDebugMode
           ? WebDebugProvider()

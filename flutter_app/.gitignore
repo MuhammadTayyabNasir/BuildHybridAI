@@ -48,7 +48,7 @@ app.*.map.json
 # it holds only public client identifiers for the hackathon project, and
 # Firebase AI Logic is protected by App Check. Never commit service accounts
 # or App Check debug tokens.
-GoogleService-Info.plist
+# GoogleService-Info.plist holds public client config (like firebase_options.dart); tracked so iOS builds work from a clone.
 firebase_app_id_file.json
 
 

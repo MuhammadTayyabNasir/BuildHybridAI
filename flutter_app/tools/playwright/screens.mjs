@@ -184,7 +184,7 @@ for (const size of sizes) {
     ['17-analytics', ['Charts & reports']],
     ['18-week-analysis', ['Charts & reports', 'Weekly Analysis by Section']],
     ['19-products', ['Admin tools', 'Manage Products']],
-    ['20-settings', ['Settings']],
+    ['20-settings', ['Menu', 'Settings']],
   ];
   for (const [name, steps] of paths) {
     await fresh();
