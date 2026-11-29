@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:uuid/uuid.dart';
+
 import '../models/machine_model.dart';
 import '../models/packing_entry_model.dart';
 import '../models/product_model.dart';
 import '../providers/entries_provider.dart';
 import '../models/temp_humidity_model.dart';
 import '../models/th_threshold_model.dart';
+import '../services/demo_data.dart';
 import '../services/firestore_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/th_threshold_service.dart';
@@ -38,6 +41,8 @@ class AppAssistantStore implements AssistantStore {
   @override
   final String userName;
 
+  bool get _isDemo => userId == DemoData.user.id;
+
   @override
   List<PackingEntryModel> packingEntries() => local.getEntries();
 
@@ -49,6 +54,13 @@ class AppAssistantStore implements AssistantStore {
 
   @override
   Future<void> saveThReport(TempHumidityReport report) async {
+    if (_isDemo || DemoData.isDemoReport(report)) {
+      // Preserve the report ID for the assistant's undo operation.
+      await local.saveTempHumidityReport(
+        report.copyWith(preparedBy: DemoData.user.username, isSynced: true),
+      );
+      return;
+    }
     await local.saveTempHumidityReport(report.copyWith(isSynced: false));
     if (!isOnline()) return;
     unawaited(() async {
@@ -64,7 +76,7 @@ class AppAssistantStore implements AssistantStore {
   @override
   Future<void> deleteThReport(String id) async {
     await local.deleteTempHumidityReport(id);
-    if (!isOnline()) return;
+    if (_isDemo || DemoData.isDemoId(id) || !isOnline()) return;
     unawaited(() async {
       try {
         await firestore.deleteTempHumidityReport(id);
@@ -80,6 +92,12 @@ class AppAssistantStore implements AssistantStore {
 
   @override
   Future<String> savePackingEntry(PackingEntryModel entry) async {
+    if (_isDemo || DemoData.isDemoEntry(entry)) {
+      final id = '${DemoData.idPrefix}${const Uuid().v4()}';
+      await local.saveEntry(entry.copyWith(id: id, isSynced: true));
+      entries?.refreshFromLocal();
+      return id;
+    }
     final provider = entries;
     if (provider != null) return provider.addEntryReturningId(entry);
     final id = DateTime.now().microsecondsSinceEpoch.toString();
@@ -99,6 +117,11 @@ class AppAssistantStore implements AssistantStore {
 
   @override
   Future<void> deletePackingEntry(String id) async {
+    if (_isDemo || DemoData.isDemoId(id)) {
+      await local.deleteEntry(id);
+      entries?.refreshFromLocal();
+      return;
+    }
     final provider = entries;
     final match = local.getEntries().where((e) => e.id == id);
     if (provider != null && match.isNotEmpty) {

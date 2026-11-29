@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../core/constants/sections.dart';
 import '../models/machine_model.dart';
+import '../models/packing_entry_model.dart';
 import '../models/product_model.dart';
 import '../models/temp_humidity_model.dart';
 import '../models/user_model.dart';
@@ -12,7 +13,7 @@ import 'test_data_service.dart';
 
 /// "Try the demo": a local-only admin session filled with made-up factory
 /// data, so judges (and automated UI tests) can see every screen without an
-/// account. Nothing here signs in to Firebase; uploads simply fail quietly.
+/// account. Nothing here signs in to Firebase.
 class DemoData {
   DemoData(this._local, this._firestore, this._entries);
 
@@ -22,29 +23,48 @@ class DemoData {
 
   static final user = UserModel(
     id: 'demo',
-    username: 'demo',
+    // The space distinguishes this marker from normalized account usernames.
+    username: 'Demo (local)',
     role: 'admin',
     createdAt: DateTime(2026, 11, 1),
   );
 
   static const _seededKey = 'pma_demo_seeded';
+  static const idPrefix = 'demo-';
+
+  static bool isActive(LocalStorageService local) => local.getMeta(_seededKey) == '1';
+  static bool isDemoId(String id) => id.startsWith(idPrefix);
+
+  // Manual forms and older assistant sessions can assign ordinary IDs.
+  static bool isDemoEntry(PackingEntryModel entry) =>
+      isDemoId(entry.id) || entry.operatorId == user.id ||
+      isDemoId(entry.machineId) || isDemoId(entry.productId);
+
+  static bool isDemoReport(TempHumidityReport report) =>
+      isDemoId(report.id) || report.preparedBy == user.username;
 
   /// The demo is only offered where nobody has signed in on this device, so
   /// a no-login admin session can never see real factory data kept offline.
   static bool canStart(LocalStorageService local) {
     if (local.getAuthCache() != null) return false;
-    if (local.getMeta(_seededKey) == '1') return true;
+    if (isActive(local)) return true;
     return local.getEntries().isEmpty && local.getTempHumidityReports().isEmpty;
   }
 
   /// Removes everything the demo created; run before a real sign-in.
   static Future<void> clear(LocalStorageService local) async {
-    if (local.getMeta(_seededKey) != '1') return;
-    for (final e in local.getEntries().where((e) => e.id.startsWith('demo-'))) {
+    if (!isActive(local)) return;
+    // Settings can generate test rows against a retained catalogue during demo.
+    for (final e in local.getEntries().where((e) => isDemoEntry(e) || e.operatorId == 'seed')) {
       await local.deleteEntry(e.id);
     }
-    for (final r in local.getTempHumidityReports().where((r) => r.id.startsWith('demo-'))) {
+    // Older demo builds used 'demo' as the report author. Only treat it as a
+    // demo marker while clearing the local demo session.
+    for (final r in local.getTempHumidityReports().where((r) => isDemoReport(r) || r.preparedBy == 'demo')) {
       await local.deleteTempHumidityReport(r.id);
+    }
+    for (final id in local.getPendingDeletes().where(isDemoId).toList()) {
+      await local.removePendingDelete(id);
     }
     if (local.getProducts().every((p) => p.id.startsWith('demo-'))) {
       await local.clearProductsCache();

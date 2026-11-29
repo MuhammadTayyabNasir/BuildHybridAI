@@ -13,14 +13,57 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    match /users/{id}           { allow read, write: if signedIn(); }
-    match /products/{id}        { allow read, write: if signedIn(); }
-    match /machines/{id}        { allow read, write: if signedIn(); }
-    match /packing_entries/{id} { allow read, write: if signedIn(); }
-    match /temp_humidity/{id}   { allow read, write: if signedIn(); }
-    match /devices/{id}         { allow read, write: if signedIn(); }
-    match /th_thresholds/{id}   { allow read, write: if signedIn(); }
-    match /global_settings/{id} { allow read, write: if signedIn(); }
+    // Only the stored profile can grant a role. A missing profile grants no writes.
+    function hasRole(roles) {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+
+    function canManage() {
+      return hasRole(['admin', 'manager']);
+    }
+
+    function canRecord() {
+      return hasRole(['admin', 'manager', 'operator']);
+    }
+
+    match /users/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || hasRole(['admin']);
+      allow list, delete: if hasRole(['admin']);
+      allow create, update: if hasRole(['admin']) &&
+        request.resource.data.role in ['admin', 'manager', 'operator', 'viewer'];
+      // First sign-in (and in-app account creation, which signs in as the new
+      // user) writes the user's own profile. Self-created profiles can only
+      // be operator or viewer, so nobody can grant themselves admin.
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role in ['operator', 'viewer'];
+    }
+
+    // Automation rules are stored in global_settings/automations.
+    match /{collection}/{id} {
+      allow read: if collection in ['products', 'machines', 'th_thresholds', 'global_settings'] && signedIn();
+      allow write: if collection in ['products', 'machines', 'th_thresholds', 'global_settings'] && canManage();
+    }
+
+    match /packing_entries/{id} {
+      allow read: if signedIn();
+      // Manual demo entries can still have ordinary IDs.
+      allow create, update: if canRecord() && !id.matches('demo-.*') &&
+        request.resource.data.get('operatorId', '') != 'demo' &&
+        !request.resource.data.get('machineId', '').matches('demo-.*') &&
+        !request.resource.data.get('productId', '').matches('demo-.*');
+      allow delete: if canManage();
+    }
+
+    match /temp_humidity/{id} {
+      allow read: if signedIn();
+      allow create, update: if canRecord() && !id.matches('demo-.*') &&
+        request.resource.data.get('preparedBy', '') != 'Demo (local)';
+      allow delete: if canManage();
+    }
+
+    // All signed-in installations can register on sync, including viewers.
+    match /devices/{id} { allow read, write: if signedIn(); }
 
     // Automation alerts: phones raise them, the pushAlert Cloud Function
     // sends them to managers over FCM. Alerts are never deleted from a phone.

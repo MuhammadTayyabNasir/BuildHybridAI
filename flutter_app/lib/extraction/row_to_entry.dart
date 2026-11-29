@@ -30,6 +30,7 @@ class RowToEntry {
   /// e.g. 'pdf:cloud' or 'photo:on-device'
   final String sourceLabel;
   final DateTime Function() _clock;
+  static const _weightColumns = [FormColumn.w1, FormColumn.w2, FormColumn.w3, FormColumn.w4];
 
   static String normShift(String raw) {
     final l = raw.trim().toLowerCase();
@@ -46,37 +47,74 @@ class RowToEntry {
       var y = int.parse(m.group(3)!);
       if (y < 100) y += 2000;
       if (d < 1 || d > 31 || mo < 1 || mo > 12) continue;
-      out.add(DateTime(y, mo, d));
+      final date = DateTime(y, mo, d);
+      if (date.month == mo && date.day == d) out.add(date);
     }
     return out;
   }
 
   ProductModel? matchProduct(String name, double? price) {
-    final inSection = products.where((p) => p.section == sectionId && p.isActive).toList();
+    final inSection = products.where((p) => p.section == sectionId && p.isActive);
+    final candidates = price == null ? inSection : inSection.where((p) => p.price == price);
     String key(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     final k = key(name);
     if (k.length >= 3) {
-      for (final p in inSection) {
+      final byName = candidates.where((p) {
         final pk = key(p.name);
-        if (pk.contains(k) || k.contains(pk)) return p;
-      }
+        return pk.isNotEmpty && (pk.contains(k) || k.contains(pk));
+      }).toList();
+      if (byName.length == 1) return byName.single;
+      if (byName.length > 1) return null;
     }
-    if (price != null) {
-      final byPrice = inSection.where((p) => p.price == price).toList();
-      if (byPrice.length == 1) return byPrice.single;
-    }
+    if (price != null && candidates.length == 1) return candidates.single;
     return null;
   }
+
+  String _productName(ExtractedPage header, ExtractedRow row) =>
+      row[FormColumn.product].isNotEmpty ? row[FormColumn.product] : header.product;
+
+  MachineModel? _matchMachine(int? number) => machines
+      .where((m) => m.section == sectionId && m.isActive && m.number == number)
+      .firstOrNull;
+
+  /// Only product, machine and at least one pouch weight are required here.
+  /// Optional measurements may be blank, but a supplied value must be valid.
+  List<String> issues(ExtractedPage header, ExtractedRow row) {
+    final price = double.tryParse(row[FormColumn.price]);
+    final machine = int.tryParse(row[FormColumn.machine], radix: 10);
+    final moisture = double.tryParse(row[FormColumn.moisture]);
+    return [
+      if (row[FormColumn.machine].isEmpty)
+        'Enter a machine number.'
+      else if (machine == null || machine <= 0)
+        'Enter a positive whole machine number.'
+      else if (_matchMachine(machine) == null)
+        'Machine $machine is not registered in this section.',
+      if (row[FormColumn.price].isNotEmpty && !_positive(price))
+        'Enter a valid positive price.'
+      else if (matchProduct(_productName(header, row), price) == null)
+        'Match the product and price to the catalogue for this section.',
+      if (_weightColumns.every((c) => row[c].isEmpty)) 'Enter at least one pouch weight.',
+      for (final c in _weightColumns)
+        if (row[c].isNotEmpty && !_positive(double.tryParse(row[c])))
+          '${c.label} must be a finite number greater than zero.',
+      if (row[FormColumn.moisture].isNotEmpty &&
+          (moisture == null || !moisture.isFinite || moisture < 0 || moisture > 100))
+        'Moisture must be between 0 and 100.',
+      if (row[FormColumn.dateCoding].isNotEmpty && parseDates(row[FormColumn.dateCoding]).isEmpty)
+        'Enter a valid date code.',
+    ];
+  }
+
+  static bool _positive(double? value) => value != null && value.isFinite && value > 0;
 
   PackingEntryModel convert(ExtractedPage header, ExtractedRow row) {
     final now = _clock();
     final price = double.tryParse(row[FormColumn.price]);
-    final productName = row[FormColumn.product].isNotEmpty ? row[FormColumn.product] : header.product;
+    final productName = _productName(header, row);
     final product = matchProduct(productName, price);
-    final machineNo = int.tryParse(row[FormColumn.machine].replaceAll(RegExp(r'^0+(?=\d)'), '')) ?? 0;
-    final machine = machines
-        .where((m) => m.section == sectionId && m.number == machineNo)
-        .firstOrNull;
+    final machineNo = int.tryParse(row[FormColumn.machine], radix: 10) ?? 0;
+    final machine = _matchMachine(machineNo);
 
     final sheetDay = parseDates(header.date).firstOrNull;
     final coding = parseDates(row[FormColumn.dateCoding]);
@@ -85,12 +123,17 @@ class RowToEntry {
         ? coding[1]
         : mfg.add(Duration(days: product?.expiryDays ?? 120));
 
+    // A blank pouch stays in its own column rather than shifting later weights.
+    double? pw(int i) => double.tryParse(row[_weightColumns[i]]);
     final w = row.weights;
-    double? pw(int i) => i < w.length ? w[i] : null;
     final moisture = double.tryParse(row[FormColumn.moisture]);
     final printing = row[FormColumn.printing].toLowerCase();
-    final printingOk = printing.isEmpty ||
-        RegExp(r'^(ok|okay|o\.?k\.?|✓|√|good|theek)$').hasMatch(printing.trim());
+    final printingStatus = switch (printing) {
+      _ when RegExp(r'^(ok|okay|o\.?k\.?|✓|√|good|theek)$').hasMatch(printing) => 'okay',
+      'not okay' || 'not ok' || 'not_okay' || 'bad' || 'fail' || 'failed' ||
+      'smudged' || 'illegible' => 'not_okay',
+      _ => 'na',
+    };
 
     final created = sheetDay == null
         ? now
@@ -123,9 +166,10 @@ class RowToEntry {
               toleranceGreen: product.weightToleranceGreen,
               toleranceYellow: product.weightToleranceYellow,
             ),
-      printingStatus: printingOk ? 'okay' : 'not_okay',
-      printingRemarks: printingOk ? null : row[FormColumn.printing],
-      leakageStatus: 'green',
+      printingStatus: printingStatus,
+      printingRemarks: printingStatus == 'okay' || printing.isEmpty ? null : row[FormColumn.printing],
+      // The paper form has no leakage column.
+      leakageStatus: 'na',
       moistureStatus: moisture != null && product != null
           ? StatusUtils.moistureStatus(moisture, product.moistureMax, product.moistureYellowMax)
           : 'na',

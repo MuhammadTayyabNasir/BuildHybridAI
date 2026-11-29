@@ -31,10 +31,14 @@ Future<void> main() async {
 
   // Firebase AI Logic requires App Check. Debug builds use the debug provider:
   // register the debug token printed in logcat in the Firebase console.
+  // Judge builds: `--dart-define=APP_CHECK_DEBUG_TOKEN=<uuid>` bakes in one
+  // debug token (registered in the Firebase console), so a sideloaded APK on
+  // any phone passes App Check. The token is never committed to the repo.
+  const judgeToken = String.fromEnvironment('APP_CHECK_DEBUG_TOKEN');
   try {
     await FirebaseAppCheck.instance.activate(
-      providerAndroid: kDebugMode
-          ? const AndroidDebugProvider()
+      providerAndroid: kDebugMode || judgeToken.isNotEmpty
+          ? AndroidDebugProvider(debugToken: judgeToken.isEmpty ? null : judgeToken)
           : const AndroidPlayIntegrityProvider(),
       providerApple: kDebugMode
           ? const AppleDebugProvider()

@@ -181,8 +181,8 @@ for (const size of sizes) {
   const paths = [
     ['15-section-analytics', ['5 machines', 'Skip', 'Analytics']],
     ['16-entry-form', ['5 machines', 'Skip', ...(size.name === 'phone' ? ['Packing Report'] : []), 'Add Entry']],
-    ['17-analytics', ['Charts & Reports']],
-    ['18-week-analysis', ['Charts & Reports', 'Week Analysis']],
+    ['17-analytics', ['Charts & reports']],
+    ['18-week-analysis', ['Charts & reports', 'Weekly Analysis by Section']],
     ['19-products', ['Admin tools', 'Manage Products']],
     ['20-settings', ['Settings']],
   ];

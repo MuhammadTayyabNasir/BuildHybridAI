@@ -66,20 +66,37 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
     if (v != null) setState(() => _rows[i].row.set(c, v));
   }
 
-  Future<void> _save() async {
+  RowToEntry _converter(BuildContext context, {bool watch = false}) {
     final user = context.read<AuthProvider>().user;
-    final conv = RowToEntry(
+    return RowToEntry(
       sectionId: _section,
       shift: _shift,
-      products: context.read<ProductsProvider>().allProducts,
-      machines: context.read<MachinesProvider>().allMachines,
+      products: Provider.of<ProductsProvider>(context, listen: watch).allProducts,
+      machines: Provider.of<MachinesProvider>(context, listen: watch).allMachines,
       operatorId: user?.id ?? '',
       operatorName: user?.username ?? '',
       sourceLabel: widget.sourceLabel,
     );
+  }
+
+  Map<int, List<String>> _issues(RowToEntry converter) {
+    final issues = <int, List<String>>{};
+    for (var i = 0; i < _rows.length; i++) {
+      if (_skip.contains(i)) continue;
+      final row = _rows[i];
+      final errors = converter.issues(row.page, row.row);
+      if (errors.isNotEmpty) issues[i] = errors;
+    }
+    return issues;
+  }
+
+  Future<void> _save() async {
+    final converter = _converter(context);
+    // Recheck against the current catalogue before writing any selected row.
+    if (_issues(converter).isNotEmpty) return;
     final entries = [
       for (var i = 0; i < _rows.length; i++)
-        if (!_skip.contains(i)) conv.convert(_rows[i].page, _rows[i].row),
+        if (!_skip.contains(i)) converter.convert(_rows[i].page, _rows[i].row),
     ];
     if (entries.isEmpty) return;
     setState(() => _saving = true);
@@ -92,10 +109,7 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final issues = <int, List<String>>{
-      for (var i = 0; i < _rows.length; i++)
-        if (!_skip.contains(i) && _rows[i].row.issues().isNotEmpty) i: _rows[i].row.issues(),
-    };
+    final issues = _issues(_converter(context, watch: true));
     final dittos = _rows.fold<int>(
         0, (n, r) => n + r.row.origin.values.where((o) => o == CellOrigin.ditto).length);
     final keep = _rows.length - _skip.length;
@@ -114,14 +128,14 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
               minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder(),
             ),
-            onPressed: _saving || keep == 0 ? null : _save,
+            onPressed: _saving || keep == 0 || issues.isNotEmpty ? null : _save,
             icon: _saving
                 ? const SizedBox(
                     width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Icon(Icons.save_alt),
             label: Text(issues.isEmpty
                 ? 'Save $keep entries'
-                : 'Save $keep entries (${issues.length} with warnings)'),
+                : 'Fix or skip ${issues.length} rows to save'),
           ),
         ),
       ),
@@ -159,7 +173,6 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
             child: Wrap(spacing: 8, runSpacing: 6, children: [
               TrendPill(label: '${_rows.length} rows · ${widget.pages.length} pages', color: Pma.ink),
               TrendPill(label: '$dittos ditto cells filled', color: Pma.warn),
-              if (issues.isNotEmpty) TrendPill(label: '${issues.length} rows need a look', color: Pma.bad),
               const Text('Tap a cell to fix it.', style: TextStyle(color: Pma.inkSoft, fontSize: 12)),
             ]),
           ),
@@ -172,12 +185,13 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
                 child: DataTable(
                   headingRowHeight: 40,
                   dataRowMinHeight: 40,
-                  dataRowMaxHeight: 48,
+                  dataRowMaxHeight: issues.isEmpty ? 48 : double.infinity,
                   columnSpacing: 14,
                   headingRowColor: WidgetStatePropertyAll(Pma.flame.withValues(alpha: 0.10)),
                   columns: [
                     const DataColumn(label: Text('Use')),
                     const DataColumn(label: Text('Pg')),
+                    if (issues.isNotEmpty) const DataColumn(label: Text('Validation')),
                     for (final c in FormColumn.values) DataColumn(label: Text(c.label)),
                   ],
                   rows: [
@@ -194,6 +208,13 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
                             onChanged: (v) => setState(() => v == true ? _skip.remove(i) : _skip.add(i)),
                           )),
                           DataCell(Text('${_rows[i].page.page}')),
+                          if (issues.isNotEmpty)
+                            DataCell(SizedBox(
+                              width: 220,
+                              child: Text(
+                                issues[i] == null ? '' : 'Row ${i + 1}: ${issues[i]!.join(' ')}',
+                              ),
+                            )),
                           for (final c in FormColumn.values) _cell(i, c),
                         ],
                       ),

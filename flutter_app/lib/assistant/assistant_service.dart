@@ -116,6 +116,22 @@ class AssistantReply {
   String text(bool urdu) => urdu ? ur : en;
 }
 
+class ShiftTimes {
+  const ShiftTimes({this.morningStart = 8, this.nightStart = 20});
+
+  final int morningStart;
+  final int nightStart;
+}
+
+const _shiftTimes = ShiftTimes();
+
+String _shiftFor(DateTime t, ShiftTimes times) =>
+    t.hour >= times.morningStart && t.hour < times.nightStart ? 'morning' : 'night';
+
+/// The overnight shift keeps the date on which it started.
+DateTime shiftDay(DateTime t, ShiftTimes times) =>
+    DateTime(t.year, t.month, t.day - (t.hour < times.morningStart ? 1 : 0));
+
 /// Admin-defined reading schedule. Default: temperature + humidity once per
 /// shift (morning and night) for every section.
 class ThSchedule {
@@ -145,8 +161,8 @@ class ThSchedule {
   String toJson() => jsonEncode({'sections': sectionIds, 'shifts': shifts});
 
   /// A shift's reading is due once the shift has started.
-  static bool started(String shift, DateTime now) =>
-      shift == 'morning' ? now.hour >= 8 : now.hour >= 20;
+  static bool started(String shift, DateTime now, [ShiftTimes times = _shiftTimes]) =>
+      now.hour >= (shift == 'morning' ? times.morningStart : times.nightStart);
 }
 
 class AssistantService {
@@ -399,15 +415,19 @@ class AssistantService {
       DateTime day, {String? sectionId}) {
     final now = _clock();
     final isToday = _sameDay(day, now);
+    final activeDay = shiftDay(now, _shiftTimes);
+    final overnight = isToday && !_sameDay(activeDay, now);
     final sched = schedule;
     final out = <({String sectionId, String shift, String missing})>[];
     for (final sec in sched.sectionIds) {
       if (sectionId != null && sec != sectionId) continue;
       for (final shift in sched.shifts) {
-        if (isToday && !ThSchedule.started(shift, now)) continue;
+        final activeNight = overnight && shift == 'night';
+        if (isToday && !activeNight && !ThSchedule.started(shift, now, _shiftTimes)) continue;
+        final reportDay = activeNight ? activeDay : day;
         final rows = store
             .thReports()
-            .where((r) => r.sectionId == sec && r.shift == shift && _sameDay(r.date, day))
+            .where((r) => r.sectionId == sec && r.shift == shift && _sameDay(r.date, reportDay))
             .expand((r) => r.rows);
         final hasT = rows.any((r) => r.temperature != null);
         final hasH = rows.any((r) => r.humidity != null);
@@ -460,9 +480,7 @@ class AssistantService {
   // ---------------------------------------------------------------- readings
 
   Future<AssistantReply> _startReading(AssistantIntent intent) async {
-    final hour = _clock().hour;
-    // Same rule as ShiftHelper.detectShift(), but on the injected clock.
-    final shift = intent.shift ?? (hour >= 8 && hour < 20 ? 'morning' : 'night');
+    final shift = intent.shift ?? _shiftFor(_clock(), _shiftTimes);
     final section = intent.section;
     if (section == null) {
       pending = PendingAction(
@@ -557,10 +575,9 @@ class AssistantService {
         source: intent.source,
       );
     }
-    final hour = _clock().hour;
     final d = ThDraft(
       sectionId: intent.section!,
-      shift: intent.shift ?? (hour >= 8 && hour < 20 ? 'morning' : 'night'),
+      shift: intent.shift ?? _shiftFor(_clock(), _shiftTimes),
       source: intent.source,
       confidence: intent.confidence,
       temperature: intent.temperature,
@@ -854,7 +871,7 @@ class AssistantService {
   Future<void> _save(ThDraft d, {required String confirmedBy}) async {
     _lastPackingId = null;
     final now = _clock();
-    final day = TempHumidityReport.dayOf(now);
+    final day = d.shift == 'night' ? shiftDay(now, _shiftTimes) : TempHumidityReport.dayOf(now);
     final existing = store.thReports().where((r) =>
         r.sectionId == d.sectionId && r.shift == d.shift && _sameDay(r.date, day));
     final before = existing.isEmpty ? null : existing.first;

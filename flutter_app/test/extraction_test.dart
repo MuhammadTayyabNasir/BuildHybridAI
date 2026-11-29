@@ -90,10 +90,13 @@ void main() {
   });
 
   group('RowToEntry', () {
-    test('maps a reviewed row with app status rules', () {
-      final p = ExtractedPage.parseModel(page1, 1)!;
+    late ExtractedPage p;
+    late RowToEntry conv;
+
+    setUp(() {
+      p = ExtractedPage.parseModel(page1, 1)!;
       DittoFill.apply(p.rows);
-      final conv = RowToEntry(
+      conv = RowToEntry(
         sectionId: 'peri_peri',
         shift: RowToEntry.normShift(p.shift),
         products: const [
@@ -114,6 +117,10 @@ void main() {
         sourceLabel: 'pdf:cloud',
         clock: () => DateTime(2026, 11, 24, 10),
       );
+    });
+
+    test('maps a reviewed row with app status rules', () {
+      expect(conv.issues(p, p.rows[0]), isEmpty);
       final e = conv.convert(p, p.rows[0]);
       expect(e.shift, 'morning');
       expect(e.productId, 'p1');
@@ -127,6 +134,40 @@ void main() {
       final bad = conv.convert(p, p.rows[2]);
       expect(bad.printingStatus, 'not_okay');
       expect(bad.machineId, ''); // machine 50 not registered
+    });
+
+    test('keeps unavailable QC statuses and empty pouch slots', () {
+      final row = p.rows.first
+        ..set(FormColumn.printing, '')
+        ..set(FormColumn.w2, '');
+      expect(conv.issues(p, row), isEmpty);
+      final entry = conv.convert(p, row);
+      expect(entry.printingStatus, 'na');
+      expect(entry.leakageStatus, 'na');
+      expect(entry.pouch2Weight, isNull);
+      expect(entry.pouch3Weight, 19);
+      row.set(FormColumn.printing, 'unclear');
+      expect(conv.convert(p, row).printingStatus, 'na');
+    });
+
+    test('requires a registered machine and finite positive pouch weights', () {
+      final row = p.rows.first;
+      for (final machine in ['', '50', '20.5']) {
+        row.set(FormColumn.machine, machine);
+        expect(conv.issues(p, row).single.toLowerCase(), contains('machine'));
+      }
+      row.set(FormColumn.machine, '020');
+      for (final weight in ['oops', 'NaN', 'Infinity', '0', '-2']) {
+        row.set(FormColumn.w2, weight);
+        expect(conv.issues(p, row).single, contains('Wt 2'));
+      }
+      row.set(FormColumn.w2, '18');
+      expect(conv.issues(p, row), isEmpty);
+    });
+
+    test('requires a catalogue match and at least one pouch weight', () {
+      final row = ExtractedRow({FormColumn.machine: '20'});
+      expect(conv.issues(p, row), [contains('catalogue'), contains('pouch weight')]);
     });
   });
 

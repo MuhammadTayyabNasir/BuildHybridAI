@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'connectivity_service.dart';
+import 'demo_data.dart';
 import 'firestore_service.dart';
 import 'local_storage_service.dart';
 
@@ -13,7 +14,7 @@ class SyncService {
   /// Pull all machines, products, and entries from Firestore into local DB.
   /// Only saves items not already present locally to avoid clobbering unsynced edits.
   Future<void> pullFromFirestore() async {
-    if (!await _connectivity.isOnline()) return;
+    if (!await _connectivity.isOnline() || DemoData.isActive(_local)) return;
     try {
       final machines = await _firestore.fetchMachines();
       if (machines.isNotEmpty) await _local.saveMachines(machines);
@@ -52,6 +53,7 @@ class SyncService {
       debugPrint('[Sync] offline — skipping sync');
       return 0;
     }
+    if (DemoData.isActive(_local)) return 0;
 
     // Process pending deletes first
     final pendingDeletes = _local.getPendingDeletes();
@@ -59,6 +61,10 @@ class SyncService {
       debugPrint('[Sync] retrying ${pendingDeletes.length} pending deletes');
     }
     for (final id in pendingDeletes.toList()) {
+      if (DemoData.isDemoId(id)) {
+        await _local.removePendingDelete(id);
+        continue;
+      }
       try {
         await _firestore.deleteEntry(id);
         await _local.removePendingDelete(id);
@@ -73,6 +79,7 @@ class SyncService {
     debugPrint('[Sync] found ${pending.length} unsynced entries');
     int synced = 0;
     for (final entry in pending) {
+      if (DemoData.isDemoEntry(entry)) continue;
       debugPrint('[Sync] uploading entry id=${entry.id} section=${entry.section} product=${entry.productName}');
       try {
         await _firestore.saveEntry(entry);
@@ -91,6 +98,7 @@ class SyncService {
     // Sync unsynced temp/humidity reports
     final unsyncedReports = _local.getUnsyncedTempReports();
     for (final report in unsyncedReports) {
+      if (DemoData.isDemoReport(report)) continue;
       try {
         await _firestore.saveTempHumidityReport(report);
         await _local.markTempReportSynced(report.id);

@@ -4,6 +4,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 
 import '../assistant_service.dart';
+import '../rules_parser.dart';
 import 'live_audio.dart';
 
 /// Live model; override with --dart-define=PMA_LIVE_MODEL=... when Google
@@ -61,7 +62,10 @@ class LiveAssistant extends ChangeNotifier {
   /// may only be answered after the operator has spoken again, so the model
   /// cannot ask and answer "haan" for them in one turn.
   int _operatorTurns = 0;
-  int? _pendingAtTurn;
+  int _lastHandledOperatorTurn = 0;
+  ({int turn, String text})? _finalOperatorInput;
+  bool _waitForQuestionTurnEnd = false;
+  bool _toolBusy = false;
 
   LiveState state = LiveState.idle;
   String? error;
@@ -136,7 +140,10 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
       }
       _session = session;
       _operatorTurns = 0;
-      _pendingAtTurn = null;
+      _lastHandledOperatorTurn = 0;
+      _finalOperatorInput = null;
+      _waitForQuestionTurnEnd = false;
+      _toolBusy = false;
       _sub = session.receive().listen(
             (r) => _onMessage(r).catchError(
               (Object e) => _failIf(gen, 'Live voice stopped: $e'),
@@ -206,6 +213,29 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
   Future<void> _onMessage(LiveServerResponse response) async {
     final m = response.message;
     if (m is LiveServerContent) {
+      final input = m.inputTranscription;
+      if ((input?.text ?? '').trim().isNotEmpty &&
+          (_userLine?.text.trim().isEmpty ?? true)) {
+        _operatorTurns++;
+      }
+      _userLine = _append(_userLine, input, fromUser: true);
+      if (input?.finished == true) {
+        final text = _userLine?.text.trim();
+        if (text != null && text.isNotEmpty) {
+          _finalOperatorInput = (turn: _operatorTurns, text: text);
+        }
+        _userLine = null;
+      }
+      if (m.turnComplete == true) {
+        if (_waitForQuestionTurnEnd) {
+          // An unfinished request may still be transcribed while the model
+          // asks the question. Do not reuse that request as its answer.
+          _lastHandledOperatorTurn = _operatorTurns;
+          _waitForQuestionTurnEnd = false;
+        }
+        _userLine?.finished = true;
+        _userLine = null;
+      }
       if (m.interrupted == true) {
         // The operator spoke over the model: drop the rest of its sentence.
         await _audio.stopPlayback();
@@ -219,15 +249,10 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
           await _audio.play(part.bytes);
         }
       }
-      if ((m.inputTranscription?.text ?? '').trim().isNotEmpty && _userLine == null) {
-        _operatorTurns++;
-      }
-      _userLine = _append(_userLine, m.inputTranscription, fromUser: true);
       _modelLine = _append(_modelLine, m.outputTranscription, fromUser: false);
+      if (m.outputTranscription?.finished == true) _modelLine = null;
       if (m.turnComplete == true) {
-        _userLine?.finished = true;
         _modelLine?.finished = true;
-        _userLine = null;
         _modelLine = null;
         _set(LiveState.listening);
       }
@@ -241,18 +266,18 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
 
   LiveLine? _append(LiveLine? line, Transcription? t, {required bool fromUser}) {
     final text = t?.text;
-    if (text == null || text.isEmpty) return line;
+    if ((text == null || text.isEmpty) && t?.finished != true) return line;
     var l = line;
-    if (l == null) {
-      l = LiveLine(text, fromUser: fromUser);
-      lines.add(l);
-    } else {
-      l.text += text;
+    if (text != null && text.isNotEmpty) {
+      if (l == null) {
+        l = LiveLine(text, fromUser: fromUser);
+        lines.add(l);
+      } else {
+        l.text += text;
+      }
     }
-    if (t?.finished == true) {
-      l.finished = true;
-      l = null;
-    }
+    if (l == null) return null;
+    if (t?.finished == true) l.finished = true;
     if (!_disposed) notifyListeners();
     return l;
   }
@@ -265,21 +290,51 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
         responses.add(FunctionResponse(fc.name, {'error': 'unknown tool'}, id: fc.id));
         continue;
       }
-      final command = '${fc.args['command'] ?? ''}'.trim();
-      if (service.pending != null && _pendingAtTurn == _operatorTurns) {
-        // The app's question has not been answered by the operator yet.
+      var command = '${fc.args['command'] ?? ''}'.trim();
+      final pending = service.pending;
+      final input = _finalOperatorInput;
+      final freshInput = input != null && input.turn == _operatorTurns &&
+          input.turn > _lastHandledOperatorTurn && !_waitForQuestionTurnEnd;
+      if (_toolBusy || (pending != null && !freshInput)) {
         responses.add(FunctionResponse(
           fc.name,
           {
-            'error': 'The app asked the operator a question. Ask it, then wait '
-                'for the operator to answer out loud before calling pma again.',
+            'error': 'Wait for the operator to answer the app out loud. '
+                'To confirm a save, the operator must say yes or tap Save.',
+            'pending': pending != null,
           },
           id: fc.id,
         ));
         continue;
       }
-      final reply = await service.handle(command);
-      _pendingAtTurn = reply.pending != null ? _operatorTurns : null;
+      if (pending != null && input != null) {
+        // A finalized input can answer at most one question. Use it even if
+        // the model supplied a different answer in the tool's command.
+        _lastHandledOperatorTurn = input.turn;
+        command = input.text;
+        final collectingDetails = pending.kind == PendingKind.needSection ||
+            pending.kind == PendingKind.packingNeedInfo;
+        final kind = service.rules.confirmReply(command).kind;
+        if (!collectingDetails && kind != ConfirmKind.yes && kind != ConfirmKind.no) {
+          responses.add(FunctionResponse(
+            fc.name,
+            {'error': 'The operator must say yes or tap Save to confirm.', 'pending': true},
+            id: fc.id,
+          ));
+          continue;
+        }
+      }
+      final gen = _generation;
+      final AssistantReply reply;
+      _toolBusy = true;
+      try {
+        reply = await service.handle(command);
+      } finally {
+        if (gen == _generation) _toolBusy = false;
+      }
+      if (gen != _generation) return;
+      _lastHandledOperatorTurn = _operatorTurns;
+      _waitForQuestionTurnEnd = service.pending != null && !freshInput;
       onReply?.call(reply);
       navigate ??= reply.navigate;
       responses.add(FunctionResponse(
