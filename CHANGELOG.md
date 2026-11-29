@@ -9,6 +9,29 @@ each release is tagged `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-29
+
+### Fixed
+- CodeRabbit review (17 findings): operator undo vs. delete rules, admin
+  account creation, Live corrections and early confirmations, one shared AI
+  channel for Nano status, overnight readings in "today" counts, failed saves
+  stay retryable (batches resume without duplicates), OCR ditto marks never
+  replace numeric moisture, partly invalid date codes rejected, demo cleanup
+  removes sample readings, seeding and clearing cannot overlap, reading
+  deletions go to the right collection, screen-reader tab actions, iPad share
+  anchor, slide numbers must match computed values.
+
+### Security
+- Numbers are parsed as finite only (`NaN`, `Infinity` rejected) and the
+  Firestore rules validate types and ranges server-side, so a tampered web
+  client cannot write impossible values.
+
+### Added
+- Boundary-value tests and 9 Firestore emulator tamper tests (run in CI).
+- Testing report (`docs/TESTING.md`), UI hand-off folder, hosted web demo
+  and release APKs.
+
+
 ## [1.0.0] - 2026-11-29
 
 First public release, built for the #BuildHybridAI 2026 hackathon on top of
@@ -43,5 +66,6 @@ the author's earlier packing-monitor app (baseline commit `133150f`).
 - Offline sign-in stores a salted PBKDF2 hash instead of the password.
 - App Check on every AI call.
 
-[Unreleased]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/tag/v1.0.0

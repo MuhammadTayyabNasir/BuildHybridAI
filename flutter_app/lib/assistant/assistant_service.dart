@@ -80,7 +80,10 @@ class ThDraft {
 }
 
 class PendingAction {
-  const PendingAction(this.kind, {this.draft, this.batch = const [], this.packing});
+  const PendingAction(this.kind, {this.draft, this.batch = const [], this.packing, this.savedBefore = 0});
+
+  /// Batch readings already saved before a failed save (for honest feedback).
+  final int savedBefore;
   final PendingKind kind;
   final ThDraft? draft;
 
@@ -825,7 +828,11 @@ class AssistantService {
           try {
             await _save(p.batch[i], confirmedBy: store.userName);
           } catch (_) {
-            pending = PendingAction(PendingKind.batchReview, batch: p.batch.sublist(i));
+            pending = PendingAction(
+              PendingKind.batchReview,
+              batch: p.batch.sublist(i),
+              savedBefore: p.savedBefore + i,
+            );
             rethrow;
           }
         }
@@ -859,7 +866,16 @@ class AssistantService {
       );
 
   AssistantReply _cancelled() {
+    final saved = pending?.savedBefore ?? 0;
     pending = null;
+    if (saved > 0) {
+      // Part of a batch was saved before a save failed; say so.
+      return AssistantReply(
+        en: 'Okay, cancelled the rest. $saved ${saved == 1 ? 'reading was' : 'readings were'} already saved.',
+        ur: 'ٹھیک ہے، باقی منسوخ۔ $saved ریڈنگز پہلے ہی محفوظ ہو چکی تھیں۔',
+        source: AnswerSource.rules,
+      );
+    }
     return const AssistantReply(
       en: 'Okay, cancelled. Nothing was saved.',
       ur: 'ٹھیک ہے، منسوخ۔ کچھ محفوظ نہیں ہوا۔',
@@ -897,7 +913,9 @@ class AssistantService {
     final day = d.shift == 'night' ? shiftDay(now, _shiftTimes) : TempHumidityReport.dayOf(now);
     final existing = store.thReports().where((r) =>
         r.sectionId == d.sectionId && r.shift == d.shift && _sameDay(r.date, day));
-    final before = existing.isEmpty ? null : existing.first;
+    // A full report (server limit) gets a new one instead of another row.
+    final open = existing.where((r) => r.rows.length < TempHumidityReport.maxRows);
+    final before = open.isEmpty ? null : open.first;
     final row = TempHumidityRow(
       time: '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
       temperature: d.temperature,
@@ -919,6 +937,7 @@ class AssistantService {
             preparedBy: store.userName,
             createdAt: now,
             updatedAt: now,
+            ownerUid: store.userId.isEmpty ? null : store.userId,
           )
         : before.copyWith(rows: [...before.rows, row], updatedAt: now, isSynced: false);
     await store.saveThReport(report);

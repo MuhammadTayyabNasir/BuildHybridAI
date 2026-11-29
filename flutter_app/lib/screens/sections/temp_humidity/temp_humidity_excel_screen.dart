@@ -127,6 +127,17 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
       );
       return;
     }
+    // The server checks every row of a report and accepts at most this many.
+    if (validRows.length > TempHumidityReport.maxRows) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('One report holds at most ${TempHumidityReport.maxRows} readings. '
+              'Save these as two reports.'),
+          backgroundColor: AppColors.red,
+        ),
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     try {
@@ -136,7 +147,8 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
         sectionId: widget.section.id,
         date: TempHumidityReport.dayOf(_date),
         shift: _shift,
-        rows: _rows.map((r) => r.toRow(widget.section.name, qcName)).toList(),
+        // Only filled rows are stored; blank spreadsheet rows are not data.
+        rows: validRows.map((r) => r.toRow(widget.section.name, qcName)).toList(),
         preparedBy: qcName,
         isSynced: false,
         createdAt: widget.existing?.createdAt ?? DateTime.now(),

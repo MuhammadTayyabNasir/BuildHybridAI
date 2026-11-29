@@ -325,14 +325,16 @@ Numbers: ${jsonEncode(s.toJson())}''';
     return out;
   }
 
-  static final _number = RegExp(r'\d+(?:[.,]\d+)?');
+  // Integers with optional thousands separators ("1,234") or decimals.
+  static final _number = RegExp(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?');
 
   static bool _grounded(List<String> texts, WeeklyStats s) {
     final allowed = _allowedNumbers(s);
     for (final t in texts) {
       for (final m in _number.allMatches(t)) {
-        final v = double.tryParse(m.group(0)!.replaceAll(',', '.'));
-        if (v == null || !allowed.contains(v.round())) return false;
+        final v = double.tryParse(m.group(0)!.replaceAll(',', ''));
+        // Exact: "67.4" is not the computed 67, and "1,234" is 1234, not 1.
+        if (v == null || v != v.roundToDouble() || !allowed.contains(v.toInt())) return false;
       }
     }
     return true;

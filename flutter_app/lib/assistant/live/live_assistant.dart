@@ -362,7 +362,8 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
             command = input.text;
           }
           final collectingDetails = pending.kind == PendingKind.needSection ||
-              pending.kind == PendingKind.packingNeedInfo;
+              pending.kind == PendingKind.packingNeedInfo ||
+              pending.kind == PendingKind.packingReview;
           if (input == null ||
               (!collectingDetails &&
                   service.rules.confirmReply(command).kind == ConfirmKind.unclear)) {

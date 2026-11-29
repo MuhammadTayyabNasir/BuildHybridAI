@@ -99,8 +99,25 @@ class _Row {
       product!.moistureYellowMax,
     );
   }
-// Inside class _Row
-  bool isValid(List<CustomColumn> customCols) {
+  List<String> get invalidMeasurements {
+    return [
+      for (final (label, controller) in [
+        ('Gross weight', grossWt),
+        ('Pouch 1 weight', p1),
+        ('Pouch 2 weight', p2),
+        ('Pouch 3 weight', p3),
+        ('Pouch 4 weight', p4),
+        ('Moisture', moisture),
+      ])
+        if (controller.text.trim().isNotEmpty && _parse(controller) == null)
+          label,
+      if (product case final selected?)
+        if (parseFinite(selected.price) == null)
+          'Product price (select a product with a valid price)',
+    ];
+  }
+
+  bool hasRequiredFields(List<CustomColumn> customCols) {
     if (machine == null || product == null) return false;
 
     // Check if any compulsory custom column is empty
@@ -112,6 +129,7 @@ class _Row {
     }
     return true;
   }
+
   PackingEntryModel toEntry(
     String operatorId,
     String operatorName,
@@ -137,7 +155,9 @@ class _Row {
       dateCodingManufacture: manufacture,
       dateCodingExpiry:
           expiry ?? AppDateUtils.expiryDate(manufacture, product!.expiryDays),
-      grossWeight: _parse(grossWt) ?? product!.weightGrams,
+      grossWeight: grossWt.text.trim().isEmpty
+          ? product!.weightGrams
+          : _parse(grossWt)!,
       pouch1Weight: pList[0],
       pouch2Weight: pList[1],
       pouch3Weight: pList[2],
@@ -238,16 +258,32 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
   Future<void> _saveAll() async {
     if (auth.user?.isViewer == true) return;
 
-    bool anyError = false;
-    for (final r in _rows) {
-      r.hasError = !r.isValid(_customColumns); // Pass the columns here
-      if (r.hasError) anyError = true;
-    }
-    setState(() {});
+    final measurementErrors = <String>[];
+    setState(() {
+      for (final (index, row) in _rows.indexed) {
+        final invalid = row.invalidMeasurements;
+        row.hasError =
+            invalid.isNotEmpty || !row.hasRequiredFields(_customColumns);
+        if (invalid.isNotEmpty) {
+          measurementErrors.add('Row ${index + 1}: ${invalid.join(', ')}');
+        }
+      }
+    });
 
-    if (anyError) {
-      // Updated error message
-      _showSnack('Please fill in Machine, Product, and any required Custom Columns (*).', error: true);
+    if (measurementErrors.isNotEmpty) {
+      _showSnack(
+        'Fix these measurements before saving. Each must be a finite number.\n'
+        '${measurementErrors.join('\n')}',
+        error: true,
+        scrollable: true,
+      );
+      return;
+    }
+    if (_rows.any((row) => row.hasError)) {
+      _showSnack(
+        'Please fill in Machine, Product, and any required Custom Columns (*).',
+        error: true,
+      );
       return;
     }
 
@@ -270,10 +306,16 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
     }
   }
 
-  void _showSnack(String msg, {bool error = false}) {
+  void _showSnack(String msg, {bool error = false, bool scrollable = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: scrollable
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 120),
+                child: SingleChildScrollView(child: Text(msg)),
+              )
+            : Text(msg),
+        duration: Duration(seconds: scrollable ? 10 : 4),
         backgroundColor: error ? AppColors.red : null,
       ),
     );
@@ -385,7 +427,13 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
     }
 
     final color = AppColors.sectionColor(widget.section.id);
-    final valid = _rows.where((r) => r.isValid(_customColumns)).length;
+    final valid = _rows
+        .where(
+          (row) =>
+              row.hasRequiredFields(_customColumns) &&
+              row.invalidMeasurements.isEmpty,
+        )
+        .length;
 
     return Scaffold(
       appBar: PmaAppBar(
@@ -639,10 +687,12 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
           borderRadius: BorderRadius.circular(4),
           onTap: () async {
             final p = await _pickProduct(row);
-            if (p != null) {
+            if (p != null && mounted) {
               setState(() {
                 row.product = p;
+                if (row.grossWt.text.trim().isEmpty) {
                   row.grossWt.text = p.weightGrams.toStringAsFixed(0);
+                }
                 row.expiry = AppDateUtils.expiryDate(
                   row.manufacture,
                   p.expiryDays,
@@ -785,7 +835,6 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
         child: TextField(
           controller: row.grossWt,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [_numFmt],
           style: TextStyle(
             fontSize: 12,
             color: statusColor,
@@ -832,7 +881,6 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
         child: TextField(
           controller: ctrl,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [_numFmt],
           style: TextStyle(
             fontSize: 12,
             color: statusColor,

@@ -1147,11 +1147,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          count == 0 && readings == 0
+          count == 0
               ? 'No products/machines found — open the app once so they load, then retry.'
+                    '${readings > 0 ? ' Seeded $readings temperature/humidity readings.' : ''}'
               : 'Seeded $count packing checks and $readings temperature/humidity readings. They\'re uploading in the background.',
         ),
-        backgroundColor: count > 0 || readings > 0 ? Pma.good : Pma.warn,
+        backgroundColor: count > 0 ? Pma.good : Pma.warn,
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
           label: 'OK',

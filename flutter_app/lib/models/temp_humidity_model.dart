@@ -92,6 +92,10 @@ class TempHumidityReport {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Firebase uid of the user who created the report. The server rules let
+  /// only this user (or a manager) undo it, and nobody can change it later.
+  final String? ownerUid;
+
   const TempHumidityReport({
     required this.id,
     required this.sectionId,
@@ -102,6 +106,7 @@ class TempHumidityReport {
     this.isSynced = false,
     required this.createdAt,
     required this.updatedAt,
+    this.ownerUid,
   });
 
   Map<String, dynamic> toMap() => {
@@ -114,6 +119,7 @@ class TempHumidityReport {
         'isSynced': isSynced,
         'createdAt': createdAt.millisecondsSinceEpoch,
         'updatedAt': updatedAt.millisecondsSinceEpoch,
+        if (ownerUid != null && ownerUid!.isNotEmpty) 'ownerUid': ownerUid,
       };
 
   factory TempHumidityReport.fromMap(Map<String, dynamic> m, String id) {
@@ -140,6 +146,7 @@ class TempHumidityReport {
       updatedAt: m['updatedAt'] != null
           ? DateTime.fromMillisecondsSinceEpoch(m['updatedAt'] as int)
           : DateTime.now(),
+      ownerUid: m['ownerUid'] as String?,
     );
   }
 
@@ -162,7 +169,12 @@ class TempHumidityReport {
         isSynced: isSynced ?? this.isSynced,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
+        ownerUid: ownerUid,
       );
+
+  /// Most readings one report may hold. The Firestore rules check every row
+  /// and cannot loop, so they accept at most this many.
+  static const maxRows = 16;
 
   static String generateId() => const Uuid().v4();
 

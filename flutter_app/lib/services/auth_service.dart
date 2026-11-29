@@ -272,11 +272,17 @@ class AuthService {
     try {
       final name = normalizeUsername(username);
       final result = await _auth.createUserWithEmailAndPassword(email: _emailOf(name), password: password);
-      await _db.collection('users').doc(result.user!.uid).set({
-        'username': name,
-        'role': 'operator',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      try {
+        await _db.collection('users').doc(result.user!.uid).set({
+          'username': name,
+          'role': 'operator',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        // Roll back so the same username can be tried again.
+        await result.user!.delete();
+        rethrow;
+      }
       return null;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'email-already-in-use') return 'Username already exists';

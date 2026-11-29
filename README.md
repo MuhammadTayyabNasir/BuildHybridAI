@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml/badge.svg?branch=pma-pivot)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.0-ff6a3d.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.1-ff6a3d.svg)](CHANGELOG.md)
 ![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter)
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase%20AI%20Logic-Gemini%20Nano%204%20%2B%20Cloud-FFCA28?logo=firebase)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web%20%7C%20iOS-555)
@@ -218,10 +218,33 @@ design/               3D art prompts and generated originals
 docs/                 architecture, submission text, iOS guide, screenshots
 ```
 
+## Testing and quality
+
+Full report: [docs/TESTING.md](docs/TESTING.md).
+
+- **White-box:** 109 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
+  parser, confirm-before-save rules, fast mode, automations, paper-form
+  extraction, the weekly report and the PowerPoint writer. Core logic
+  coverage 82–96 % (overall 56 %).
+- **Tamper tests:** Firestore rules re-check every number on the server
+  (finite, in range, known sections); 9 emulator tests of tampered writes
+  (`NaN`, `Infinity`, wrong types, self-promotion) all rejected.
+- **Static analysis and reviews:** `flutter analyze` clean; CodeRabbit (17
+  findings) and Codex reviews, fixes re-reviewed.
+- **Black-box:** release APK on a Galaxy A12 (16 scenarios: demo, tour,
+  voice entry, cloud answers and fallback, App Check, presentation and
+  export, Back, sign-out) and Chrome at phone and desktop sizes; Playwright
+  walk of every screen.
+- **Performance (Galaxy A12):** warm start 0.9 s, 60 fps while scrolling the
+  animated home (0 % of frames over 33 ms), 131 MB memory. Web Lighthouse:
+  accessibility 92, SEO 100, first paint 0.7 s.
+- **CI:** GitHub Actions runs analyze, tests, web and Android builds on every
+  push.
+
 ## Versioning and releases
 
 PMA follows [Semantic Versioning](https://semver.org). The current version is
-**1.0.0** (`flutter_app/pubspec.yaml`); changes are listed in
+**1.0.1** (`flutter_app/pubspec.yaml`); changes are listed in
 [CHANGELOG.md](CHANGELOG.md) and releases are tagged `vX.Y.Z`. Every push runs
 [CI](.github/workflows/ci.yml): `flutter analyze`, `flutter test`, and web and
 Android builds.

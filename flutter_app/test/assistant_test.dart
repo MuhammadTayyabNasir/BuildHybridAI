@@ -229,6 +229,17 @@ void main() {
       expect(store.reports, hasLength(3));
     });
 
+    test('cancelling after a partial batch says how many were already saved', () async {
+      await svc.handle('batch shuru karo');
+      await svc.handle('chips humidity 41');
+      await svc.handle('wafer humidity 42');
+      await svc.handle('bas');
+      store.failOnSave = 2;
+      await expectLater(svc.confirmPending(), throwsStateError);
+      final r = svc.cancelPending();
+      expect(r.en, contains('1 reading was already saved'));
+    });
+
     group('input limits (boundary values)', () {
       test('humidity 0 and 100 are accepted, 101 is rejected', () async {
         expect((await svc.handle('chips humidity 0')).pending?.kind, PendingKind.thReading);

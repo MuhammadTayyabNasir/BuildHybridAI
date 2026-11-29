@@ -74,16 +74,51 @@ service cloud.firestore {
         d.weightStatus is string && d.weightStatus.size() <= 20;
     }
 
-    function validRow(r) {
-      return optionalIn(r, 'temperature', -50, 200) && optionalIn(r, 'humidity', 0, 100);
+    // Kept small: rules stop after 1000 evaluated expressions per write.
+    function okTemp(v) {
+      return v == null || (v is number && v >= -50 && v <= 200);
     }
 
-    // Rows are appended one at a time; the first and the newest row are
-    // checked on every write (earlier rows were checked when added).
+    function okHumidity(v) {
+      return v == null || (v is number && v >= 0 && v <= 100);
+    }
+
+    function validRow(r) {
+      return okTemp(r.get('temperature', null)) && okHumidity(r.get('humidity', null));
+    }
+
+    // Rules have no loops, so a report holds at most 16 rows (TempHumidityReport.maxRows;
+    // more than one section's shift needs) and every row position is checked on every
+    // write, including bulk edits that replace earlier rows.
     function validReport(d) {
       return knownSection(d.sectionId) && knownShift(d.shift) &&
-        d.rows is list && d.rows.size() <= 200 &&
-        (d.rows.size() == 0 || (validRow(d.rows[0]) && validRow(d.rows[d.rows.size() - 1])));
+        d.rows is list && validRows(d, d.rows.size());
+    }
+
+    function validRows(d, n) {
+      return n <= 16 &&
+        (n <= 0 || validRow(d.rows[0])) &&
+        (n <= 1 || validRow(d.rows[1])) &&
+        (n <= 2 || validRow(d.rows[2])) &&
+        (n <= 3 || validRow(d.rows[3])) &&
+        (n <= 4 || validRow(d.rows[4])) &&
+        (n <= 5 || validRow(d.rows[5])) &&
+        (n <= 6 || validRow(d.rows[6])) &&
+        (n <= 7 || validRow(d.rows[7])) &&
+        (n <= 8 || validRow(d.rows[8])) &&
+        (n <= 9 || validRow(d.rows[9])) &&
+        (n <= 10 || validRow(d.rows[10])) &&
+        (n <= 11 || validRow(d.rows[11])) &&
+        (n <= 12 || validRow(d.rows[12])) &&
+        (n <= 13 || validRow(d.rows[13])) &&
+        (n <= 14 || validRow(d.rows[14])) &&
+        (n <= 15 || validRow(d.rows[15]));
+    }
+
+    // Ownership is set by the creator and cannot be changed afterwards
+    // (except by managers), so it can authorise "undo my own work".
+    function ownerUnchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
     }
 
     // Operators may undo what they just did: within 10 minutes of the last
@@ -93,26 +128,39 @@ service cloud.firestore {
         request.time.toMillis() - resource.data.get('updatedAt', 0) < 600000;
     }
 
-    match /packing_entries/{id} {
-      allow read: if signedIn();
-      // Manual demo entries can still have ordinary IDs.
-      allow create, update: if canRecord() && validEntry(request.resource.data) &&
-        !id.matches('demo-.*') &&
+    function notDemoEntry(id) {
+      return !id.matches('demo-.*') &&
         request.resource.data.get('operatorId', '') != 'demo' &&
         !request.resource.data.get('machineId', '').matches('demo-.*') &&
         !request.resource.data.get('productId', '').matches('demo-.*');
+    }
+
+    match /packing_entries/{id} {
+      allow read: if signedIn();
+      // Manual demo entries can still have ordinary IDs.
+      allow create: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
+        (canManage() || request.resource.data.get('operatorId', '') == request.auth.uid);
+      allow update: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
+        (canManage() || ownerUnchanged('operatorId'));
       // Managers delete anything; operators undo their own entries.
       allow delete: if canManage() ||
         (canRecord() && resource.data.get('operatorId', '') == request.auth.uid);
     }
 
+    function notDemoReport(id) {
+      return !id.matches('demo-.*') && request.resource.data.get('preparedBy', '') != 'Demo (local)';
+    }
+
     match /temp_humidity/{id} {
       allow read: if signedIn();
-      allow create, update: if canRecord() && validReport(request.resource.data) &&
-        !id.matches('demo-.*') &&
-        request.resource.data.get('preparedBy', '') != 'Demo (local)';
-      // Managers delete anything; operators undo a reading they just saved.
-      allow delete: if canManage() || (canRecord() && recentlyChanged());
+      allow create: if canRecord() && validReport(request.resource.data) && notDemoReport(id) &&
+        request.resource.data.get('ownerUid', request.auth.uid) == request.auth.uid;
+      allow update: if canRecord() && validReport(request.resource.data) && notDemoReport(id) &&
+        (canManage() || ownerUnchanged('ownerUid'));
+      // Managers delete anything; an operator may undo a report they created,
+      // within 10 minutes of the last change.
+      allow delete: if canManage() ||
+        (canRecord() && resource.data.get('ownerUid', '') == request.auth.uid && recentlyChanged());
     }
 
     // All signed-in installations can register on sync, including viewers.

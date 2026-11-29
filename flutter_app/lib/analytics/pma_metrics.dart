@@ -125,10 +125,12 @@ class PmaMetrics {
     final from = today.subtract(Duration(days: days - 1));
     final sections = <String, Object?>{};
     for (final s in Sections.all) {
-      final rows = reports
-          .where((r) => r.sectionId == s.id && !r.date.isBefore(from))
-          .expand((r) => r.rows)
-          .toList();
+      // By each row's entry time, like the daily chart (overnight readings).
+      final rows = [
+        for (final r in reports.where((r) => r.sectionId == s.id))
+          for (final row in r.rows)
+            if (!(row.enteredAt ?? r.date).isBefore(from)) row,
+      ];
       final temps = rows.map((r) => r.temperature).whereType<double>().toList();
       final hums = rows.map((r) => r.humidity).whereType<double>().toList();
       final th = threshold(s.id);

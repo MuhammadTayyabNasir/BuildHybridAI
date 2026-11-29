@@ -33,13 +33,26 @@ class SyncService {
       }
       // Pull all temp/humidity reports
       final remoteReports = await _firestore.fetchTempHumidityReports();
-      final pendingDeletes = _local.getPendingDeletes();
+      final restoredReportIds = <String>[];
       int pulledReports = 0;
-      for (final r in remoteReports) {
-        if (!_local.hasTempHumidityReport(r.id) &&
-            !pendingDeletes.contains(LocalStorageService.tempHumidityDeleteKey(r.id))) {
-          await _local.saveTempHumidityReport(r.copyWith(isSynced: true));
-          pulledReports++;
+      try {
+        for (final r in remoteReports) {
+          final deleteKey = LocalStorageService.tempHumidityDeleteKey(r.id);
+          if (!_local.hasTempHumidityReport(r.id) &&
+              !_local.getPendingDeletes().contains(deleteKey)) {
+            restoredReportIds.add(r.id);
+            await _local.saveTempHumidityReport(r.copyWith(isSynced: true));
+            pulledReports++;
+          }
+        }
+      } finally {
+        // A delete can be queued while a report is being written.
+        for (final id in restoredReportIds) {
+          final deleteKey = LocalStorageService.tempHumidityDeleteKey(id);
+          if (_local.getPendingDeletes().contains(deleteKey)) {
+            await _local.deleteTempHumidityReport(id);
+            pulledReports--;
+          }
         }
       }
       debugPrint('[Sync] pull: ${machines.length} machines, '
