@@ -110,7 +110,6 @@ class AppTheme {
         ),
         menuPadding: const EdgeInsets.symmetric(vertical: 8),
         textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Color(0xFF1C1A1F)),
-        iconColor: const Color(0xFFE8431F),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: Colors.white,

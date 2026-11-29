@@ -31,8 +31,60 @@
 
   <title>PMA — Packing &amp; Monitoring</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Animated loader shown while the app downloads; removed on the first
+       Flutter frame. -->
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { background: linear-gradient(135deg, #FFA24C 0%, #FF6A3D 55%, #E8431F 100%); }
+    #pma-loader {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 22px;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif; color: #fff;
+      transition: opacity .45s ease; z-index: 10;
+    }
+    #pma-loader.done { opacity: 0; pointer-events: none; }
+    .pma-ring { position: relative; width: 168px; height: 168px; }
+    .pma-ring::before {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      border: 5px solid rgba(255,255,255,.25); border-top-color: #fff;
+      animation: pma-spin 1s linear infinite;
+    }
+    .pma-logo {
+      position: absolute; inset: 22px; border-radius: 30px; background: #fff;
+      box-shadow: 0 14px 30px rgba(0,0,0,.18); display: flex; align-items: center;
+      justify-content: center; animation: pma-float 2.4s ease-in-out infinite;
+    }
+    .pma-logo img { width: 88px; height: 88px; object-fit: contain; }
+    .pma-title { font-size: 22px; font-weight: 800; letter-spacing: .3px; }
+    .pma-sub { font-size: 14px; opacity: .9; margin-top: -14px; }
+    .pma-bar { width: 180px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+    .pma-bar span { display: block; width: 40%; height: 100%; border-radius: 3px; background: #fff;
+      animation: pma-slide 1.3s ease-in-out infinite; }
+    @keyframes pma-spin { to { transform: rotate(360deg); } }
+    @keyframes pma-float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.04); } }
+    @keyframes pma-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .pma-ring::before, .pma-logo, .pma-bar span { animation: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="pma-loader" role="status" aria-label="Loading PMA">
+    <div class="pma-ring">
+      <div class="pma-logo"><img src="assets/assets/images/pma_mark.png" alt="PMA"></div>
+    </div>
+    <div class="pma-title">Speak it. Check it. Save it.</div>
+    <div class="pma-sub">Loading PMA…</div>
+    <div class="pma-bar"><span></span></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var l = document.getElementById('pma-loader');
+      if (!l) return;
+      l.classList.add('done');
+      setTimeout(function () { l.remove(); }, 500);
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

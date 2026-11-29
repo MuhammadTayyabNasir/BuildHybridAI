@@ -306,7 +306,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: SyncStatusBadge(),
           ),
         PopupMenuButton<String>(
-          icon: const Icon(Icons.admin_panel_settings),
+          icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
           tooltip: 'Admin tools',
           onSelected: (val) => _onAdminMenu(context, val),
           itemBuilder: (_) => [
@@ -337,7 +337,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert),
+          icon: const Icon(Icons.more_vert, color: Colors.white),
           tooltip: 'Menu',
           onSelected: (val) {
             if (val == 'logout') context.read<AuthProvider>().logout();
