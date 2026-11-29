@@ -123,14 +123,19 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
       ],
     );
 
-    final dateBtn = TextButton.icon(
-      icon: const Icon(Icons.date_range, color: Colors.black, size: 16),
-      label: Text(
-        '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}',
-        style: const TextStyle(color: Colors.white, fontSize: 12),
-      ),
-      onPressed: _pickRange,
-    );
+    final rangeLabel = '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}';
+    // Phones: an icon with the range in its tooltip, so the title fits.
+    final Widget dateBtn = MediaQuery.sizeOf(context).width < 600
+        ? IconButton(
+            tooltip: 'Date range: $rangeLabel',
+            icon: const Icon(Icons.date_range, color: Colors.white),
+            onPressed: _pickRange,
+          )
+        : TextButton.icon(
+            icon: const Icon(Icons.date_range, color: Colors.white, size: 16),
+            label: Text(rangeLabel, style: const TextStyle(color: Colors.white, fontSize: 12)),
+            onPressed: _pickRange,
+          );
 
     final filters = _buildFilters();
 
