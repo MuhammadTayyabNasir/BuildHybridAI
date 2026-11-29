@@ -145,7 +145,7 @@ design also needs a good answer for "no model at all".
 | Project start date (MM-DD-YY) | 11-20-26 (hackathon work; first commit in this repo) |
 | New or existing | Existing. This project did exist before Nov 11, 2026 |
 | Platforms | Android, Web (Chrome) |
-| Demo URL | `https://buildhybridai-e2cc2.web.app` (after hosting is deployed) **(you)** |
+| Demo URL | `https://buildhybridai-e2cc2.web.app` (Android APK: `https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest`) |
 | License URL | `https://github.com/MuhammadTayyabNasir/BuildHybridAI/blob/main/LICENSE` |
 | Age / eligibility / not an employee | **(you: tick only if true)** |
 

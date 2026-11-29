@@ -28,10 +28,11 @@ More in [`docs/screenshots/`](docs/screenshots/).
 
 ## For judges: try it in 2 minutes
 
-1. **Web (Chrome):** open the hosted demo (link on the Devpost page) and tap
+1. **Web (Chrome):** open **https://buildhybridai-e2cc2.web.app** and tap
    **Try the demo (no login)**. It opens a local demo admin with three weeks of
    made-up data; nothing is uploaded.
-2. **Android:** install the APK from the Devpost page (Android 8+), tap
+2. **Android:** install `PMA-1.0.1-arm64.apk` (or `-universal.apk` for older
+   phones) from the [latest release](https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest) (Android 8+), tap
    **Try the demo**, open the **Assistant** tab and tap an example, or type
    *"Peri Peri ki humidity 45 dal do"* → read-back → **Save**.
 3. Ask something that is not a command, e.g. *"why does high humidity make
