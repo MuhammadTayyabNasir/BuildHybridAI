@@ -278,12 +278,50 @@ class AssistantService {
         return _startPacking(trimmed,
             base: PackingDraft(sectionId: intent.section), source: intent.source);
       case IntentType.unknown:
-        return AssistantReply(
-          en: 'Sorry, I did not understand. You can say: "Peri Peri humidity 45", "how many entries today", or "any missed entries today".',
-          ur: 'معاف کیجیے، سمجھ نہیں آیا۔ آپ کہہ سکتے ہیں: "پیری پیری ہیومیڈیٹی 45"، "آج کتنی انٹریاں ہوئیں"، یا "آج کوئی انٹری مس تو نہیں ہوئی"۔',
-          source: intent.source,
-        );
+        return _generalAnswer(trimmed, intent);
     }
+  }
+
+  /// Not a command: a question such as "why does humidity make chips soggy".
+  /// When a model is reachable (Nano, or the cloud while online) it answers in
+  /// two short lines, English and Urdu. Nothing is saved from this path; the
+  /// model is told to name the phrase to say instead.
+  Future<AssistantReply> _generalAnswer(String text, AssistantIntent intent) async {
+    final canAsk = ai.onDeviceReady || await isOnline();
+    if (canAsk) {
+      final question = text.replaceAll('"', "'");
+      final answer = await ai.generate(
+        'You are Dabba, the voice helper inside PMA, a packing and monitoring app on a snack '
+        'factory floor (sections: chips, peri peri, nimko, wafer, chocolate; staff record '
+        'temperature, humidity and packing weight checks). Answer the operator briefly and '
+        'practically. You cannot save, change or delete anything; if they want to record '
+        'something, tell them what to say, for example "chips humidity 45". If the question '
+        'has nothing to do with the factory or this app, politely say you only help with PMA work. '
+        'Write exactly two lines. Line 1: at most two short English sentences. '
+        'Line 2: the same in Urdu script. No other text.\n'
+        'Operator said: "${question.length > 500 ? question.substring(0, 500) : question}"',
+      );
+      final lines = twoLines(answer?.text);
+      if (lines != null) return AssistantReply(en: lines.$1, ur: lines.$2, source: answer!.source);
+    }
+    return AssistantReply(
+      en: 'Sorry, I did not understand. You can say: "Peri Peri humidity 45", "how many entries today", or "any missed entries today".',
+      ur: 'معاف کیجیے، سمجھ نہیں آیا۔ آپ کہہ سکتے ہیں: "پیری پیری ہیومیڈیٹی 45"، "آج کتنی انٹریاں ہوئیں"، یا "آج کوئی انٹری مس تو نہیں ہوئی"۔',
+      source: intent.source,
+    );
+  }
+
+  /// Splits a model reply into (English, Urdu) lines, dropping "Line 1:"
+  /// labels. Null when the reply does not have two usable lines.
+  static (String, String)? twoLines(String? text) {
+    if (text == null) return null;
+    final lines = text
+        .split(RegExp(r'[\r\n]+'))
+        .map((l) => l.replaceFirst(RegExp(r'^\s*(line\s*\d\s*[:.-]|\d[.)])\s*', caseSensitive: false), '').trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+    if (lines.length < 2 || lines[0].length >= 400 || lines[1].length >= 400) return null;
+    return (lines[0], lines[1]);
   }
 
   // ---------------------------------------------------------------- queries
@@ -350,16 +388,8 @@ class AssistantService {
       'Line 1: one or two short English sentences. Line 2: the same in Urdu script. '
       'No other text. Facts: $factsEn',
     );
-    if (answer != null) {
-      final lines = answer.text
-          .split(RegExp(r'[\r\n]+'))
-          .map((l) => l.replaceFirst(RegExp(r'^\s*(line\s*\d\s*[:.-]|\d[.)])\s*', caseSensitive: false), '').trim())
-          .where((l) => l.isNotEmpty)
-          .toList();
-      if (lines.length >= 2 && lines[0].length < 400 && lines[1].length < 400) {
-        return AssistantReply(en: lines[0], ur: lines[1], source: answer.source);
-      }
-    }
+    final lines = twoLines(answer?.text);
+    if (lines != null) return AssistantReply(en: lines.$1, ur: lines.$2, source: answer!.source);
     return AssistantReply(en: factsEn, ur: factsUr, source: AnswerSource.rules);
   }
 
@@ -472,8 +502,11 @@ class AssistantService {
       return AssistantReply(en: error.$1, ur: error.$2, source: d.source);
     }
     final statuses = _statuses(d);
+    // Fast mode skips the read-back only for all-green values; yellow and red
+    // readings are always confirmed.
     final risky = forceConfirm ||
-        statuses.values.contains('red') ||
+        statuses.isEmpty ||
+        statuses.values.any((s) => s != 'green') ||
         d.confidence < 0.75;
     if (fastMode && !risky) {
       await _save(d, confirmedBy: '');

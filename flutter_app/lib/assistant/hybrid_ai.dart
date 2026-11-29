@@ -34,10 +34,28 @@ abstract class HybridAi {
 
 class ChannelHybridAi implements HybridAi {
   ChannelHybridAi({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel('pma/hybrid_ai');
+      : _channel = channel ?? const MethodChannel('pma/hybrid_ai') {
+    // Kotlin reports when Gemini Nano 4 finishes downloading or the app
+    // resumes, so routing switches to on-device without a restart.
+    if (available) {
+      _channel.setMethodCallHandler((call) async {
+        if (call.method != 'statusChanged') return;
+        final args = (call.arguments as Map?) ?? const {};
+        _status = args['status'] as String? ?? _status;
+        modelName = args['model'] as String?;
+        statusChanges.value = _status;
+      });
+    }
+  }
 
   final MethodChannel _channel;
   String _status = 'unknown';
+
+  /// Latest on-device status pushed from Kotlin.
+  final statusChanges = ValueNotifier<String>('unknown');
+
+  /// AICore's name for the ready model, e.g. "nano-v4-full".
+  String? modelName;
 
   @override
   bool get onDeviceReady => _status == 'available';
@@ -50,11 +68,13 @@ class ChannelHybridAi implements HybridAi {
   Future<String> status() async {
     if (!available) return 'unsupported';
     try {
-      return _status =
-          await _channel.invokeMethod<String>('status') ?? 'unavailable';
+      _status = await _channel.invokeMethod<String>('status') ?? 'unavailable';
+      modelName = await _channel.invokeMethod<String>('modelName');
     } catch (_) {
-      return _status = 'unavailable';
+      _status = 'unavailable';
     }
+    statusChanges.value = _status;
+    return _status;
   }
 
   @override

@@ -251,6 +251,13 @@ void main() {
       expect(red.pending?.kind, PendingKind.thReading);
     });
 
+    test('fast mode still confirms yellow values', () async {
+      await store.setMeta(AssistantService.fastModeKey, '1');
+      final yellow = await svc.handle('chips humidity 53');
+      expect(yellow.saved, isFalse);
+      expect(yellow.pending?.kind, PendingKind.thReading);
+    });
+
     test('fast mode voice toggle needs confirmation', () async {
       final r = await svc.handle('ab se confirm ki zaroorat nahi');
       expect(r.pending?.kind, PendingKind.fastModeOn);
@@ -377,6 +384,28 @@ void main() {
       );
       final r = await s.handle('what did I get done on the line');
       expect(r.source, AnswerSource.rules);
+    });
+
+    test('a general question is answered by the model in English and Urdu', () async {
+      final ai = _SummaryAi();
+      final s = AssistantService(store: store, ai: ai, clock: () => now);
+      final r = await s.handle('why does high humidity make chips soggy');
+      expect(r.source, AnswerSource.onDevice);
+      expect(r.en, 'All quiet today.');
+      expect(ai.prompt, contains('why does high humidity make chips soggy'));
+      expect(ai.prompt, contains('cannot save'));
+      expect(r.pending, isNull);
+    });
+
+    test('a general question offline without Nano gets the help text', () async {
+      final s = AssistantService(
+        store: store,
+        ai: _SummaryAi(),
+        clock: () => now,
+        isOnline: () async => false,
+      );
+      final r = await s.handle('why does high humidity make chips soggy');
+      expect(r.en, startsWith('Sorry, I did not understand'));
     });
   });
 

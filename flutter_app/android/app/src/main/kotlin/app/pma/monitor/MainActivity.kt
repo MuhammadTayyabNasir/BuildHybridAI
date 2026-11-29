@@ -3,12 +3,12 @@ package app.pma.monitor
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.DownloadStatus
 import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.OnDeviceModelOption
+import com.google.firebase.ai.OnDeviceModelStatus
 import com.google.firebase.ai.ai
-import com.google.firebase.ai.ondevice.DownloadStatus
-import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
-import com.google.firebase.ai.ondevice.OnDeviceModelStatus
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.Schema
@@ -46,6 +46,18 @@ import kotlinx.coroutines.withTimeout
 class MainActivity : FlutterActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var download: Job? = null
+    private var channel: MethodChannel? = null
+
+    /**
+     * Gemini Nano 4 Full (Preview, nano-v4-full). The SDK default (STABLE) is
+     * Nano 3 or older; the hackathon targets Nano 4, so it is chosen explicitly
+     * for every call, status check and download.
+     */
+    private val nanoOption = OnDeviceModelOption.PREVIEW
+
+    /** Name AICore reports for the ready on-device model, e.g. "nano-v4-full". */
+    @Volatile private var nanoName: String? = null
+    private var lastStatus = ""
 
     private val cloudModelName = "gemini-3.8-flash"
 
@@ -116,12 +128,14 @@ class MainActivity : FlutterActivity() {
         // Learn once at launch whether Nano is usable, so the first command
         // does not pay for the check.
         scope.launch { modelStatus(startDownload = true) }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pma/hybrid_ai")
-            .setMethodCallHandler { call, result ->
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pma/hybrid_ai")
+        channel!!.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> scope.launch {
                         result.success(modelStatus(startDownload = true))
                     }
+
+                    "modelName" -> result.success(nanoName)
 
                     "parseIntent" -> {
                         val text = call.argument<String>("text").orEmpty().take(600)
@@ -192,12 +206,12 @@ class MainActivity : FlutterActivity() {
                     responseSchema = intentSchema
                     temperature = 0f
                 },
-                onDeviceConfig = OnDeviceConfig(mode = mode),
+                onDeviceConfig = OnDeviceConfig(mode = mode, modelOption = nanoOption),
             )
         } else {
             ai.generativeModel(
                 modelName = name,
-                onDeviceConfig = OnDeviceConfig(mode = mode),
+                onDeviceConfig = OnDeviceConfig(mode = mode, modelOption = nanoOption),
             )
         }
     }
@@ -241,35 +255,65 @@ class MainActivity : FlutterActivity() {
     private fun sourceLabel(source: InferenceSource?): String =
         if (source == InferenceSource.ON_DEVICE) "on-device" else "cloud"
 
-    private suspend fun modelStatus(startDownload: Boolean): String = try {
-        val status = FirebaseAIOnDevice.checkStatus()
-        nanoReady = status == OnDeviceModelStatus.AVAILABLE
-        when (status) {
-            OnDeviceModelStatus.AVAILABLE -> "available"
-            OnDeviceModelStatus.DOWNLOADING -> "downloading"
-            OnDeviceModelStatus.DOWNLOADABLE -> {
-                if (startDownload) startModelDownload()
-                "downloadable"
+    /** The on-device side of a Nano 4 model, for status, download and warm-up. */
+    private fun nanoExtension() =
+        model(cloudModelName, InferenceMode.PREFER_ON_DEVICE, json = false).onDeviceExtension
+            ?: throw IllegalStateException("firebase-ai-ondevice is not linked")
+
+    private suspend fun modelStatus(startDownload: Boolean): String {
+        val label = try {
+            val ext = nanoExtension()
+            val status = ext.checkStatus()
+            val wasReady = nanoReady
+            nanoReady = status == OnDeviceModelStatus.AVAILABLE
+            if (nanoReady && !wasReady) {
+                nanoName = runCatching { ext.getModelName() }.getOrNull()
+                // Load the model now so the first spoken command is fast.
+                scope.launch { runCatching { ext.warmUp() } }
             }
-            else -> "unavailable"
+            when (status) {
+                OnDeviceModelStatus.AVAILABLE -> "available"
+                OnDeviceModelStatus.DOWNLOADING -> "downloading"
+                OnDeviceModelStatus.DOWNLOADABLE -> {
+                    if (startDownload) startModelDownload()
+                    "downloadable"
+                }
+                else -> "unavailable"
+            }
+        } catch (e: Exception) {
+            android.util.Log.i("PMA-AI", "Nano 4 status unavailable: ${e.javaClass.simpleName}: ${e.message}")
+            nanoReady = false
+            "unavailable"
         }
-    } catch (_: Exception) {
-        "unavailable"
+        if (label != lastStatus) {
+            lastStatus = label
+            android.util.Log.i("PMA-AI", "on-device model ($nanoOption): $label ${nanoName.orEmpty()}")
+            // Tell Dart, so the assistant routes to Nano without a restart.
+            channel?.invokeMethod("statusChanged", mapOf("status" to label, "model" to nanoName))
+        }
+        return label
     }
 
-    /** Fetch Gemini Nano in the background; cloud answers until it is ready. */
+    /** Fetch Gemini Nano 4 in the background; cloud answers until it is ready. */
     private fun startModelDownload() {
         if (download?.isActive == true) return
         download = scope.launch {
             try {
-                FirebaseAIOnDevice.download().first { status ->
+                nanoExtension().download().first { status ->
                     status is DownloadStatus.DownloadCompleted ||
                         status is DownloadStatus.DownloadFailed
                 }
             } catch (_: Exception) {
                 // Stay on cloud fallback.
             }
+            modelStatus(startDownload = false)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // AICore may have finished a download while the app was in the background.
+        if (channel != null) scope.launch { modelStatus(startDownload = false) }
     }
 
     override fun onDestroy() {

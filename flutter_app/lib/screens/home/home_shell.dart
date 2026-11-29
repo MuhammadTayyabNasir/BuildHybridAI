@@ -33,7 +33,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final pages = [
       TodayScreen(onAsk: () => setState(() => _index = 1)),
-      const AssistantScreen(),
+      AssistantScreen(onHome: () => setState(() => _index = 0)),
       const InsightsScreen(),
       const DashboardScreen(),
     ];

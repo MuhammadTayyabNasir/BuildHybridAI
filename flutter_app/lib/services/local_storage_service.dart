@@ -8,11 +8,14 @@ import '../models/product_model.dart';
 import '../models/temp_humidity_model.dart';
 import '../models/user_model.dart';
 import 'local_db/local_db.dart';
+import 'offline_password_hash.dart';
 
 class LocalStorageService {
   static const _dbName = 'pma_db';
   static const String _kOfflineUser = 'offline_user_data';
+  /// Legacy plaintext password key, removed on the next sign-in.
   static const String _kOfflinePass = 'offline_user_pass';
+  static const String _kOfflineVerifier = 'offline_user_verifier';
   LocalDb? _db;
 
   // In-memory mirrors — all read methods are synchronous because they read these
@@ -29,31 +32,35 @@ class LocalStorageService {
     _db = await LocalDb.open(_dbName);
     await _loadAll();
   }
+  /// Remembers the last signed-in user for offline sign-in. Only a salted,
+  /// slow PBKDF2 hash of the password is stored, never the password itself.
   Future<void> saveOfflineSession(UserModel user, String password) async {
     final prefs = await SharedPreferences.getInstance();
-
-    // Change this to .toJson() so it uses the safe int date and includes the ID!
     await prefs.setString(_kOfflineUser, jsonEncode(user.toJson()));
-
-    await prefs.setString(_kOfflinePass, password);
+    await prefs.setString(_kOfflineVerifier, OfflinePasswordHash.create(password));
+    await prefs.remove(_kOfflinePass);
   }
+
   /// 2. Validates if the typed credentials match the last saved session
   Future<bool> validateOfflineLogin(String username, String password) async {
     final prefs = await SharedPreferences.getInstance();
-    final savedPass = prefs.getString(_kOfflinePass);
     final savedUserData = prefs.getString(_kOfflineUser);
-
-    if (savedPass == null || savedUserData == null) return false;
-
+    if (savedUserData == null) return false;
     try {
       final userMap = jsonDecode(savedUserData) as Map<String, dynamic>;
-      final savedUsername = userMap['username'] as String?;
-
-      // Check if both username and password match exactly
-      return savedUsername == username && savedPass == password;
+      if ((userMap['username'] as String?) != username) return false;
     } catch (e) {
       return false;
     }
+    final verifier = prefs.getString(_kOfflineVerifier);
+    if (verifier != null) return OfflinePasswordHash.verify(password, verifier);
+    // Older installs kept the password itself: check it once, then replace
+    // it with a hash.
+    final legacy = prefs.getString(_kOfflinePass);
+    if (legacy == null || legacy != password) return false;
+    await prefs.setString(_kOfflineVerifier, OfflinePasswordHash.create(password));
+    await prefs.remove(_kOfflinePass);
+    return true;
   }
 
   /// 3. Retrieves the cached user model to bypass Firebase

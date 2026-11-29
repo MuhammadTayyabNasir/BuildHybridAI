@@ -41,10 +41,13 @@ class _Turn {
 /// words into a structured intent; the app validates and executes it. Readings
 /// are read back and saved only after "haan / okay / theek hai".
 class AssistantScreen extends StatefulWidget {
-  const AssistantScreen({super.key, this.ai, this.voice});
+  const AssistantScreen({super.key, this.ai, this.voice, this.onHome});
 
   final HybridAi? ai;
   final VoiceIo? voice;
+
+  /// Switches the shell to the Today tab ("open dashboard").
+  final VoidCallback? onHome;
 
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
@@ -130,6 +133,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _ai.status().then((s) {
       if (mounted) setState(() => _modelStatus = s);
     });
+    final ai = _ai;
+    if (ai is ChannelHybridAi) ai.statusChanges.addListener(_onModelStatus);
+  }
+
+  void _onModelStatus() {
+    final ai = _ai;
+    if (mounted && ai is ChannelHybridAi) setState(() => _modelStatus = ai.statusChanges.value);
+  }
+
+  String? get _modelName {
+    final ai = _ai;
+    return ai is ChannelHybridAi ? ai.modelName : null;
   }
 
   void _onLiveChanged() {
@@ -157,6 +172,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
+    final ai = _ai;
+    if (ai is ChannelHybridAi) ai.statusChanges.removeListener(_onModelStatus);
     _gemini.removeListener(_onLiveChanged);
     _gemini.dispose();
     _voice.dispose();
@@ -178,7 +195,19 @@ class _AssistantScreenState extends State<AssistantScreen> {
       _heard = '';
     });
     _scrollDown();
-    final reply = await _service.handle(t);
+    AssistantReply reply;
+    try {
+      reply = await _service.handle(t);
+    } catch (e) {
+      debugPrint('Assistant failed: $e');
+      // Keep what was typed so it can be sent again.
+      _input.text = t;
+      reply = const AssistantReply(
+        en: 'Something went wrong while saving. Nothing was lost; please try again.',
+        ur: 'محفوظ کرتے وقت مسئلہ ہوا۔ کچھ ضائع نہیں ہوا، دوبارہ کوشش کریں۔',
+        source: AnswerSource.rules,
+      );
+    }
     await _show(reply);
   }
 
@@ -224,6 +253,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     };
     if (nav.screen == 'dashboard') {
       Navigator.of(context).popUntil((r) => r.isFirst);
+      widget.onHome?.call();
       return;
     }
     if (page != null) {
@@ -375,6 +405,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           _StatusStrip(
             online: online,
             modelStatus: _modelStatus,
+            modelName: _modelName,
             fastMode: _service.fastMode,
             batchCount: _service.batch?.length,
           ),
@@ -390,13 +421,29 @@ class _AssistantScreenState extends State<AssistantScreen> {
               },
             ),
           ),
-          if (pending != null && pending.kind != PendingKind.needSection)
+          // Save/Cancel only when there is something complete to confirm;
+          // while a section or packing detail is still missing the operator
+          // answers by voice or text instead.
+          if (pending != null &&
+              pending.kind != PendingKind.needSection &&
+              pending.kind != PendingKind.packingNeedInfo)
             _ConfirmBar(
               urdu: _urdu,
               busy: _busy,
               onYes: () async {
                 setState(() => _busy = true);
-                await _show(await _service.confirmPending());
+                AssistantReply reply;
+                try {
+                  reply = await _service.confirmPending();
+                } catch (e) {
+                  debugPrint('Save failed: $e');
+                  reply = const AssistantReply(
+                    en: 'Could not save. The reading is still here; tap Save again.',
+                    ur: 'محفوظ نہیں ہو سکا۔ ریڈنگ ابھی موجود ہے، دوبارہ محفوظ کریں دبائیں۔',
+                    source: AnswerSource.rules,
+                  );
+                }
+                await _show(reply);
               },
               onNo: () => _show(_service.cancelPending()),
             ),
@@ -456,18 +503,22 @@ class _StatusStrip extends StatelessWidget {
     required this.online,
     required this.modelStatus,
     required this.fastMode,
+    this.modelName,
     this.batchCount,
   });
   final bool online;
   final String modelStatus;
+  final String? modelName;
   final bool fastMode;
   final int? batchCount;
 
   @override
   Widget build(BuildContext context) {
     final nano = switch (modelStatus) {
-      'available' => 'Gemini Nano ready',
-      'downloading' || 'downloadable' => 'Gemini Nano downloading',
+      'available' => modelName == null || modelName!.isEmpty
+          ? 'Gemini Nano 4 ready'
+          : 'On-device: $modelName',
+      'downloading' || 'downloadable' => 'Gemini Nano 4 downloading',
       'unsupported' => 'On-device AI: Android only',
       '…' => 'Checking on-device AI…',
       _ => 'No on-device model',
