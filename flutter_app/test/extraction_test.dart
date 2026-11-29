@@ -211,4 +211,38 @@ void main() {
     second.dispose();
     pages.dispose();
   });
+
+  // Rows as gemini-3.5-flash-lite returned them for a real scanned sheet
+  // (Nov 2026): every value read, but one column to the right.
+  group('ColumnShift', () {
+    const shifted = '''[{"date":"24-10-26","product":"Chips","shift":"B","rows":[
+ {"sr":"1","machine":"20","price":"8:15","time":"24-10-26 / 23-3-27","dateCoding":"12","w1":"14","w2":"12","w3":"13","w4":"","product":"Chips Yogurt","moisture":"1.60","printing":"ok"},
+ {"sr":"5","machine":"30","price":"","time":"\\"","dateCoding":"21","w1":"20","w2":"21","w3":"21","w4":"22","product":"\\"","printing":"ok"}
+]}]''';
+
+    test('moves a shifted page back one column', () {
+      final p = ExtractedPage.parseModel(shifted, 1)!;
+      final r = p.rows.first;
+      expect(r[FormColumn.sr], '');
+      expect(r[FormColumn.machine], '1');
+      expect(r[FormColumn.price], '20');
+      expect(r[FormColumn.time], '8:15');
+      expect(r[FormColumn.dateCoding], '24-10-26 / 23-3-27');
+      expect(r.weights, [12, 14, 12, 13]);
+      expect(r[FormColumn.product], 'Chips Yogurt');
+      expect(r[FormColumn.moisture], '1.60');
+      final r2 = p.rows[1];
+      expect(r2[FormColumn.machine], '5');
+      expect(r2.weights, [21, 20, 21, 21]);
+      expect(r2[FormColumn.recheck], '22');
+      DittoFill.apply(p.rows);
+      expect(r2[FormColumn.dateCoding], '24-10-26 / 23-3-27');
+    });
+
+    test('leaves a correctly aligned page alone', () {
+      final p = ExtractedPage.parseModel(page1, 1)!;
+      expect(p.rows.first[FormColumn.machine], '20');
+      expect(p.rows.first[FormColumn.time], '9:10');
+    });
+  });
 }

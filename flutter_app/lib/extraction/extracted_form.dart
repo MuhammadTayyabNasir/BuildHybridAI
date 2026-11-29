@@ -139,6 +139,7 @@ class ExtractedPage {
       if (m is! Map) return null;
       final p = ExtractedPage.fromJson({...Map<String, Object?>.from(m), 'page': page});
       p.rows.removeWhere((r) => r.isBlank);
+      ColumnShift.repair(p.rows);
       return p;
     } catch (_) {
       return null;
@@ -200,3 +201,50 @@ const formExtractionInstructions =
     'Copy what is written; never invent values. If a cell holds a ditto mark (" or 〃 or a mark '
     'meaning "same as above"), output exactly " (a double quote) — do not resolve it. '
     'Leave unreadable or empty cells as "". Weights are the "Wt of pouches" columns, left to right.';
+
+/// Operators often write one column to the right of the printed headings
+/// (machine under "Sr#", price under "Mach#", time under "Rs", dates under
+/// "Time"). The model copies by heading, so a whole page arrives shifted.
+/// Tested on real scans: the values are right, only their columns are off.
+/// This moves them back when the page clearly shows the pattern.
+class ColumnShift {
+  const ColumnShift._();
+
+  static final _clock = RegExp(r'^\s*\d{1,2}:\d{2}\s*$');
+  static final _date = RegExp(r'\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}');
+
+  static bool _shiftedRow(ExtractedRow r) =>
+      _clock.hasMatch(r[FormColumn.price]) || _date.hasMatch(r[FormColumn.time]);
+
+  static bool _normalRow(ExtractedRow r) =>
+      _clock.hasMatch(r[FormColumn.time]) || _date.hasMatch(r[FormColumn.dateCoding]);
+
+  /// True when the page should be shifted back one column.
+  static bool detect(List<ExtractedRow> rows) {
+    final shifted = rows.where(_shiftedRow).length;
+    final normal = rows.where(_normalRow).length;
+    return shifted > 0 && shifted > normal;
+  }
+
+  /// Shifts every row one column to the left. Returns true when it did.
+  static bool repair(List<ExtractedRow> rows) {
+    if (!detect(rows)) return false;
+    const chain = [
+      FormColumn.sr, FormColumn.machine, FormColumn.price, FormColumn.time,
+      FormColumn.dateCoding, FormColumn.w1, FormColumn.w2, FormColumn.w3,
+      FormColumn.w4, FormColumn.recheck,
+    ];
+    for (final r in rows) {
+      final old = {for (final c in chain) c: r[c]};
+      r.cells[FormColumn.sr] = '';
+      for (var i = 1; i < chain.length; i++) {
+        r.cells[chain[i]] = old[chain[i - 1]]!;
+      }
+      // The last weight lands in recheck only if recheck held no value of its own.
+      if (old[FormColumn.recheck]!.isNotEmpty) {
+        r.cells[FormColumn.recheck] = old[FormColumn.recheck]!;
+      }
+    }
+    return true;
+  }
+}
