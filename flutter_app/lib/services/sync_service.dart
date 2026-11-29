@@ -33,9 +33,11 @@ class SyncService {
       }
       // Pull all temp/humidity reports
       final remoteReports = await _firestore.fetchTempHumidityReports();
+      final pendingDeletes = _local.getPendingDeletes();
       int pulledReports = 0;
       for (final r in remoteReports) {
-        if (!_local.hasTempHumidityReport(r.id)) {
+        if (!_local.hasTempHumidityReport(r.id) &&
+            !pendingDeletes.contains(LocalStorageService.tempHumidityDeleteKey(r.id))) {
           await _local.saveTempHumidityReport(r.copyWith(isSynced: true));
           pulledReports++;
         }
@@ -48,6 +50,33 @@ class SyncService {
     }
   }
 
+  /// Flushes queued deletes when called by an online sync path.
+  Future<void> syncPendingDeletes() async {
+    if (DemoData.isActive(_local)) return;
+    final pendingDeletes = _local.getPendingDeletes();
+    if (pendingDeletes.isNotEmpty) {
+      debugPrint('[Sync] retrying ${pendingDeletes.length} pending deletes');
+    }
+    for (final key in pendingDeletes) {
+      const prefix = LocalStorageService.tempHumidityDeletePrefix;
+      final isReading = key.startsWith(prefix);
+      final id = isReading ? key.substring(prefix.length) : key;
+      try {
+        if (!DemoData.isDemoId(id)) {
+          if (isReading) {
+            await _firestore.deleteTempHumidityReport(id);
+          } else {
+            await _firestore.deleteEntry(id);
+          }
+        }
+        await _local.removePendingDelete(key);
+        debugPrint('[Sync] delete OK: $key');
+      } catch (e) {
+        debugPrint('[Sync] delete FAILED $key: $e');
+      }
+    }
+  }
+
   Future<int> syncPendingEntries() async {
     if (!await _connectivity.isOnline()) {
       debugPrint('[Sync] offline — skipping sync');
@@ -55,24 +84,7 @@ class SyncService {
     }
     if (DemoData.isActive(_local)) return 0;
 
-    // Process pending deletes first
-    final pendingDeletes = _local.getPendingDeletes();
-    if (pendingDeletes.isNotEmpty) {
-      debugPrint('[Sync] retrying ${pendingDeletes.length} pending deletes');
-    }
-    for (final id in pendingDeletes.toList()) {
-      if (DemoData.isDemoId(id)) {
-        await _local.removePendingDelete(id);
-        continue;
-      }
-      try {
-        await _firestore.deleteEntry(id);
-        await _local.removePendingDelete(id);
-        debugPrint('[Sync] delete OK: $id');
-      } catch (e) {
-        debugPrint('[Sync] delete FAILED $id: $e');
-      }
-    }
+    await syncPendingDeletes();
 
     // Then upload unsynced entries
     final pending = _local.getUnsyncedEntries();

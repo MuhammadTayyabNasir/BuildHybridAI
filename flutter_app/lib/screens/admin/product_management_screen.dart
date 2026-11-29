@@ -6,6 +6,7 @@ import '../../core/constants/sections.dart';
 import '../../models/product_model.dart';
 import '../../providers/products_provider.dart';
 import '../../ui/pma_ui.dart';
+import '../../core/utils/safe_number.dart';
 
 class ProductManagementScreen extends StatefulWidget {
   const ProductManagementScreen({super.key});
@@ -303,11 +304,11 @@ class _ProductSectionListState extends State<_ProductSectionList> {
               onPressed: () {
                 Navigator.pop(ctx, {
                   'exp': int.tryParse(expCtrl.text) ?? _defaultExpiry,
-                  'wtG': double.tryParse(wtGreenCtrl.text) ?? _defWtGreen,
-                  'wtY': double.tryParse(wtYellowCtrl.text) ?? _defWtYellow,
-                  'mG': double.tryParse(moistMaxCtrl.text) ?? _defMoistMax,
+                  'wtG': parseFinite(wtGreenCtrl.text) ?? _defWtGreen,
+                  'wtY': parseFinite(wtYellowCtrl.text) ?? _defWtYellow,
+                  'mG': parseFinite(moistMaxCtrl.text) ?? _defMoistMax,
                   'mY':
-                      double.tryParse(moistYellowCtrl.text) ?? _defMoistYellow,
+                      parseFinite(moistYellowCtrl.text) ?? _defMoistYellow,
                   'apply': applyToExisting,
                 });
               },
@@ -785,19 +786,19 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
 
     final moistureMax = _isNaMoisture
         ? 0.0
-        : (double.tryParse(_moistureMaxCtrl.text) ?? 0.0);
+        : (parseFinite(_moistureMaxCtrl.text) ?? 0.0);
     final moistureYellowMax = _isNaMoisture
         ? 0.0
-        : (double.tryParse(_moistureYellowCtrl.text) ?? moistureMax + 0.2);
+        : (parseFinite(_moistureYellowCtrl.text) ?? moistureMax + 0.2);
 
     final product = ProductModel(
       id: widget.existing?.id ?? '',
       name: _nameCtrl.text.trim(),
       section: widget.section.id,
-      price: double.tryParse(_priceCtrl.text) ?? 0,
-      weightGrams: double.tryParse(_weightCtrl.text) ?? 0,
-      weightToleranceGreen: double.tryParse(_tolGreenCtrl.text) ?? 2.0,
-      weightToleranceYellow: double.tryParse(_tolYellowCtrl.text) ?? 4.0,
+      price: parseFinite(_priceCtrl.text) ?? 0,
+      weightGrams: parseFinite(_weightCtrl.text) ?? 0,
+      weightToleranceGreen: parseFinite(_tolGreenCtrl.text) ?? 2.0,
+      weightToleranceYellow: parseFinite(_tolYellowCtrl.text) ?? 4.0,
       moistureMax: moistureMax,
       moistureYellowMax: moistureYellowMax,
       expiryDays: int.tryParse(_expiryCtrl.text) ?? 3,

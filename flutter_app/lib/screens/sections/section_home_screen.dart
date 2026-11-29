@@ -17,6 +17,7 @@ import '../../models/th_threshold_model.dart';
 import '../../services/th_threshold_service.dart';
 import 'temp_humidity/temp_humidity_excel_screen.dart';
 import 'temp_humidity/temp_humidity_form_screen.dart';
+import '../../core/utils/safe_number.dart';
 
 class SectionHomeScreen extends StatefulWidget {
   final SectionInfo section;
@@ -441,18 +442,18 @@ class _THQuickDialogState extends State<_THQuickDialog> {
   static final _humFmt = FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'));
 
   String? get _tempStatus {
-    final v = double.tryParse(_temp.text.trim());
+    final v = parseFinite(_temp.text.trim());
     return v == null ? null : _threshold.classifyTemp(v);
   }
 
   String? get _humStatus {
-    final v = double.tryParse(_hum.text.trim());
+    final v = parseFinite(_hum.text.trim());
     return v == null ? null : _threshold.classifyHumidity(v);
   }
 
   void _save() {
-    final t = double.tryParse(_temp.text.trim());
-    final h = double.tryParse(_hum.text.trim());
+    final t = parseFinite(_temp.text.trim());
+    final h = parseFinite(_hum.text.trim());
     if (t == null || h == null) {
       setState(() => _error = 'Enter both temperature and humidity.');
       return;

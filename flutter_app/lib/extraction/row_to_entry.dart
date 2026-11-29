@@ -3,6 +3,7 @@ import '../models/machine_model.dart';
 import '../models/packing_entry_model.dart';
 import '../models/product_model.dart';
 import 'extracted_form.dart';
+import '../core/utils/safe_number.dart';
 
 /// Turns reviewed rows into normal packing entries. Statuses are computed
 /// with the same [StatusUtils] rules as the manual form, never by the model.
@@ -38,19 +39,38 @@ class RowToEntry {
     return 'morning';
   }
 
+  static final _writtenDate = RegExp(
+    r'(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{2,4})',
+  );
+  static final _dateSeparator = RegExp(r'^(?:\s+|\s*[/,;–-]\s*)$');
+  static const _invalidDateCode = 'Enter a valid date for each part of the date code.';
+
   /// Dates as written on the sheet: 30-5-26, 30.05.2026, 30/5/26.
-  static List<DateTime> parseDates(String raw) {
+  /// Header OCR can contain a label, so it can opt out of strict validation.
+  static List<DateTime> parseDates(String raw, {bool strict = true}) {
+    raw = raw.trim();
     final out = <DateTime>[];
-    for (final m in RegExp(r'(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{2,4})').allMatches(raw)) {
+    var end = 0;
+    for (final m in _writtenDate.allMatches(raw)) {
+      final separated = end == 0
+          ? m.start == 0
+          : _dateSeparator.hasMatch(raw.substring(end, m.start));
+      if (strict && !separated) {
+        return [];
+      }
+      end = m.end;
       final d = int.parse(m.group(1)!);
       final mo = int.parse(m.group(2)!);
       var y = int.parse(m.group(3)!);
       if (y < 100) y += 2000;
-      if (d < 1 || d > 31 || mo < 1 || mo > 12) continue;
       final date = DateTime(y, mo, d);
-      if (date.month == mo && date.day == d) out.add(date);
+      if (date.year == y && date.month == mo && date.day == d) {
+        out.add(date);
+      } else if (strict) {
+        return [];
+      }
     }
-    return out;
+    return strict && end != raw.length ? [] : out;
   }
 
   ProductModel? matchProduct(String name, double? price) {
@@ -80,9 +100,9 @@ class RowToEntry {
   /// Only product, machine and at least one pouch weight are required here.
   /// Optional measurements may be blank, but a supplied value must be valid.
   List<String> issues(ExtractedPage header, ExtractedRow row) {
-    final price = double.tryParse(row[FormColumn.price]);
+    final price = parseFinite(row[FormColumn.price]);
     final machine = int.tryParse(row[FormColumn.machine], radix: 10);
-    final moisture = double.tryParse(row[FormColumn.moisture]);
+    final moisture = parseFinite(row[FormColumn.moisture]);
     return [
       if (row[FormColumn.machine].isEmpty)
         'Enter a machine number.'
@@ -96,13 +116,13 @@ class RowToEntry {
         'Match the product and price to the catalogue for this section.',
       if (_weightColumns.every((c) => row[c].isEmpty)) 'Enter at least one pouch weight.',
       for (final c in _weightColumns)
-        if (row[c].isNotEmpty && !_positive(double.tryParse(row[c])))
+        if (row[c].isNotEmpty && !_positive(parseFinite(row[c])))
           '${c.label} must be a finite number greater than zero.',
       if (row[FormColumn.moisture].isNotEmpty &&
           (moisture == null || !moisture.isFinite || moisture < 0 || moisture > 100))
         'Moisture must be between 0 and 100.',
       if (row[FormColumn.dateCoding].isNotEmpty && parseDates(row[FormColumn.dateCoding]).isEmpty)
-        'Enter a valid date code.',
+        _invalidDateCode,
     ];
   }
 
@@ -110,23 +130,27 @@ class RowToEntry {
 
   PackingEntryModel convert(ExtractedPage header, ExtractedRow row) {
     final now = _clock();
-    final price = double.tryParse(row[FormColumn.price]);
+    final price = parseFinite(row[FormColumn.price]);
     final productName = _productName(header, row);
     final product = matchProduct(productName, price);
     final machineNo = int.tryParse(row[FormColumn.machine], radix: 10) ?? 0;
     final machine = _matchMachine(machineNo);
 
-    final sheetDay = parseDates(header.date).firstOrNull;
-    final coding = parseDates(row[FormColumn.dateCoding]);
+    final sheetDay = parseDates(header.date, strict: false).firstOrNull;
+    final rawCoding = row[FormColumn.dateCoding];
+    final coding = parseDates(rawCoding);
+    if (rawCoding.trim().isNotEmpty && coding.isEmpty) {
+      throw FormatException(_invalidDateCode, rawCoding);
+    }
     final mfg = coding.isNotEmpty ? coding.first : (sheetDay ?? now);
     final exp = coding.length > 1
         ? coding[1]
         : mfg.add(Duration(days: product?.expiryDays ?? 120));
 
     // A blank pouch stays in its own column rather than shifting later weights.
-    double? pw(int i) => double.tryParse(row[_weightColumns[i]]);
+    double? pw(int i) => parseFinite(row[_weightColumns[i]]);
     final w = row.weights;
-    final moisture = double.tryParse(row[FormColumn.moisture]);
+    final moisture = parseFinite(row[FormColumn.moisture]);
     final printing = row[FormColumn.printing].toLowerCase();
     final printingStatus = switch (printing) {
       _ when RegExp(r'^(ok|okay|o\.?k\.?|✓|√|good|theek)$').hasMatch(printing) => 'okay',

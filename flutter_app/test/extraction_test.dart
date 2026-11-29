@@ -43,6 +43,18 @@ void main() {
       expect(rows[1][FormColumn.machine], '11');
     });
 
+    test('ambiguous OCR dittos only fill text columns', () {
+      final rows = [
+        ExtractedRow({FormColumn.moisture: '5', FormColumn.product: 'Chips'}),
+        ExtractedRow({FormColumn.moisture: '1', FormColumn.product: '11'}),
+        ExtractedRow({FormColumn.moisture: 'ditto'}),
+      ];
+      expect(DittoFill.apply(rows), 2);
+      expect(rows[1][FormColumn.moisture], '1');
+      expect(rows[1][FormColumn.product], 'Chips');
+      expect(rows[2][FormColumn.moisture], '1');
+    });
+
     test('non-table replies are rejected', () {
       expect(ExtractedPage.parseModel('Sorry, I cannot read this.', 1), isNull);
     });
@@ -134,6 +146,21 @@ void main() {
       final bad = conv.convert(p, p.rows[2]);
       expect(bad.printingStatus, 'not_okay');
       expect(bad.machineId, ''); // machine 50 not registered
+    });
+
+    test('rejects a date code if either supplied date is invalid', () {
+      final row = p.rows.first;
+      for (final code in ['31-02-26 / 30-06-26', '30-05-26 / unreadable']) {
+        row.set(FormColumn.dateCoding, code);
+        expect(conv.issues(p, row), [contains('date code')]);
+        expect(() => conv.convert(p, row), throwsFormatException);
+      }
+      row.set(FormColumn.dateCoding, '');
+      expect(conv.issues(p, row), isEmpty);
+      expect(conv.convert(p, row).dateCodingManufacture, DateTime(2026, 5, 30));
+      row.set(FormColumn.dateCoding, '29/5/26 / 30/6/26');
+      expect(conv.issues(p, row), isEmpty);
+      expect(conv.convert(p, row).dateCodingExpiry, DateTime(2026, 6, 30));
     });
 
     test('keeps unavailable QC statuses and empty pouch slots', () {

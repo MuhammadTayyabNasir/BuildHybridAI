@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../core/constants/sections.dart';
 import 'pma_metrics.dart';
+import '../core/utils/safe_number.dart';
 
 class KpiSpec {
   const KpiSpec({required this.label, required this.value, this.trend, this.status});
@@ -103,7 +104,7 @@ Facts: ${jsonEncode(facts)}
             .map((e) => s(e, 12))
             .toList();
         final values = (c['values'] is List ? c['values'] as List : const [])
-            .map((e) => e is num ? e.toDouble() : double.tryParse('$e'))
+            .map((e) => e is num ? e.toDouble() : parseFinite('$e'))
             .toList();
         if (values.isEmpty ||
             values.length != labels.length ||

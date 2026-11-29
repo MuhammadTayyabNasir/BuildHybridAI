@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
 import '../core/constants/sections.dart';
+import '../core/utils/safe_number.dart';
 
 /// What an automation does.
 enum RuleKind {
@@ -221,7 +222,7 @@ class AutomationRule {
       sectionId: s('sectionId'),
       metric: s('metric'),
       op: s('op'),
-      value: rawValue is num ? rawValue.toDouble() : double.tryParse('${rawValue ?? ''}'),
+      value: rawValue is num ? rawValue.toDouble() : parseFinite('${rawValue ?? ''}'),
       messageEn: (s('messageEn') ?? '').trim(),
       messageUr: (s('messageUr') ?? '').trim(),
       notifyManager: m['notifyManager'] == true,

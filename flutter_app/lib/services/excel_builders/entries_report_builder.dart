@@ -8,6 +8,7 @@ import '../../models/temp_humidity_model.dart';
 import '../../models/custom_column_model.dart';
 import '../th_threshold_service.dart';
 import 'excel_helpers.dart';
+import '../../core/utils/safe_number.dart';
 
 class EntriesReportBuilder {
   static Future<String> build({
@@ -178,7 +179,7 @@ class EntriesReportBuilder {
         final cellCol = 21 + cIdx;
 
         if (col.type == CustomColumnType.number) {
-          final numVal = double.tryParse(val);
+          final numVal = parseFinite(val);
           if (numVal != null) {
             sheet.getRangeByIndex(r, cellCol).setNumber(numVal);
           } else {

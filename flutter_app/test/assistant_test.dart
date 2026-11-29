@@ -24,8 +24,15 @@ class FakeStore implements AssistantStore {
   List<TempHumidityReport> thReports() => reports.values.toList();
   @override
   ThThreshold thresholdFor(String sectionId) => ThThreshold.defaults(sectionId);
+  /// Fails the Nth save (1-based) to test retries; 0 = never.
+  int failOnSave = 0;
+  int saves = 0;
   @override
-  Future<void> saveThReport(TempHumidityReport r) async => reports[r.id] = r;
+  Future<void> saveThReport(TempHumidityReport r) async {
+    saves++;
+    if (saves == failOnSave) throw StateError('disk full');
+    reports[r.id] = r;
+  }
   @override
   Future<void> deleteThReport(String id) async => reports.remove(id);
   @override
@@ -196,6 +203,61 @@ void main() {
       svc = AssistantService(store: store, ai: OfflineAi(), clock: () => now);
       // These tests cover confirm mode; fast mode is the default.
       await store.setMeta(AssistantService.fastModeKey, '0');
+    });
+
+    test('a failed save keeps the reading pending so Save can be retried', () async {
+      await svc.handle('chips humidity 45');
+      store.failOnSave = 1;
+      await expectLater(svc.confirmPending(), throwsStateError);
+      expect(svc.pending?.kind, PendingKind.thReading);
+      final r = await svc.confirmPending();
+      expect(r.saved, isTrue);
+      expect(store.reports, hasLength(1));
+    });
+
+    test('a batch that fails halfway resumes from the first unsaved reading', () async {
+      await svc.handle('batch shuru karo');
+      await svc.handle('chips humidity 41');
+      await svc.handle('wafer humidity 42');
+      await svc.handle('nimko humidity 43');
+      await svc.handle('bas');
+      expect(svc.pending?.kind, PendingKind.batchReview);
+      store.failOnSave = 2;
+      await expectLater(svc.confirmPending(), throwsStateError);
+      expect(svc.pending?.batch, hasLength(2), reason: 'the first reading was saved');
+      await svc.confirmPending();
+      expect(store.reports, hasLength(3));
+    });
+
+    group('input limits (boundary values)', () {
+      test('humidity 0 and 100 are accepted, 101 is rejected', () async {
+        expect((await svc.handle('chips humidity 0')).pending?.kind, PendingKind.thReading);
+        svc.cancelPending();
+        expect((await svc.handle('chips humidity 100')).pending?.kind, PendingKind.thReading);
+        svc.cancelPending();
+        final r = await svc.handle('chips humidity 101');
+        expect(r.pending, isNull);
+        expect(r.en, contains('between 0 and 100'));
+      });
+
+      test('temperature 70 is accepted, 71 is rejected as impossible', () async {
+        expect((await svc.handle('chips temperature 70')).pending?.kind, PendingKind.thReading);
+        svc.cancelPending();
+        final r = await svc.handle('chips temperature 71');
+        expect(r.pending, isNull);
+        expect(r.en, contains('not a possible room reading'));
+      });
+
+      test('batch dictation closes for review at exactly 20 readings', () async {
+        await svc.handle('batch shuru karo');
+        AssistantReply? last;
+        for (var i = 1; i <= AssistantService.maxBatch; i++) {
+          last = await svc.handle('chips humidity 45');
+          if (i < AssistantService.maxBatch) expect(last.pending?.kind, isNot(PendingKind.batchReview));
+        }
+        expect(last!.pending?.kind, PendingKind.batchReview);
+        expect(store.reports, isEmpty, reason: 'nothing is saved before the read-back is confirmed');
+      });
     });
 
     test('fast mode is on by default', () {

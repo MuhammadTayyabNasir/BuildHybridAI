@@ -10,6 +10,7 @@ import '../../providers/entries_provider.dart';
 import '../../providers/machines_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../ui/pma_ui.dart';
+import '../../core/utils/safe_number.dart';
 
 /// Editable grid of extracted rows. Nothing is saved until the reviewer taps
 /// Save; ditto-filled cells are tinted, cells with problems are red, and rows
@@ -232,7 +233,7 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
     final row = _rows[i].row;
     final v = row[c];
     final origin = row.origin[c];
-    final bad = c.numeric && v.isNotEmpty && double.tryParse(v) == null;
+    final bad = c.numeric && v.isNotEmpty && parseFinite(v) == null;
     return DataCell(
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),

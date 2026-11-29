@@ -94,4 +94,13 @@ void main() {
     expect(deck.slides.first.title, 'ہفتے کا خلاصہ');
     expect(deck.slides.first.bullets.first, contains('پیکنگ چیکس'));
   });
+
+  test('a slide with an invented number falls back to the computed wording', () async {
+    final ids = ['kpis', 'dailyChecks', 'defects', 'sections', 'environment', 'products', 'actions'];
+    final json = '{"slides":[${List.generate(7, (i) => '{"id":"${ids[i]}","title":"T$i","bullets":["${i == 0 ? '999 checks this week' : 'b$i'}"],"notes":"n$i"}').join(',')}]}';
+    final deck = await WeeklyDeck.build(stats(), _Ai(json));
+    expect(deck.slides[0].bullets.join(), isNot(contains('999')));
+    expect(deck.slides[0].bullets.first, contains('3 packing checks'), reason: 'template from WeeklyStats');
+    expect(deck.slides[1].title, 'T1', reason: 'grounded slides keep the model wording');
+  });
 }

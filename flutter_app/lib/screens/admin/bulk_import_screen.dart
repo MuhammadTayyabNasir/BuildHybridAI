@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/entries_provider.dart';
 import '../../services/local_storage_service.dart';
 import '../../ui/pma_ui.dart';
+import '../../core/utils/safe_number.dart';
 
 class BulkImportScreen extends StatefulWidget {
   const BulkImportScreen({super.key});
@@ -309,13 +310,13 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           continue;
         }
 
-        final price = double.tryParse(priceStr) ?? 0;
-        final grossWeight = double.tryParse(grossWeightStr) ?? 0;
-        final p1 = double.tryParse(p1Str);
-        final p2 = double.tryParse(p2Str);
-        final p3 = double.tryParse(p3Str);
-        final p4 = double.tryParse(p4Str);
-        final moisture = double.tryParse(moistureStr);
+        final price = parseFinite(priceStr) ?? 0;
+        final grossWeight = parseFinite(grossWeightStr) ?? 0;
+        final p1 = parseFinite(p1Str);
+        final p2 = parseFinite(p2Str);
+        final p3 = parseFinite(p3Str);
+        final p4 = parseFinite(p4Str);
+        final moisture = parseFinite(moistureStr);
 
         final now = DateTime.now();
         final entry = PackingEntryModel(

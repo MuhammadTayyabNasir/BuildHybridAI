@@ -353,9 +353,11 @@ class AssistantService {
         (intent.section == null || e.section == intent.section));
     var readings = 0;
     for (final r in store.thReports()) {
-      if (!_inRange(r.date, range)) continue;
       if (intent.section != null && r.sectionId != intent.section) continue;
       for (final row in r.rows) {
+        // Calendar counts use when the row was entered: a 02:00 night-shift
+        // reading is filed under the shift's start day but was made today.
+        if (!_inRange(row.enteredAt ?? r.date, range)) continue;
         final by = row.enteredBy.isNotEmpty ? row.enteredBy : r.preparedBy;
         if (by == store.userName) readings++;
       }
@@ -385,9 +387,10 @@ class AssistantService {
     );
     final today = m.today;
     var red = 0;
-    for (final r in store.thReports().where((r) => _sameDay(r.date, today))) {
+    for (final r in store.thReports()) {
       final th = store.thresholdFor(r.sectionId);
       for (final row in r.rows) {
+        if (!_sameDay(row.enteredAt ?? r.date, today)) continue;
         if ((row.temperature != null && th.classifyTemp(row.temperature!) == 'red') ||
             (row.humidity != null && th.classifyHumidity(row.humidity!) == 'red')) {
           red++;
@@ -745,7 +748,19 @@ class AssistantService {
     }
   }
 
+  /// Runs a confirmed action. If saving fails, the action stays pending so
+  /// the operator can say "haan" or tap Save again; a batch keeps only the
+  /// readings that were not saved yet, so a retry never writes duplicates.
   Future<AssistantReply> _confirm(PendingAction p) async {
+    try {
+      return await _runConfirmed(p);
+    } catch (_) {
+      pending ??= p;
+      rethrow;
+    }
+  }
+
+  Future<AssistantReply> _runConfirmed(PendingAction p) async {
     pending = null;
     switch (p.kind) {
       case PendingKind.packingReview:
@@ -806,8 +821,13 @@ class AssistantService {
           source: AnswerSource.rules,
         );
       case PendingKind.batchReview:
-        for (final d in p.batch) {
-          await _save(d, confirmedBy: store.userName);
+        for (var i = 0; i < p.batch.length; i++) {
+          try {
+            await _save(p.batch[i], confirmedBy: store.userName);
+          } catch (_) {
+            pending = PendingAction(PendingKind.batchReview, batch: p.batch.sublist(i));
+            rethrow;
+          }
         }
         _lastSave = null; // undo covers single readings only
         return AssistantReply(

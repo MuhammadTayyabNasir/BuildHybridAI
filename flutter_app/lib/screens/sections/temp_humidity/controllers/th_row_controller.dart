@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../models/temp_humidity_model.dart';
+import '../../../../core/utils/safe_number.dart';
 
 class THRowController {
   final TextEditingController time = TextEditingController();
@@ -18,8 +19,8 @@ class THRowController {
 
   TempHumidityRow toRow(String sectionName, String qcName) => TempHumidityRow(
     time: time.text.trim(),
-    temperature: double.tryParse(temperature.text),
-    humidity: double.tryParse(humidity.text),
+    temperature: parseFinite(temperature.text),
+    humidity: parseFinite(humidity.text),
     section: sectionName,
     verifiedByQc: qcName,
     remarks: remarks.text.trim(),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/utils/safe_number.dart';
 
 /// Which engine understood the operator's words.
 enum AnswerSource {
@@ -84,7 +85,7 @@ class AssistantIntent {
       double? numv(String k) {
         final v = m[k];
         if (v is num) return v.toDouble();
-        if (v is String) return double.tryParse(v);
+        if (v is String) return parseFinite(v);
         return null;
       }
 

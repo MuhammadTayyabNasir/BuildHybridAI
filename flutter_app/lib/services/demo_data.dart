@@ -60,7 +60,8 @@ class DemoData {
     }
     // Older demo builds used 'demo' as the report author. Only treat it as a
     // demo marker while clearing the local demo session.
-    for (final r in local.getTempHumidityReports().where((r) => isDemoReport(r) || r.preparedBy == 'demo')) {
+    for (final r in local.getTempHumidityReports().where((r) =>
+        isDemoReport(r) || r.preparedBy == 'demo' || r.id.startsWith(TestDataService.readingPrefix))) {
       await local.deleteTempHumidityReport(r.id);
     }
     for (final id in local.getPendingDeletes().where(isDemoId).toList()) {

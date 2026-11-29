@@ -18,6 +18,7 @@ import '../../providers/products_provider.dart';
 import 'excel_entry/widgets/product_picker_dialog.dart';
 import 'widgets/entry_form_components.dart';
 import '../../ui/pma_ui.dart';
+import '../../core/utils/safe_number.dart';
 
 class EntryFormScreen extends StatefulWidget {
   final SectionInfo section;
@@ -122,7 +123,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       _selectedProduct = p;
       if (p != null) {
         _expiry = AppDateUtils.expiryDate(_manufacture, p.expiryDays);
-        if (_moistureCtrl.text.isEmpty || double.tryParse(_moistureCtrl.text) == null) {
+        if (_moistureCtrl.text.isEmpty || parseFinite(_moistureCtrl.text) == null) {
           _moistureCtrl.text = p.moistureMax.toString();
         }
       }
@@ -159,7 +160,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     if (picked != null) setState(() => _expiry = picked);
   }
 
-  double? _tryParse(TextEditingController c) => double.tryParse(c.text);
+  double? _tryParse(TextEditingController c) => parseFinite(c.text);
 
   Future<void> _save() async {
     final auth = context.read<AuthProvider>();
@@ -999,7 +1000,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
   Color? _getWeightColor(String text) {
     if (_selectedProduct == null) return null;
-    final val = double.tryParse(text);
+    final val = parseFinite(text);
     if (val == null || val <= 0) return null;
 
     final status = StatusUtils.weightStatus(
@@ -1013,7 +1014,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   Color? _getMoistureColor(String text) {
     if (_selectedProduct == null) return null;
-    final val = double.tryParse(text);
+    final val = parseFinite(text);
     if (val == null || val <= 0) return null;
 
     final status = StatusUtils.moistureStatus(

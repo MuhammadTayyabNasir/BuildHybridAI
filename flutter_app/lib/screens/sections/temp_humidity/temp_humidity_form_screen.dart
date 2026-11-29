@@ -14,6 +14,7 @@ import '../../../widgets/offline_banner.dart';
 import 'controllers/th_row_controller.dart';
 import '../widgets/entry_form_components.dart';
 import '../../../ui/pma_ui.dart';
+import '../../../core/utils/safe_number.dart';
 
 class TempHumidityFormScreen extends StatefulWidget {
   final SectionInfo section;
@@ -388,9 +389,9 @@ class _TempHumidityFormScreenState extends State<TempHumidityFormScreen> {
 
   Widget _buildFormRow(int index, Color color, ThThreshold threshold) {
     final row = _rows[index];
-    final tempVal = double.tryParse(row.temperature.text);
+    final tempVal = parseFinite(row.temperature.text);
     final tempStatus = tempVal == null ? null : threshold.classifyTemp(tempVal);
-    final humVal = double.tryParse(row.humidity.text);
+    final humVal = parseFinite(row.humidity.text);
     final humStatus = humVal == null
         ? null
         : threshold.classifyHumidity(humVal);

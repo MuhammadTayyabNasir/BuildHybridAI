@@ -224,22 +224,57 @@ class AuthService {
     return null;
   }
 
+  /// Admin creates an account (any role). A short-lived second Firebase app
+  /// creates the sign-in, so the admin stays signed in and writes the
+  /// profile with admin rights (Firestore rules only let admins grant roles).
+  /// If the profile cannot be written, the new sign-in is deleted again so a
+  /// retry does not fail with "Username already exists".
   Future<String?> createUser({
     required String username,
     required String password,
     required String role,
   }) async {
+    FirebaseApp? provisioning;
     try {
-      final email = _emailOf(normalizeUsername(username));
-      final result = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
+      final name = normalizeUsername(username);
+      provisioning = await Firebase.initializeApp(
+        name: 'pma-provisioning-${DateTime.now().microsecondsSinceEpoch}',
+        options: Firebase.app().options,
       );
-      final uid = result.user!.uid;
+      final auth2 = FirebaseAuth.instanceFor(app: provisioning);
+      final result = await auth2.createUserWithEmailAndPassword(email: _emailOf(name), password: password);
+      final newUser = result.user!;
+      try {
+        await _db.collection('users').doc(newUser.uid).set({
+          'username': name,
+          'role': role,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        await newUser.delete();
+        rethrow;
+      }
+      await auth2.signOut();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') return 'Username already exists';
+      return e.message ?? e.code;
+    } catch (e) {
+      return e.toString().replaceAll('Exception: ', '');
+    } finally {
+      await provisioning?.delete();
+    }
+  }
 
-      await _db.collection('users').doc(uid).set({
-        'username': normalizeUsername(username),
-        'role': role,
+  /// Self sign-up from the login screen: creates the account, signs in as it
+  /// and writes the user's own operator profile (allowed by the rules).
+  Future<String?> createOwnAccount({required String username, required String password}) async {
+    try {
+      final name = normalizeUsername(username);
+      final result = await _auth.createUserWithEmailAndPassword(email: _emailOf(name), password: password);
+      await _db.collection('users').doc(result.user!.uid).set({
+        'username': name,
+        'role': 'operator',
         'createdAt': FieldValue.serverTimestamp(),
       });
       return null;

@@ -44,6 +44,13 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
   final _pages = PageController();
   final _voice = VoiceIo();
   final _keys = <GlobalKey>[];
+  final _exportKey = GlobalKey();
+
+  /// Where the share sheet points from (required on iPad).
+  Rect? get _exportRect {
+    final box = _exportKey.currentContext?.findRenderObject() as RenderBox?;
+    return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  }
 
   @override
   void dispose() {
@@ -153,6 +160,7 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
         await SharePlus.instance.share(ShareParams(
           files: [XFile(file.path, mimeType: _pptxMime)],
           text: 'PMA weekly review ${deck.stats.label}',
+          sharePositionOrigin: _exportRect,
         ));
       }
     } catch (e) {
@@ -359,6 +367,7 @@ class _WeeklyPresentationScreenState extends State<WeeklyPresentationScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
+                    key: _exportKey,
                     style: OutlinedButton.styleFrom(shape: const StadiumBorder(), minimumSize: const Size.fromHeight(48)),
                     onPressed: _exporting ? null : _export,
                     icon: _exporting

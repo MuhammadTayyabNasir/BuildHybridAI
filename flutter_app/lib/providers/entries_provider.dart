@@ -104,12 +104,7 @@ class EntriesProvider extends ChangeNotifier {
         await _local.markSynced(e.id);
       } catch (_) {}
     }
-    for (final id in _local.getPendingDeletes().toList()) {
-      try {
-        await _firestore.deleteEntry(id);
-        await _local.removePendingDelete(id);
-      } catch (_) {}
-    }
+    await _sync.syncPendingDeletes();
     refreshFromLocal();
   }
 
@@ -282,12 +277,7 @@ class EntriesProvider extends ChangeNotifier {
         uploaded++;
       } catch (_) {}
     }
-    for (final id in _local.getPendingDeletes().toList()) {
-      try {
-        await _firestore.deleteEntry(id);
-        await _local.removePendingDelete(id);
-      } catch (_) {}
-    }
+    await _sync.syncPendingDeletes();
 
     await _sync.pullFromFirestore(); // Failsafe DB catchup
     refreshFromLocal();

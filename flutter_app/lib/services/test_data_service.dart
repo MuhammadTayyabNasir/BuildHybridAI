@@ -6,6 +6,7 @@ import '../core/constants/sections.dart';
 import '../models/product_model.dart';
 import '../models/temp_humidity_model.dart';
 import '../providers/entries_provider.dart';
+import 'demo_data.dart';
 import 'local_storage_service.dart';
 
 /// Generates realistic-but-fake packing entries for QC testing, and wipes them
@@ -87,7 +88,7 @@ class TestDataService {
     return n;
   }
 
-  static const _readingPrefix = 'sample-th-';
+  static const readingPrefix = 'sample-th-';
 
   /// Temperature / humidity readings for every section, morning and night,
   /// for the last [days] days, so Today, Insights, missed-entry checks and
@@ -114,7 +115,7 @@ class TestDataService {
             source: 'sample',
           );
           await _local.saveTempHumidityReport(TempHumidityReport(
-            id: '$_readingPrefix${section.id}-${day.millisecondsSinceEpoch}-$shift',
+            id: '$readingPrefix${section.id}-${day.millisecondsSinceEpoch}-$shift',
             sectionId: section.id,
             date: day,
             shift: shift,
@@ -134,10 +135,13 @@ class TestDataService {
   /// Removes the readings made by [seedReadings] (locally, and from the cloud
   /// on the next sync).
   Future<int> wipeReadings() async {
+    final demo = DemoData.isActive(_local);
     var n = 0;
-    for (final r in _local.getTempHumidityReports().where((r) => r.id.startsWith(_readingPrefix)).toList()) {
+    for (final r in _local.getTempHumidityReports().where((r) => r.id.startsWith(readingPrefix))) {
       await _local.deleteTempHumidityReport(r.id);
-      await _local.addPendingDelete(r.id);
+      if (!demo) {
+        await _local.addPendingDelete(LocalStorageService.tempHumidityDeleteKey(r.id));
+      }
       n++;
     }
     return n;

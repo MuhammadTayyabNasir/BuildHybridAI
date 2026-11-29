@@ -1,4 +1,5 @@
 import 'assistant_intent.dart';
+import '../core/utils/safe_number.dart';
 
 /// Deterministic fallback used when neither Gemini Nano nor the cloud model
 /// can answer (offline phone without Nano). Understands English, Roman Urdu and
@@ -193,7 +194,7 @@ class RulesParser {
 
   static double? firstNumber(String normalized) {
     final m = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(normalized);
-    return m == null ? null : double.tryParse(m[1]!);
+    return m == null ? null : parseFinite(m[1]!);
   }
 
   /// Pulls temperature / humidity values from a normalized sentence.

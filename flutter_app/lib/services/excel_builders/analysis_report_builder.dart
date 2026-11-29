@@ -7,6 +7,7 @@ import '../../core/constants/sections.dart';
 import '../../models/packing_entry_model.dart';
 import '../../models/custom_column_model.dart';
 import 'excel_helpers.dart';
+import '../../core/utils/safe_number.dart';
 
 class AnalysisReportBuilder {
   static Future<String> build({
@@ -292,7 +293,7 @@ class AnalysisReportBuilder {
         final val = e.customFields?[col.id] ?? '';
         final targetCol = 10 + cIdx;
         if (col.type == CustomColumnType.number) {
-          final numVal = double.tryParse(val);
+          final numVal = parseFinite(val);
           if (numVal != null) {
             sheet.getRangeByIndex(r, targetCol).setNumber(numVal);
           } else {

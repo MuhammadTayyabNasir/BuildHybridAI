@@ -196,6 +196,10 @@ class LocalStorageService {
 
   // ── Pending Deletes ───────────────────────────────────────
 
+  static const tempHumidityDeletePrefix = 'th:';
+
+  static String tempHumidityDeleteKey(String id) => '$tempHumidityDeletePrefix$id';
+
   Set<String> getPendingDeletes() => Set.unmodifiable(_pendingDeletes);
 
   Future<void> addPendingDelete(String id) async {

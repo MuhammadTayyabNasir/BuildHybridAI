@@ -45,21 +45,74 @@ service cloud.firestore {
       allow write: if collection in ['products', 'machines', 'th_thresholds', 'global_settings'] && canManage();
     }
 
+    // ---- Server-side value checks ----------------------------------------
+    // The web client can be tampered with, so every write is checked here.
+    // Comparisons are false for NaN and Infinity fails the upper bound, so
+    // only real, finite numbers inside the physical range pass.
+    function finiteIn(v, lo, hi) {
+      return v is number && v >= lo && v <= hi;
+    }
+
+    function optionalIn(m, key, lo, hi) {
+      return !(key in m) || m[key] == null || finiteIn(m[key], lo, hi);
+    }
+
+    function knownSection(s) {
+      return s in ['chips', 'peri_peri', 'nimko', 'wafer', 'chocolate'];
+    }
+
+    function knownShift(s) {
+      return s in ['morning', 'night'];
+    }
+
+    function validEntry(d) {
+      return knownSection(d.section) && knownShift(d.shift) &&
+        finiteIn(d.grossWeight, 0, 100000) &&
+        optionalIn(d, 'price', 0, 1000000) &&
+        optionalIn(d, 'moistureActual', 0, 100) &&
+        d.productName is string && d.productName.size() <= 120 &&
+        d.weightStatus is string && d.weightStatus.size() <= 20;
+    }
+
+    function validRow(r) {
+      return optionalIn(r, 'temperature', -50, 200) && optionalIn(r, 'humidity', 0, 100);
+    }
+
+    // Rows are appended one at a time; the first and the newest row are
+    // checked on every write (earlier rows were checked when added).
+    function validReport(d) {
+      return knownSection(d.sectionId) && knownShift(d.shift) &&
+        d.rows is list && d.rows.size() <= 200 &&
+        (d.rows.size() == 0 || (validRow(d.rows[0]) && validRow(d.rows[d.rows.size() - 1])));
+    }
+
+    // Operators may undo what they just did: within 10 minutes of the last
+    // change (timestamps are stored as epoch milliseconds).
+    function recentlyChanged() {
+      return resource.data.get('updatedAt', 0) is int &&
+        request.time.toMillis() - resource.data.get('updatedAt', 0) < 600000;
+    }
+
     match /packing_entries/{id} {
       allow read: if signedIn();
       // Manual demo entries can still have ordinary IDs.
-      allow create, update: if canRecord() && !id.matches('demo-.*') &&
+      allow create, update: if canRecord() && validEntry(request.resource.data) &&
+        !id.matches('demo-.*') &&
         request.resource.data.get('operatorId', '') != 'demo' &&
         !request.resource.data.get('machineId', '').matches('demo-.*') &&
         !request.resource.data.get('productId', '').matches('demo-.*');
-      allow delete: if canManage();
+      // Managers delete anything; operators undo their own entries.
+      allow delete: if canManage() ||
+        (canRecord() && resource.data.get('operatorId', '') == request.auth.uid);
     }
 
     match /temp_humidity/{id} {
       allow read: if signedIn();
-      allow create, update: if canRecord() && !id.matches('demo-.*') &&
+      allow create, update: if canRecord() && validReport(request.resource.data) &&
+        !id.matches('demo-.*') &&
         request.resource.data.get('preparedBy', '') != 'Demo (local)';
-      allow delete: if canManage();
+      // Managers delete anything; operators undo a reading they just saved.
+      allow delete: if canManage() || (canRecord() && recentlyChanged());
     }
 
     // All signed-in installations can register on sync, including viewers.

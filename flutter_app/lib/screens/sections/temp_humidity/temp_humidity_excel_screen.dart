@@ -14,6 +14,7 @@ import '../../../../services/th_threshold_service.dart';
 
 import 'controllers/th_row_controller.dart';
 import '../../../ui/pma_ui.dart';
+import '../../../core/utils/safe_number.dart';
 
 const _thWNum = 36.0;
 const _thWTime = 70.0;
@@ -308,7 +309,7 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             hint: '33.5',
             formatter: FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]')),
             classify: (t) {
-              final v = double.tryParse(t);
+              final v = parseFinite(t);
               return v == null ? null : threshold.classifyTemp(v);
             },
           ),
@@ -318,7 +319,7 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             hint: '28',
             formatter: FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             classify: (t) {
-              final v = double.tryParse(t);
+              final v = parseFinite(t);
               return v == null ? null : threshold.classifyHumidity(v);
             },
           ),

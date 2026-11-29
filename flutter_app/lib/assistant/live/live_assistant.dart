@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 
+import '../assistant_intent.dart';
 import '../assistant_service.dart';
 import '../rules_parser.dart';
 import 'live_audio.dart';
@@ -64,6 +65,7 @@ class LiveAssistant extends ChangeNotifier {
   int _operatorTurns = 0;
   int _lastHandledOperatorTurn = 0;
   ({int turn, String text})? _finalOperatorInput;
+  Completer<void>? _operatorInputFinalized;
   bool _waitForQuestionTurnEnd = false;
   bool _toolBusy = false;
 
@@ -83,12 +85,13 @@ in natural, simple spoken Urdu. Keep every reply to one or two short sentences.
 
 You do not know the factory's data yourself. For EVERY request about readings,
 packing checks, entries, counts, missed entries, reports, settings, opening a
-screen, fast mode, batch mode, undo, or any yes/no answer to a question the app
-asked, call the tool "pma" with the operator's request as a short command in
-English or Roman Urdu, keeping every number exactly as said. Examples:
+screen, fast mode, batch mode, undo, or any answer to a question the app asked
+(including confirmations, corrections and requested details), call the tool
+"pma" with the operator's request as a short command in English or Roman Urdu,
+keeping every number exactly as said. Examples:
 "peri peri humidity 45", "chips machine 3 masala weight 50 51 49 50 leakage
 theek printing theek", "how many entries today", "aaj koi entry miss to nahi
-hui", "aaj ki report", "open automations", "haan", "nahi", "undo".
+hui", "aaj ki report", "open automations", "haan", "nahi 48 karo", "undo".
 
 Then tell the operator what the tool replied, in their language, without
 adding facts. Never say something was saved unless the tool result has
@@ -121,7 +124,7 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
             FunctionDeclaration(
               'pma',
               'Runs one operator request in the PMA app and returns its reply. '
-                  'Use it for all factory data, entries, reports, navigation and yes/no answers.',
+                  'Use it for all factory data, entries, reports, navigation and answers to app questions.',
               parameters: {
                 'command': Schema.string(
                   description:
@@ -182,6 +185,7 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
   Future<void> _teardown() async {
     _navTimer?.cancel();
     _navTimer = null;
+    _signalFinalOperatorInput();
     final session = _session;
     _session = null;
     await _sub?.cancel();
@@ -223,6 +227,7 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
         final text = _userLine?.text.trim();
         if (text != null && text.isNotEmpty) {
           _finalOperatorInput = (turn: _operatorTurns, text: text);
+          _signalFinalOperatorInput();
         }
         _userLine = null;
       }
@@ -282,7 +287,43 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
     return l;
   }
 
+  void _signalFinalOperatorInput() {
+    final waiter = _operatorInputFinalized;
+    _operatorInputFinalized = null;
+    waiter?.complete();
+  }
+
+  ({int turn, String text})? get _freshOperatorInput {
+    final input = _finalOperatorInput;
+    if (_waitForQuestionTurnEnd ||
+        input == null ||
+        input.turn != _operatorTurns ||
+        input.turn <= _lastHandledOperatorTurn) {
+      return null;
+    }
+    return input;
+  }
+
+  Future<({int turn, String text})?> _waitForFinalOperatorInput() async {
+    if (_waitForQuestionTurnEnd) return null;
+    final expectedTurn = _operatorTurns > _lastHandledOperatorTurn
+        ? _operatorTurns
+        : _operatorTurns + 1;
+    final waiter = Completer<void>();
+    _operatorInputFinalized = waiter;
+    try {
+      await waiter.future.timeout(const Duration(milliseconds: 1500));
+    } on TimeoutException {
+      return null;
+    } finally {
+      if (identical(_operatorInputFinalized, waiter)) _operatorInputFinalized = null;
+    }
+    final input = _freshOperatorInput;
+    return input?.turn == expectedTurn ? input : null;
+  }
+
   Future<void> _onToolCall(LiveServerToolCall call) async {
+    final gen = _generation;
     final responses = <FunctionResponse>[];
     NavTarget? navigate;
     for (final fc in call.functionCalls ?? const <FunctionCall>[]) {
@@ -292,49 +333,65 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
       }
       var command = '${fc.args['command'] ?? ''}'.trim();
       final pending = service.pending;
-      final input = _finalOperatorInput;
-      final freshInput = input != null && input.turn == _operatorTurns &&
-          input.turn > _lastHandledOperatorTurn && !_waitForQuestionTurnEnd;
-      if (_toolBusy || (pending != null && !freshInput)) {
+      if (_toolBusy) {
         responses.add(FunctionResponse(
           fc.name,
-          {
-            'error': 'Wait for the operator to answer the app out loud. '
-                'To confirm a save, the operator must say yes or tap Save.',
-            'pending': pending != null,
-          },
+          {'error': 'Wait for the current request to finish.', 'pending': pending != null},
           id: fc.id,
         ));
         continue;
       }
-      if (pending != null && input != null) {
-        // A finalized input can answer at most one question. Use it even if
-        // the model supplied a different answer in the tool's command.
-        _lastHandledOperatorTurn = input.turn;
-        command = input.text;
-        final collectingDetails = pending.kind == PendingKind.needSection ||
-            pending.kind == PendingKind.packingNeedInfo;
-        final kind = service.rules.confirmReply(command).kind;
-        if (!collectingDetails && kind != ConfirmKind.yes && kind != ConfirmKind.no) {
-          responses.add(FunctionResponse(
-            fc.name,
-            {'error': 'The operator must say yes or tap Save to confirm.', 'pending': true},
-            id: fc.id,
-          ));
-          continue;
-        }
-      }
-      final gen = _generation;
-      final AssistantReply reply;
+      var input = _freshOperatorInput;
+      AssistantReply reply;
       _toolBusy = true;
       try {
-        reply = await service.handle(command);
+        if (pending != null) {
+          input ??= await _waitForFinalOperatorInput();
+          if (gen != _generation) return;
+          if (!identical(pending, service.pending)) {
+            responses.add(FunctionResponse(
+              fc.name,
+              {'error': 'The pending action changed.', 'pending': service.pending != null},
+              id: fc.id,
+            ));
+            continue;
+          }
+          if (input != null) {
+            // Use the operator's words and consume the finalized turn once.
+            _lastHandledOperatorTurn = input.turn;
+            command = input.text;
+          }
+          final collectingDetails = pending.kind == PendingKind.needSection ||
+              pending.kind == PendingKind.packingNeedInfo;
+          if (input == null ||
+              (!collectingDetails &&
+                  service.rules.confirmReply(command).kind == ConfirmKind.unclear)) {
+            responses.add(FunctionResponse(
+              fc.name,
+              {'error': 'The operator must say yes or tap Save to confirm.', 'pending': true},
+              id: fc.id,
+            ));
+            continue;
+          }
+        }
+        try {
+          reply = await service.handle(command);
+        } catch (e) {
+          if (pending == null) rethrow;
+          debugPrint('PMA live: pending action failed: $e');
+          reply = AssistantReply(
+            en: 'The action failed. Please check the app and try again.',
+            ur: 'کارروائی ناکام رہی۔ ایپ چیک کریں اور دوبارہ کوشش کریں۔',
+            source: AnswerSource.rules,
+            pending: service.pending,
+          );
+        }
       } finally {
         if (gen == _generation) _toolBusy = false;
       }
       if (gen != _generation) return;
       _lastHandledOperatorTurn = _operatorTurns;
-      _waitForQuestionTurnEnd = service.pending != null && !freshInput;
+      _waitForQuestionTurnEnd = service.pending != null && input == null;
       onReply?.call(reply);
       navigate ??= reply.navigate;
       responses.add(FunctionResponse(
@@ -343,7 +400,7 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
           'reply_english': reply.en,
           'reply_urdu': reply.ur,
           'saved': reply.saved,
-          'pending': reply.pending != null,
+          'pending': service.pending != null,
           if (reply.statuses.isNotEmpty) 'statuses': reply.statuses,
         },
         id: fc.id,

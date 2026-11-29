@@ -53,9 +53,11 @@ class PmaMetrics {
   List<DateTime> lastDays(int n) =>
       [for (var i = n - 1; i >= 0; i--) today.subtract(Duration(days: i))];
 
-  int readingsOn(DateTime day) => reports
-      .where((r) => _sameDay(r.date, day))
-      .fold(0, (n, r) => n + r.rows.length);
+  /// Readings entered on [day] (by each row's entry time, so overnight
+  /// readings filed under the shift's start day count on the day they were
+  /// made).
+  int readingsOn(DateTime day) => reports.fold(
+      0, (n, r) => n + r.rows.where((row) => _sameDay(row.enteredAt ?? r.date, day)).length);
 
   int entriesOn(DateTime day) =>
       entries.where((e) => _sameDay(e.createdAt, day)).length;

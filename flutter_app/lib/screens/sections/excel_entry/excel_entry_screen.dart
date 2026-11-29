@@ -21,6 +21,7 @@ import 'widgets/option_picker_dialog.dart';
 import 'widgets/product_picker_dialog.dart';
 import 'widgets/status_detail_dialogs.dart';
 import '../../../ui/pma_ui.dart';
+import '../../../core/utils/safe_number.dart';
 
 // ── Column widths ─────────────────────────────────────────────────────────────
 const _wNum = 36.0;
@@ -75,7 +76,7 @@ class _Row {
     }
   }
 
-  double? _parse(TextEditingController c) => double.tryParse(c.text.trim());
+  double? _parse(TextEditingController c) => parseFinite(c.text.trim());
 
   String get weightStatus {
     if (product == null) return 'green';
@@ -348,7 +349,7 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
   // ── NEW: Live Coloring Helpers ──────────────────────────────────────────────
   Color? _getWeightColor(String text, ProductModel? product) {
     if (product == null) return null;
-    final val = double.tryParse(text.trim());
+    final val = parseFinite(text.trim());
     if (val == null || val <= 0) return null;
 
     final status = StatusUtils.weightStatus(
@@ -362,7 +363,7 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
 
   Color? _getMoistureColor(String text, ProductModel? product) {
     if (product == null) return null;
-    final val = double.tryParse(text.trim());
+    final val = parseFinite(text.trim());
     if (val == null || val <= 0) return null;
 
     final status = StatusUtils.moistureStatus(
@@ -761,7 +762,7 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
   }
 
   Widget _grossWeightCell(_Row row) {
-    final g = double.tryParse(row.grossWt.text.trim());
+    final g = parseFinite(row.grossWt.text.trim());
     final st = (g != null && g > 0 && row.product != null)
         ? StatusUtils.weightStatus(
             g,

@@ -275,6 +275,12 @@ Numbers: ${jsonEncode(s.toJson())}''';
             .take(4)
             .toList();
         final notes = clip(m['notes'], 500);
+        // Facts stay grounded: if the model wrote any number that the phone
+        // did not compute, this slide uses the template wording instead.
+        if (!_grounded([title, ...bullets, notes], stats)) {
+          out.add(templ[i]);
+          continue;
+        }
         out.add(DeckSlide(
           chart: _order[i],
           title: title.isEmpty ? templ[i].title : title,
@@ -286,6 +292,50 @@ Numbers: ${jsonEncode(s.toJson())}''';
     } catch (_) {
       return null;
     }
+  }
+
+  /// Every number the deck may mention: the computed values, week-over-week
+  /// differences, the week's dates and small counts (slide numbers, "3
+  /// actions").
+  static Set<int> _allowedNumbers(WeeklyStats s) {
+    final out = <int>{for (var n = 0; n <= 10; n++) n};
+    void walk(Object? v) {
+      if (v is num) {
+        out.add(v.round());
+      } else if (v is Map) {
+        v.values.forEach(walk);
+      } else if (v is Iterable) {
+        v.forEach(walk);
+      }
+    }
+
+    walk(s.toJson());
+    final pr = s.passRate.round();
+    if (s.prevPassRate != null) out.add((pr - s.prevPassRate!.round()).abs());
+    out.add((s.checks - s.prevChecks).abs());
+    for (final d in s.defects.keys) {
+      out.add(((s.defects[d] ?? 0) - (s.prevDefects[d] ?? 0)).abs());
+    }
+    for (var d = 0; d < 7; d++) {
+      final day = s.start.add(Duration(days: d));
+      out
+        ..add(day.day)
+        ..add(day.year);
+    }
+    return out;
+  }
+
+  static final _number = RegExp(r'\d+(?:[.,]\d+)?');
+
+  static bool _grounded(List<String> texts, WeeklyStats s) {
+    final allowed = _allowedNumbers(s);
+    for (final t in texts) {
+      for (final m in _number.allMatches(t)) {
+        final v = double.tryParse(m.group(0)!.replaceAll(',', '.'));
+        if (v == null || !allowed.contains(v.round())) return false;
+      }
+    }
+    return true;
   }
 
   static List<DeckSlide> _template(WeeklyStats s) {

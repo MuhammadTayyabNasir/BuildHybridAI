@@ -460,6 +460,8 @@ class PillNavBar extends StatelessWidget {
                     selected: i == index,
                     label: items[i].label,
                     excludeSemantics: true,
+                    // Screen readers activate the tab through this action.
+                    onTap: () => onTap(i),
                     child: InkResponse(
                       onTap: () => onTap(i),
                       radius: 36,

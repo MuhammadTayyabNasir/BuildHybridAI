@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/utils/safe_number.dart';
 
 /// Columns of the paper "Daily process monitoring — packing report".
 /// Order matches the printed sheet so the review grid reads like the paper.
@@ -15,7 +16,7 @@ enum FormColumn {
   recheck('recheck', 'Recheck'),
   product('product', 'Product'),
   qcSign('qcSign', 'QC sig'),
-  moisture('moisture', 'Moisture'),
+  moisture('moisture', 'Moisture', numeric: true),
   printing('printing', 'Printing'),
   remarks('remarks', 'Remarks');
 
@@ -52,7 +53,7 @@ class ExtractedRow {
   /// Numeric pouch weights read on this row.
   List<double> get weights => [
         for (final c in const [FormColumn.w1, FormColumn.w2, FormColumn.w3, FormColumn.w4])
-          ?double.tryParse(cells[c] ?? ''),
+          ?parseFinite(cells[c] ?? ''),
       ];
 
   /// Problems the reviewer must look at before saving.
@@ -61,7 +62,7 @@ class ExtractedRow {
     for (final c in FormColumn.values) {
       final v = cells[c] ?? '';
       if (v.isEmpty || !c.numeric) continue;
-      if (double.tryParse(v) == null) out.add('${c.label} "$v" is not a number');
+      if (parseFinite(v) == null) out.add('${c.label} "$v" is not a number');
     }
     if ((cells[FormColumn.machine] ?? '').isEmpty) out.add('Machine number missing');
     if (weights.isEmpty) out.add('No pouch weight');

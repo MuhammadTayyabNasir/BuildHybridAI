@@ -91,11 +91,7 @@ class AuthProvider extends ChangeNotifier {
     _state = AuthState.loading;
     _errorMessage = null;
     notifyListeners();
-    final err = await _authService.createUser(
-      username: name,
-      password: password,
-      role: 'operator',
-    );
+    final err = await _authService.createOwnAccount(username: name, password: password);
     if (err != null) {
       _state = AuthState.unauthenticated;
       notifyListeners();

@@ -50,6 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<CustomColumn> _customColumns = [];
   bool _loading = true;
+  bool _busyWithTestData = false;
 
   @override
   void initState() {
@@ -1062,7 +1063,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       size: 16,
                                     ),
                                     label: const Text('Seed sample data'),
-                                    onPressed: _seedTestData,
+                                    onPressed: _busyWithTestData
+                                        ? null
+                                        : _seedTestData,
                                   ),
                                   OutlinedButton.icon(
                                     style: OutlinedButton.styleFrom(
@@ -1074,7 +1077,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       size: 16,
                                     ),
                                     label: const Text('Clear ALL data'),
-                                    onPressed: _wipeTestData,
+                                    onPressed: _busyWithTestData
+                                        ? null
+                                        : _wipeTestData,
                                   ),
                                 ],
                               ),
@@ -1099,6 +1104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _seedTestData() async {
+    if (_busyWithTestData || !context.read<AuthProvider>().isAdmin) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1122,27 +1128,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    if (_busyWithTestData || !context.read<AuthProvider>().isAdmin) return;
 
     final svc = TestDataService(
       context.read<EntriesProvider>(),
       context.read<LocalStorageService>(),
     );
-    final count = await _runWithProgress(
+    final (count, readings) = await _runWithProgress(
       'Seeding test data…',
-      (onProgress) => svc.seed(onProgress: onProgress),
+      (onProgress) async {
+        final count = await svc.seed(onProgress: onProgress);
+        onProgress(0, 0);
+        final readings = await svc.seedReadings();
+        return (count, readings);
+      },
     );
-    final readings = count == null ? 0 : await svc.seedReadings();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          count == null
-              ? 'Cancelled'
-              : count == 0
+          count == 0 && readings == 0
               ? 'No products/machines found — open the app once so they load, then retry.'
               : 'Seeded $count packing checks and $readings temperature/humidity readings. They\'re uploading in the background.',
         ),
-        backgroundColor: (count ?? 0) > 0 ? Pma.good : Pma.warn,
+        backgroundColor: count > 0 || readings > 0 ? Pma.good : Pma.warn,
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
           label: 'OK',
@@ -1154,6 +1163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _wipeTestData() async {
+    if (_busyWithTestData || !context.read<AuthProvider>().isAdmin) return;
     final total = context.read<LocalStorageService>().getEntries().length;
     final ok = await showDialog<bool>(
       context: context,
@@ -1177,6 +1187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    if (_busyWithTestData || !context.read<AuthProvider>().isAdmin) return;
 
     final svc = TestDataService(
       context.read<EntriesProvider>(),
@@ -1189,7 +1200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(count == null ? 'Cancelled' : 'Deleted $count entries.'),
+        content: Text('Deleted $count entries.'),
         backgroundColor: Pma.inkSoft,
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
@@ -1201,44 +1212,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<int?> _runWithProgress(
+  Future<T> _runWithProgress<T>(
     String title,
-    Future<int> Function(void Function(int done, int total) onProgress) task,
+    Future<T> Function(void Function(int done, int total) onProgress) task,
   ) async {
+    setState(() => _busyWithTestData = true);
     final progress = ValueNotifier<(int, int)>((0, 0));
     unawaited(
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: ValueListenableBuilder<(int, int)>(
-            valueListenable: progress,
-            builder: (_, v, _) {
-              final (done, total) = v;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LinearProgressIndicator(
-                    value: total == 0 ? null : done / total,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(total == 0 ? 'Preparing…' : '$done / $total'),
-                ],
-              );
-            },
+        builder: (ctx) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: Text(title),
+            content: ValueListenableBuilder<(int, int)>(
+              valueListenable: progress,
+              builder: (_, v, _) {
+                final (done, total) = v;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LinearProgressIndicator(
+                      value: total == 0 ? null : done / total,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(total == 0 ? 'Preparing…' : '$done / $total'),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
-    int? result;
     try {
-      result = await task((d, t) => progress.value = (d, t));
+      return await task((d, t) => progress.value = (d, t));
     } finally {
-      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        setState(() => _busyWithTestData = false);
+      }
       progress.dispose();
     }
-    return result;
   }
 
   Future<void> _addColumn() async {

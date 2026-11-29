@@ -64,7 +64,12 @@ async function shot(page, size, name) {
   log.push(`shot ${file}`);
 }
 
-const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
+// Software WebGL (SwiftShader) so Flutter's canvas renders on machines
+// and CI runners without a GPU.
+const launchArgs = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'];
+const browser = await chromium
+  .launch({ channel: 'chrome', args: launchArgs })
+  .catch(() => chromium.launch({ args: launchArgs }));
 for (const size of sizes) {
   const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } });
   const page = await ctx.newPage();

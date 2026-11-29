@@ -13,6 +13,7 @@ import '../../services/local_storage_service.dart';
 import '../../services/th_threshold_service.dart';
 import '../../ui/pma_ui.dart';
 import '../../assistant/hybrid_ai_factory.dart';
+import '../../core/utils/safe_number.dart';
 
 /// List, edit, pause and approve automations; see recent alerts.
 class AutomationsScreen extends StatefulWidget {
@@ -388,7 +389,7 @@ class _RuleEditorState extends State<_RuleEditor> {
       sectionId: _section,
       metric: _kind == RuleKind.conditionAlert ? _metric : null,
       op: _kind == RuleKind.conditionAlert ? _op : null,
-      value: _kind == RuleKind.conditionAlert && _op != 'red' ? double.tryParse(_value.text.trim()) : null,
+      value: _kind == RuleKind.conditionAlert && _op != 'red' ? parseFinite(_value.text.trim()) : null,
       time: _kind == RuleKind.conditionAlert ? null : _time.text.trim(),
       shift: _kind == RuleKind.shiftEndCheck ? _shift : null,
       messageEn: _kind == RuleKind.reminder ? _msgEn.text.trim() : '',

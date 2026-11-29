@@ -342,6 +342,8 @@ class _SideNav extends StatelessWidget {
         selected: active,
         label: item.label,
         excludeSemantics: true,
+        // Screen readers activate the tab through this action.
+        onTap: () => onTap(i),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => onTap(i),
