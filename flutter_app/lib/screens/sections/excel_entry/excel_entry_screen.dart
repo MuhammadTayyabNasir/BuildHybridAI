@@ -840,8 +840,6 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: TextField(
           controller: row.grossWt,
-          // A value the user types is theirs: product changes keep it.
-          onChanged: (_) => row.autoGross = null,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: TextStyle(
             fontSize: 12,
@@ -862,7 +860,8 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
                   )
                 : null,
           ),
-          onChanged: (_) => setState(() {}),
+          // A value the user types is theirs: product changes keep it.
+          onChanged: (_) => setState(() => row.autoGross = null),
         ),
       ),
     );
