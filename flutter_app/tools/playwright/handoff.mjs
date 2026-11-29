@@ -117,6 +117,8 @@ for (const s of sizes) {
     ['Settings', 'settings'],
   ]) {
     await go('sections');
+    // Settings sits inside the header's Menu popup.
+    if (label === 'Settings') await tapText(page, 'Menu');
     if (await tapText(page, label)) {
       await shot(name);
       await page.goBack().catch(() => {});

@@ -47,8 +47,15 @@ async function managerTokens() {
   return tokens;
 }
 
-// Retries transient failures. `pushedAt` makes a retry after a successful
-// send a no-op, so managers are not notified twice.
+const { createHash } = require('node:crypto');
+const BATCH = 500; // FCM multicast limit
+const tokenKey = (t) => createHash('sha256').update(t).digest('hex').slice(0, 32);
+const GONE = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
+
+// Retries transient failures. Delivered recipients are recorded on the alert
+// (as token hashes, never the tokens), so a retry only sends to phones that
+// have not received it yet. This is best-effort duplicate suppression: if a
+// send succeeds but the write after it fails, a retry can repeat that batch.
 exports.pushAlert = onDocumentCreated({ document: 'alerts/{id}', retry: true }, async (event) => {
   const a = event.data && event.data.data();
   if (!a || a.notifyManager === false) return;
@@ -57,39 +64,41 @@ exports.pushAlert = onDocumentCreated({ document: 'alerts/{id}', retry: true }, 
     logger.warn('Dropping stale alert push', event.params.id);
     return;
   }
-  const fresh = await event.data.ref.get();
+  const ref = event.data.ref;
+  const fresh = await ref.get();
   if (fresh.get('pushedAt')) return;
-  const tokens = await managerTokens();
-  if (tokens.length === 0) {
-    await event.data.ref.update({ pushedAt: FieldValue.serverTimestamp(), pushedTo: 0 });
-    return;
-  }
+  const delivered = new Set(fresh.get('deliveredTo') || []);
+  const pending = (await managerTokens()).filter((t) => !delivered.has(tokenKey(t)));
   const title = a.severity === 'critical' ? 'PMA alert'
     : a.severity === 'warning' ? 'PMA warning' : 'PMA reminder';
-  const res = await getMessaging().sendEachForMulticast({
-    tokens,
-    notification: { title, body: String(a.en || '').slice(0, 240) },
-    data: {
-      alertId: event.params.id,
-      ruleId: String(a.ruleId || ''),
-      severity: String(a.severity || 'info'),
-      ur: String(a.ur || '').slice(0, 240),
-    },
-    android: { priority: 'high' },
-  });
-  // Remove tokens FCM says are gone; retry (throw) only when nothing was delivered.
-  const stale = [];
-  res.responses.forEach((r, i) => {
-    const code = r.error && r.error.code;
-    if (code === 'messaging/registration-token-not-registered' ||
-        code === 'messaging/invalid-registration-token') stale.push(tokens[i]);
-  });
-  await Promise.all(stale.map((t) => db.collection('push_tokens').doc(t).delete()));
-  if (res.successCount === 0 && res.failureCount > stale.length) {
-    throw new Error(`Push failed for alert ${event.params.id}; will retry`);
+  let failed = 0;
+  for (let i = 0; i < pending.length; i += BATCH) {
+    const tokens = pending.slice(i, i + BATCH);
+    const res = await getMessaging().sendEachForMulticast({
+      tokens,
+      notification: { title, body: String(a.en || '').slice(0, 240) },
+      data: {
+        alertId: event.params.id,
+        ruleId: String(a.ruleId || ''),
+        severity: String(a.severity || 'info'),
+        ur: String(a.ur || '').slice(0, 240),
+      },
+      android: { priority: 'high' },
+    });
+    const ok = [];
+    const stale = [];
+    res.responses.forEach((r, j) => {
+      if (r.success) ok.push(tokenKey(tokens[j]));
+      else if (GONE.includes(r.error && r.error.code)) stale.push(tokens[j]);
+      else failed++;
+    });
+    if (ok.length) await ref.update({ deliveredTo: FieldValue.arrayUnion(...ok) });
+    await Promise.all(stale.map((t) => db.collection('push_tokens').doc(t).delete()));
   }
-  await event.data.ref.update({ pushedAt: FieldValue.serverTimestamp(), pushedTo: res.successCount });
-  logger.info('Pushed alert', event.params.id, res.successCount);
+  // Throwing makes Functions retry; only the phones still pending are tried.
+  if (failed > 0) throw new Error(`Push to ${failed} phone(s) failed for alert ${event.params.id}; will retry`);
+  await ref.update({ pushedAt: FieldValue.serverTimestamp() });
+  logger.info('Pushed alert', event.params.id, pending.length);
 });
 
 exports.shiftEndCheck = onSchedule(

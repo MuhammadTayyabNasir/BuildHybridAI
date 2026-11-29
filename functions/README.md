@@ -4,7 +4,7 @@ Two functions back the PMA automations (they need the Firebase **Blaze** plan):
 
 | Function | Trigger | What it does |
 | --- | --- | --- |
-| `pushAlert` | `alerts/{id}` created | Sends the alert to the registered phones of users whose stored role is admin or manager (role checked on the server; retries transient failures, never pushes twice). |
+| `pushAlert` | `alerts/{id}` created | Sends the alert to the registered phones of users whose stored role is admin or manager (role checked on the server; retries transient failures for the phones still pending, with best-effort duplicate suppression). |
 | `shiftEndCheck` | every 30 minutes (Asia/Karachi) | For each active shift-end rule that just became due, checks `temp_humidity` for missed scheduled readings and writes an alert (which `pushAlert` then pushes). Uses the same alert document id as the app, so a phone and the function never push the same alert twice. |
 
 Rules come from `global_settings/automations` (mirrored from the app whenever an admin edits automations); without that document the default morning (19:30) and night (07:30) checks are used.

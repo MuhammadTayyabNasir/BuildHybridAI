@@ -118,6 +118,7 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
 
   @override
   void dispose() {
+    AutomationCloud.stopPush();
     WidgetsBinding.instance.removeObserver(this);
     _service.dispose();
     super.dispose();

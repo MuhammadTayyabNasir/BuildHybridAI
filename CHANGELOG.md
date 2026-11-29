@@ -24,7 +24,7 @@ each release is tagged `vX.Y.Z`.
 ### Security
 - Manager push alerts go only to phones of users whose stored role is admin or
   manager (checked by the Cloud Function), instead of an FCM topic any client
-  could join. Failed pushes retry without notifying twice; Node.js 22 runtime.
+  could join. Failed pushes retry only for phones still pending (batches of 500); Node.js 22 runtime.
 - Numbers are parsed as finite only (`NaN`, `Infinity` rejected) and the
   Firestore rules validate types and ranges server-side, so a tampered web
   client cannot write impossible values.

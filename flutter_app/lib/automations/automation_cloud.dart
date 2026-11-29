@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -54,14 +56,35 @@ class AutomationCloud {
       // ignore: deprecated_member_use
       final token = await fcm.getToken();
       if (token == null || uid.isEmpty) return;
-      final doc = db.collection('push_tokens').doc(token);
-      if (manager) {
-        await doc.set({'uid': uid, 'updatedAt': FieldValue.serverTimestamp()});
-      } else {
-        await doc.delete();
-      }
+      await _register(db, token, manager: manager, uid: uid);
+      // FCM can rotate the token while the app runs; register the new one too.
+      await _refresh?.cancel();
+      _refresh = manager
+          // ignore: deprecated_member_use
+          ? fcm.onTokenRefresh.listen(
+              (t) => _register(db, t, manager: true, uid: uid).catchError(
+                  (Object e) => debugPrint('FCM token refresh not saved: $e')))
+          : null;
     } catch (e) {
       debugPrint('FCM not available: $e');
+    }
+  }
+
+  static StreamSubscription<String>? _refresh;
+
+  /// Stops listening for token changes (the host is gone or the user signed out).
+  static Future<void> stopPush() async {
+    await _refresh?.cancel();
+    _refresh = null;
+  }
+
+  static Future<void> _register(FirebaseFirestore db, String token,
+      {required bool manager, required String uid}) async {
+    final doc = db.collection('push_tokens').doc(token);
+    if (manager) {
+      await doc.set({'uid': uid, 'updatedAt': FieldValue.serverTimestamp()});
+    } else {
+      await doc.delete();
     }
   }
 }
