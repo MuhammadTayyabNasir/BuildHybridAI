@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/dabba_guide.dart';
 import '../../ui/pma_ui.dart';
 import '../analytics/insights_screen.dart';
 import '../assistant/assistant_screen.dart';
@@ -16,7 +17,29 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
+  /// The selected tab lives in [PmaNav.tab] so Dabba's tour can switch it.
+  int get _index => PmaNav.tab.value;
+
+  @override
+  void initState() {
+    super.initState();
+    PmaNav.tab.addListener(_onTab);
+    // Start on Today after each sign-in; deferred so listeners (Dabba) are
+    // not notified while the tree is building.
+    if (PmaNav.tab.value != 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => PmaNav.tab.value = 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    PmaNav.tab.removeListener(_onTab);
+    super.dispose();
+  }
+
+  void _onTab() {
+    if (mounted) setState(() {});
+  }
 
   /// Keeps the pages (and an open assistant conversation) alive when the
   /// window crosses the phone/desktop breakpoint.
@@ -32,12 +55,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      TodayScreen(onAsk: () => setState(() => _index = 1)),
-      AssistantScreen(onHome: () => setState(() => _index = 0)),
+      TodayScreen(onAsk: () => PmaNav.tab.value = 1),
+      AssistantScreen(onHome: () => PmaNav.tab.value = 0),
       const InsightsScreen(),
       const DashboardScreen(),
     ];
-    void go(int i) => setState(() => _index = i);
+    void go(int i) => PmaNav.tab.value = i;
     final wide = MediaQuery.sizeOf(context).width >= pmaWideBreakpoint;
     if (wide) {
       return Scaffold(

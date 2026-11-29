@@ -3,10 +3,10 @@ import '../../ui/pma_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/sections.dart';
 import '../../models/temp_humidity_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/machines_provider.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/th_sync.dart';
 import 'analytics/section_analytics_screen.dart';
@@ -55,6 +55,10 @@ class _SectionHomeScreenState extends State<SectionHomeScreen>
   /// Jump to the Packing Report tab (narrow layout only; harmless otherwise).
   void _goToEntries() {
     if (mounted && _tabController.index != 1) _tabController.animateTo(1);
+  }
+
+  void _refreshReadings() {
+    if (mounted) setState(() {});
   }
 
   // ── T&H-first prompt ────────────────────────────────────────────────────────
@@ -133,6 +137,7 @@ class _SectionHomeScreenState extends State<SectionHomeScreen>
       // Power-user path: full report editor (remarks, multiple rows, etc.).
       await _openEditor(todayReport);
     }
+    _refreshReadings();
     // Either way, take the operator straight to the Daily Entries tab.
     _goToEntries();
   }
@@ -219,72 +224,29 @@ class _SectionHomeScreenState extends State<SectionHomeScreen>
     SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
   );
 
-  // ── Layout (unchanged: split on wide, tabs on narrow) ───────────────────────
-
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.sectionColor(section.id);
     final isWide = MediaQuery.of(context).size.width >= 700;
-
-    if (isWide) {
-      return Scaffold(
-        appBar: _buildAppBar(context, color),
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 2,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PanelLabel(
-                    label: 'Temperature & Humidity',
-                    icon: Icons.thermostat,
-                    color: color,
-                  ),
-                  Expanded(
-                    child: TempHumidityScreen(section: section, embedded: true),
-                  ),
-                ],
-              ),
-            ),
-            const VerticalDivider(width: 1, thickness: 1),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PanelLabel(
-                    label: 'Packing Report',
-                    icon: Icons.assignment,
-                    color: color,
-                  ),
-                  Expanded(
-                    child: SectionListScreen(section: section, embedded: true),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    final machineCount = context
+        .watch<MachinesProvider>()
+        .forSection(section.id)
+        .length;
+    final todayReadings = context
+        .read<LocalStorageService>()
+        .getTempHumidityReports(sectionId: section.id)
+        .where((report) => _isToday(report.date))
+        .fold<int>(0, (count, report) => count + report.rows.length);
+    final readings = TempHumidityScreen(
+      section: section,
+      embedded: true,
+      onReportsChanged: _refreshReadings,
+    );
+    final entries = SectionListScreen(section: section, embedded: true);
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
-        // Same gradient header as the rest of PMA; the theme's dark title
-        // colour is overridden so it reads on orange.
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: Pma.heroGradient),
-        ),
-        titleTextStyle: const TextStyle(
-          color: Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-        ),
-        title: Text(section.name),
+      backgroundColor: Pma.canvas,
+      appBar: PmaAppBar(
+        title: Text(section.name, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             icon: const Icon(Icons.analytics_outlined),
@@ -297,54 +259,118 @@ class _SectionHomeScreenState extends State<SectionHomeScreen>
             ),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.white,
-          tabs: const [
-            Tab(icon: Icon(Icons.thermostat), text: 'Temp & Humidity'),
-            Tab(icon: Icon(Icons.assignment), text: 'Packing Report'),
+      ),
+      body: PmaFrame(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: PmaCard(
+                padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            section.name,
+                            style: const TextStyle(
+                              color: Pma.ink,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              TrendPill(
+                                label:
+                                    '$machineCount ${machineCount == 1 ? 'machine' : 'machines'}',
+                                color: Pma.ember,
+                              ),
+                              TrendPill(
+                                label:
+                                    '$todayReadings ${todayReadings == 1 ? 'reading' : 'readings'} today',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Pma3d(section.art, size: 84),
+                  ],
+                ),
+              ),
+            ),
+            if (!isWide)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Material(
+                  color: Pma.card,
+                  borderRadius: BorderRadius.circular(28),
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Pma.inkSoft,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: const ShapeDecoration(
+                      color: Pma.ink,
+                      shape: StadiumBorder(),
+                    ),
+                    tabs: const [
+                      Tab(text: 'Temp & Humidity'),
+                      Tab(text: 'Packing Report'),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(
+              child: isWide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const _PanelLabel(
+                                label: 'Temperature & Humidity',
+                                icon: Icons.thermostat,
+                              ),
+                              Expanded(child: readings),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const _PanelLabel(
+                                label: 'Packing Report',
+                                icon: Icons.assignment,
+                              ),
+                              Expanded(child: entries),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : TabBarView(
+                      controller: _tabController,
+                      children: [readings, entries],
+                    ),
+            ),
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          TempHumidityScreen(section: section, embedded: true),
-          SectionListScreen(section: section, embedded: true),
-        ],
-      ),
-    );
-  }
-
-  AppBar _buildAppBar(BuildContext context, Color color) {
-    return AppBar(
-      backgroundColor: color,
-      foregroundColor: Colors.white,
-      // Same gradient header as the rest of PMA; the theme's dark title
-      // colour is overridden so it reads on orange.
-      flexibleSpace: Container(
-        decoration: const BoxDecoration(gradient: Pma.heroGradient),
-      ),
-      titleTextStyle: const TextStyle(
-        color: Colors.white,
-        fontSize: 20,
-        fontWeight: FontWeight.w800,
-      ),
-      title: Text(section.name),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.analytics_outlined),
-          tooltip: 'Analytics',
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => SectionAnalyticsScreen(section: section),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -391,13 +417,10 @@ class _THQuickDialogState extends State<_THQuickDialog> {
   @override
   void initState() {
     super.initState();
-    final lr = widget.lastRow;
-    _temp = TextEditingController(
-      text: lr?.temperature != null ? lr!.temperature!.toStringAsFixed(1) : '',
-    );
-    _hum = TextEditingController(
-      text: lr?.humidity != null ? lr!.humidity!.toStringAsFixed(1) : '',
-    );
+    // Fields start empty so a stale reading is never saved by one tap; the
+    // "Use last values" button copies the previous reading when it is the same.
+    _temp = TextEditingController();
+    _hum = TextEditingController();
     // Read once — this dialog is on screen for a few seconds, so a live
     // Firestore stream isn't needed here (unlike the full entry screens).
     _threshold = context.read<ThThresholdService>().forSection(
@@ -454,7 +477,7 @@ class _THQuickDialogState extends State<_THQuickDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.sectionColor(widget.section.id);
+    const color = Pma.ember;
     final lr = widget.lastRow;
     final headline = widget.todayCount > 0
         ? 'Reading #${widget.todayCount + 1} today'
@@ -470,10 +493,7 @@ class _THQuickDialogState extends State<_THQuickDialog> {
           children: [
             Text(
               headline,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: const TextStyle(fontSize: 12, color: Pma.inkSoft),
             ),
             const SizedBox(height: 12),
             if (lr != null) ...[
@@ -501,6 +521,18 @@ class _THQuickDialogState extends State<_THQuickDialog> {
                         ),
                       ),
                     ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: color,
+                      ),
+                      onPressed: () => setState(() {
+                        _temp.text = lr.temperature?.toStringAsFixed(1) ?? '';
+                        _hum.text = lr.humidity?.toStringAsFixed(1) ?? '';
+                        _error = null;
+                      }),
+                      child: const Text('Use last'),
+                    ),
                   ],
                 ),
               ),
@@ -527,15 +559,15 @@ class _THQuickDialogState extends State<_THQuickDialog> {
             const SizedBox(height: 8),
             Text(
               lr != null
-                  ? 'Same as last? Just tap Save. Changed? Edit the numbers.'
+                  ? 'Measure now and enter the numbers, or tap "Use last" if nothing changed.'
                   : 'Enter this visit\'s reading, then Save.',
-              style: const TextStyle(fontSize: 11, color: AppColors.textHint),
+              style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(
                 _error!,
-                style: const TextStyle(fontSize: 12, color: AppColors.red),
+                style: const TextStyle(fontSize: 12, color: Pma.bad),
               ),
             ],
             if (auth.user?.isViewer != true)
@@ -563,7 +595,11 @@ class _THQuickDialogState extends State<_THQuickDialog> {
         ),
         if (auth.user?.isViewer != true)
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: color),
+            style: FilledButton.styleFrom(
+              backgroundColor: color,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+            ),
             onPressed: _save,
             child: const Text('Save'),
           ),
@@ -592,13 +628,9 @@ class _THQuickDialogState extends State<_THQuickDialog> {
 
   Widget _metricBadge(String label, String status) {
     final (badgeColor, text, icon) = switch (status) {
-      'yellow' => (
-        Colors.orange.shade700,
-        'Warning',
-        Icons.warning_amber_rounded,
-      ),
-      'red' => (Colors.red.shade700, 'Alert', Icons.error_outline),
-      _ => (Colors.green.shade700, 'Normal', Icons.check_circle_outline),
+      'yellow' => (Pma.warn, 'Warning', Icons.warning_amber_rounded),
+      'red' => (Pma.bad, 'Alert', Icons.error_outline),
+      _ => (Pma.good, 'Normal', Icons.check_circle_outline),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -635,8 +667,8 @@ class _THQuickDialogState extends State<_THQuickDialog> {
     TextInputFormatter formatter,
   ) {
     final borderColor = switch (status) {
-      'yellow' => Colors.orange.shade700,
-      'red' => Colors.red.shade700,
+      'yellow' => Pma.warn,
+      'red' => Pma.bad,
       _ => null,
     };
     return TextField(
@@ -673,35 +705,25 @@ class _THQuickDialogState extends State<_THQuickDialog> {
 class _PanelLabel extends StatelessWidget {
   final String label;
   final IconData icon;
-  final Color color;
 
-  const _PanelLabel({
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
+  const _PanelLabel({required this.label, required this.icon});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.07),
-        border: Border(
-          bottom: BorderSide(color: color.withValues(alpha: 0.25), width: 1),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: 18, color: Pma.ember),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: Pma.ink,
+              ),
             ),
           ),
         ],

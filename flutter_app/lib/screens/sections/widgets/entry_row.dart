@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../models/packing_entry_model.dart';
-import '../../../../providers/auth_provider.dart';
-import '../../../../core/previews/theme_preview.dart';
+import '../../../models/packing_entry_model.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../ui/pma_ui.dart';
+import '../../../core/previews/theme_preview.dart';
 
 class EntryRow extends StatelessWidget {
   final PackingEntryModel entry;
@@ -23,16 +23,21 @@ class EntryRow extends StatelessWidget {
     required this.onDelete,
   });
 
-  Widget _dot(String status) {
-    final color = status == 'green'
-        ? AppColors.green
-        : status == 'yellow'
-        ? AppColors.yellow
-        : AppColors.red;
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  Widget _statusPill(String label, String status) {
+    final description = switch (status) {
+      'green' => 'Normal',
+      'yellow' => 'Warning',
+      _ => 'Alert',
+    };
+    return Semantics(
+      label: '$label, $description',
+      excludeSemantics: true,
+      child: TrendPill(
+        label: label,
+        color: Pma.status(
+          status == 'green' || status == 'yellow' ? status : 'red',
+        ),
+      ),
     );
   }
 
@@ -49,142 +54,109 @@ class EntryRow extends StatelessWidget {
     final date = DateFormat('dd MMM').format(entry.createdAt);
     final isNight = entry.shift == 'night';
 
-    return InkWell(
+    return PmaCard(
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 64,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    date,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (!entry.isSynced)
-                    const Icon(
-                      Icons.cloud_upload_outlined,
-                      size: 11,
-                      color: AppColors.yellow,
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 38,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                decoration: BoxDecoration(
-                  color: sectionColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  'M${entry.machineNumber}',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: sectionColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    entry.productName,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    'Rs.${entry.price.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 26,
-              child: Icon(
-                isNight ? Icons.nightlight_round : Icons.wb_sunny,
-                size: 14,
-                color: isNight ? Colors.indigo : Colors.amber,
-              ),
-            ),
-            SizedBox(
-              width: 48,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _dot(entry.weightStatus),
-                  const SizedBox(width: 2),
-                  _dot(
-                    entry.moistureStatus == 'na'
-                        ? 'green'
-                        : entry.moistureStatus,
-                  ),
-                  const SizedBox(width: 2),
-                  _dot(
-                    entry.printingStatus == 'okay'
-                        ? 'green'
-                        : (entry.printingColor ?? 'red'),
-                  ),
-                  const SizedBox(width: 2),
-                  _dot(_leakColor(entry.leakageStatus)),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 60,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (!isViewer)
-                    GestureDetector(
-                      onTap: onEdit,
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.edit_outlined,
-                          size: 16,
-                          color: Colors.teal,
-                        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.productName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Pma.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  if (!isViewer)
-                    GestureDetector(
-                      onTap: onDelete,
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.delete_outline,
-                          size: 16,
-                          color: AppColors.red,
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TrendPill(
+                          label: 'M${entry.machineNumber}',
+                          color: sectionColor,
                         ),
-                      ),
+                        Text(
+                          'Rs.${entry.price.toStringAsFixed(0)} · $date',
+                          style: const TextStyle(
+                            color: Pma.inkSoft,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Icon(
+                          isNight ? Icons.nightlight_round : Icons.wb_sunny,
+                          size: 14,
+                          color: isNight ? Pma.inkSoft : Pma.warn,
+                          semanticLabel: isNight
+                              ? 'Night shift'
+                              : 'Morning shift',
+                        ),
+                        if (!entry.isSynced)
+                          const Icon(
+                            Icons.cloud_upload_outlined,
+                            size: 14,
+                            color: Pma.warn,
+                            semanticLabel: 'Pending upload',
+                          ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+              if (!isViewer) ...[
+                IconButton(
+                  tooltip: 'Edit',
+                  onPressed: onEdit,
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: Pma.inkSoft,
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'More actions',
+                  icon: const Icon(Icons.more_vert, color: Pma.inkSoft),
+                  onSelected: (_) => onDelete(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete', style: TextStyle(color: Pma.bad)),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              _statusPill('Weight', entry.weightStatus),
+              _statusPill('Leakage', _leakColor(entry.leakageStatus)),
+              _statusPill(
+                'Printing',
+                entry.printingStatus == 'okay'
+                    ? 'green'
+                    : (entry.printingColor ?? 'red'),
+              ),
+              _statusPill(
+                'Moisture',
+                entry.moistureStatus == 'na' ? 'green' : entry.moistureStatus,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -216,7 +188,7 @@ Widget previewEntryRow() => Scaffold(
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     ),
-    sectionColor: AppColors.primary,
+    sectionColor: Pma.ember,
     onTap: () {},
     onEdit: () {},
     onDelete: () {},

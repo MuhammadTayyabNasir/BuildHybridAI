@@ -84,6 +84,10 @@ for (const size of sizes) {
     continue;
   }
   await wait(6000); // seeding demo data
+  // First start: Dabba's tour bubble. Capture it, then skip it.
+  await shot(page, size, '02a-dabba-tour');
+  await tapText(page, 'Skip tour');
+  await wait(800);
   await shot(page, size, '02-today');
 
   const tabs = [
@@ -175,6 +179,7 @@ for (const size of sizes) {
     await page.goto(base, { waitUntil: 'networkidle', timeout: 120000 });
     await enableSemantics(page);
     if (await tapText(page, 'Try the demo')) await wait(6000);
+    await tapText(page, 'Skip tour');
     await tapText(page, 'Sections');
     await wait(600);
   };

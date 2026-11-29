@@ -1,3 +1,4 @@
+import 'ui/dabba_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/constants/app_theme.dart';
@@ -35,6 +36,15 @@ class _AppState extends State<App> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
+      navigatorKey: PmaNav.navigatorKey,
+      navigatorObservers: [PmaNav.observer],
+      // Dabba floats above every signed-in screen and can explain it.
+      builder: (context, child) => Stack(
+        children: [
+          child ?? const SizedBox.shrink(),
+          if (auth.state == AuthState.authenticated) const DabbaGuide(),
+        ],
+      ),
       home: _buildHome(auth),
     );
   }

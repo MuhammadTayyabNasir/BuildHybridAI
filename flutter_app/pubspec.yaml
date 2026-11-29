@@ -74,8 +74,16 @@ dev_dependencies:
   msix: ^3.18.0
 
 flutter_launcher_icons:
-  android: true
-  ios: false
+  # The PMA box logo. Android 8+ uses the adaptive icon (white background,
+  # logo inside the safe zone) so launchers do not shrink it into a circle.
+  android: "ic_launcher"
+  ios: true
+  remove_alpha_ios: true
+  image_path_android: "assets/icon/icon_full.png"
+  image_path_ios: "assets/icon/icon_full.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  min_sdk_android: 26
   windows:
     generate: true
     image_path: "assets/icon/icon.png"

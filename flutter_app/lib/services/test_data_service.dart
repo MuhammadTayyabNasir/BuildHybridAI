@@ -2,7 +2,9 @@ import 'dart:math';
 
 import '../models/machine_model.dart';
 import '../models/packing_entry_model.dart';
+import '../core/constants/sections.dart';
 import '../models/product_model.dart';
+import '../models/temp_humidity_model.dart';
 import '../providers/entries_provider.dart';
 import 'local_storage_service.dart';
 
@@ -79,8 +81,67 @@ class TestDataService {
   }
 
   /// Delete every entry locally and in the cloud. Returns count removed.
-  Future<int> wipeAll({void Function(int done, int total)? onProgress}) =>
-      _entries.wipeAll(onProgress: onProgress);
+  Future<int> wipeAll({void Function(int done, int total)? onProgress}) async {
+    final n = await _entries.wipeAll(onProgress: onProgress);
+    await wipeReadings();
+    return n;
+  }
+
+  static const _readingPrefix = 'sample-th-';
+
+  /// Temperature / humidity readings for every section, morning and night,
+  /// for the last [days] days, so Today, Insights, missed-entry checks and
+  /// automations have data. About one reading in nine is above the red limit,
+  /// and today's night reading is left out so "missing" has something to show.
+  /// Returns the number of readings created.
+  Future<int> seedReadings({int days = 21, String preparedBy = 'Sample data'}) async {
+    final rng = Random();
+    final now = DateTime.now();
+    var n = 0;
+    for (final section in Sections.all) {
+      for (var d = days; d >= 0; d--) {
+        final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: d));
+        for (final shift in const ['morning', 'night']) {
+          if (d == 0 && (shift == 'night' || now.hour < 10)) continue;
+          final hot = rng.nextDouble() < 0.11;
+          final supervisor = _supervisors[rng.nextInt(_supervisors.length)];
+          final row = TempHumidityRow(
+            time: shift == 'morning' ? '10:00' : '22:00',
+            temperature: double.parse((27 + rng.nextDouble() * 6 + (hot ? 8 : 0)).toStringAsFixed(1)),
+            humidity: double.parse((38 + rng.nextDouble() * 11 + (hot ? 9 : 0)).toStringAsFixed(1)),
+            section: section.id,
+            enteredBy: supervisor,
+            source: 'sample',
+          );
+          await _local.saveTempHumidityReport(TempHumidityReport(
+            id: '$_readingPrefix${section.id}-${day.millisecondsSinceEpoch}-$shift',
+            sectionId: section.id,
+            date: day,
+            shift: shift,
+            rows: [row],
+            preparedBy: preparedBy,
+            isSynced: false,
+            createdAt: day,
+            updatedAt: day,
+          ));
+          n++;
+        }
+      }
+    }
+    return n;
+  }
+
+  /// Removes the readings made by [seedReadings] (locally, and from the cloud
+  /// on the next sync).
+  Future<int> wipeReadings() async {
+    var n = 0;
+    for (final r in _local.getTempHumidityReports().where((r) => r.id.startsWith(_readingPrefix)).toList()) {
+      await _local.deleteTempHumidityReport(r.id);
+      await _local.addPendingDelete(r.id);
+      n++;
+    }
+    return n;
+  }
 
   PackingEntryModel _makeEntry(
     Random rng,

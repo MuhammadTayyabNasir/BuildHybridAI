@@ -14,6 +14,7 @@ import '../../services/th_threshold_service.dart';
 import '../../automations/automation_service.dart';
 import '../extraction/extraction_screen.dart';
 import '../automations/automations_screen.dart';
+import '../../ui/conveyor_hero.dart';
 import '../../ui/pma_ui.dart';
 import '../sections/section_home_screen.dart';
 import '../sections/temp_humidity/temp_humidity_screen.dart';
@@ -136,14 +137,14 @@ class _TodayScreenState extends State<TodayScreen> {
                               const SizedBox(height: 12),
                               KpiTile(
                                 onDark: true,
-                                caption: 'Packing checks today',
+                                caption: 'Packing checks',
                                 value: '${entries7.last.toInt()}',
                                 pill: _trendPill(entries7.last, entryTrend),
                               ),
                             ],
                           ),
                         ),
-                        const Pma3d('today_hero', size: 136),
+                        const ConveyorHero(width: 170, height: 136),
                       ],
                     ),
                     const SizedBox(height: 18),
