@@ -63,7 +63,9 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
     )..onEvent = _show;
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _service.start());
-    AutomationCloud.configurePush(manager: _isManager(user?.role));
+    if (!auth.isDemo) {
+      AutomationCloud.configurePush(manager: _isManager(user?.role), uid: user?.id ?? '');
+    }
   }
 
   static bool _isManager(String? role) {

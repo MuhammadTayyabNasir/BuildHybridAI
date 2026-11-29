@@ -5,7 +5,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
 
 let env;
 const now = Date.now();
@@ -123,4 +123,13 @@ test('undo: operators delete their own fresh reports and their own entries only'
   await setDoc(doc(db, 'packing_entries/mine'), entry());
   await assertSucceeds(deleteDoc(doc(db, 'packing_entries/mine')));
   await assertSucceeds(deleteDoc(doc(as('admin1'), 'packing_entries/old')));
+});
+
+test('push tokens: only for your own user, never readable', async () => {
+  const db = as('op1');
+  await assertSucceeds(setDoc(doc(db, 'push_tokens/tokA'), { uid: 'op1', updatedAt: now }));
+  await assertFails(setDoc(doc(db, 'push_tokens/tokB'), { uid: 'admin1', updatedAt: now }));
+  await assertFails(setDoc(doc(db, 'push_tokens/tokC'), { uid: 'op1', role: 'admin' }));
+  await assertFails(getDoc(doc(db, 'push_tokens/tokA')));
+  await assertSucceeds(deleteDoc(doc(db, 'push_tokens/tokA')));
 });

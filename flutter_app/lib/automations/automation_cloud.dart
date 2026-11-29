@@ -10,7 +10,7 @@ import 'automation_rule.dart';
 /// * The phone writes fired manager alerts to `alerts/{key}` (the dedupe key
 ///   is the document id, so a retried send never pushes twice).
 /// * Cloud Function `pushAlert` (see /functions) sends each new alert to the
-///   FCM topic `managers`.
+///   registered phones of users whose stored role is admin or manager.
 /// * Admin rules are mirrored to `global_settings/automations`, so the
 ///   scheduled Cloud Function `shiftEndCheck` can check missed readings even
 ///   when nobody opens the app.
@@ -18,7 +18,7 @@ class AutomationCloud {
   AutomationCloud({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
-  static const managersTopic = 'managers';
+  static const legacyManagersTopic = 'managers';
 
   static String docId(String key) =>
       key.replaceAll(RegExp(r'[^A-Za-z0-9_\-|.]'), '_').replaceAll('|', '__');
@@ -37,17 +37,28 @@ class AutomationCloud {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-  /// Managers / admins receive pushes. Operators unsubscribe so a shared
-  /// phone stops getting manager alerts after the manager signs out.
-  static Future<void> configurePush({required bool manager}) async {
+  /// Managers / admins receive pushes. The phone registers its FCM token in
+  /// `push_tokens/{token}` under the signed-in user's id; the `pushAlert`
+  /// Cloud Function checks that user's role on the server before sending, so
+  /// a client cannot opt itself into manager alerts. Other roles remove the
+  /// token, so a shared phone stops getting alerts after a manager signs out.
+  static Future<void> configurePush({required bool manager, required String uid}) async {
     if (kIsWeb) return; // Web push needs a service worker; not set up yet.
     try {
       final fcm = FirebaseMessaging.instance;
+      final db = FirebaseFirestore.instance;
+      // Older builds subscribed to a topic; leave it.
+      await fcm.unsubscribeFromTopic(legacyManagersTopic);
+      if (manager) await fcm.requestPermission();
+      // getToken() still works; the register() stream API is newer than our FCM plugin baseline.
+      // ignore: deprecated_member_use
+      final token = await fcm.getToken();
+      if (token == null || uid.isEmpty) return;
+      final doc = db.collection('push_tokens').doc(token);
       if (manager) {
-        await fcm.requestPermission();
-        await fcm.subscribeToTopic(managersTopic);
+        await doc.set({'uid': uid, 'updatedAt': FieldValue.serverTimestamp()});
       } else {
-        await fcm.unsubscribeFromTopic(managersTopic);
+        await doc.delete();
       }
     } catch (e) {
       debugPrint('FCM not available: $e');

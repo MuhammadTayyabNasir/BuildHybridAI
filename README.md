@@ -39,6 +39,7 @@ More in [`docs/screenshots/`](docs/screenshots/).
    **On-device / Cloud / Rules** badge.
 
 ## How it uses Firebase AI Logic hybrid inference
+![PMA architecture: clients, Firebase AI Logic hybrid routing (Gemini Nano on device, cloud Gemini, offline rules), features and Firebase services](docs/diagrams/architecture.png)
 
 The factory floor is often offline, so understanding the operator has to work
 on the phone:
@@ -222,7 +223,7 @@ docs/                 architecture, submission text, iOS guide, screenshots
 
 Full report: [docs/TESTING.md](docs/TESTING.md).
 
-- **White-box:** 109 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
+- **White-box:** 114 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
   parser, confirm-before-save rules, fast mode, automations, paper-form
   extraction, the weekly report and the PowerPoint writer. Core logic
   coverage 82–96 % (overall 56 %).
@@ -259,7 +260,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
 - [Idea, audience and demo plan](IDEA.md)
 - [Official hackathon and technical sources](guides/README.md)
 - [Third-party resources and attribution](THIRD_PARTY_NOTICES.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Devpost submission text](docs/SUBMISSION.md)
+- [Architecture](docs/ARCHITECTURE.md) and [diagrams](docs/diagrams/) · [Devpost submission text](docs/SUBMISSION.md) · [Demo video guide](docs/VIDEO_GUIDE.md) · [UI hand-off](design/ui-handoff/)
 - [3D art prompts](design/ASSET_PROMPTS_V2.md) (images generated with an AI image model; originals in `design/generated/`)
 
 ## License

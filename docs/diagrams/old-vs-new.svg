@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" role="img" aria-labelledby="title desc">
+  <title id="title">Factory reporting before and with PMA</title>
+  <desc id="desc">The old workflow went from handwriting to manual Excel entry and manual PowerPoint reports. With PMA, operators dictate or import a sheet, review the captured data, and use dashboards and a narrated weekly deck.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#B64B12"/>
+    </marker>
+    <style>
+      text { font: 21px 'Segoe UI', Arial, sans-serif; fill: #1F2937 }
+      .title { font-size: 48px; font-weight: 700 }
+      .section { font-size: 18px; font-weight: 700; letter-spacing: 1.8px; fill: #9D3F10 }
+      .head { font-size: 25px; font-weight: 700 }
+      .muted { fill: #4B5563 }
+      .accent { fill: #FFF4EC; stroke: #F26B1D; stroke-width: 1.5 }
+      .icon { fill: none; stroke: #9D3F10; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+      .link { fill: none; stroke: #B64B12; stroke-width: 3; marker-end: url(#arrow) }
+      .old-icon { stroke: #4B5563 }
+    </style>
+  </defs>
+  <rect width="1600" height="800" fill="#fff"/>
+  <rect x="56" y="44" width="58" height="6" rx="3" fill="#F26B1D"/>
+  <text x="56" y="108" class="title">Factory reporting before and with PMA</text>
+  <text x="56" y="147" class="muted">From shop-floor checks to the management report</text>
+
+  <rect x="56" y="182" width="1488" height="246" rx="18" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="80" y="224" class="section">OLD · MANUAL REPORTING</text>
+  <text x="1520" y="224" text-anchor="end" class="head">Days</text>
+
+  <rect x="80" y="246" width="440" height="154" rx="14" fill="#fff" stroke="#CBD5E1"/>
+  <g transform="translate(104 264)" class="icon old-icon">
+    <path d="M5 2h18l7 7v27H5Z M23 2v8h7 M11 17h13 M11 23h13 M11 29h9"/>
+  </g>
+  <text x="104" y="339" class="head">Handwritten sheet</text>
+  <text x="104" y="371" class="muted">Record checks on paper.</text>
+  <path d="M520 324H580" class="link"/>
+
+  <rect x="580" y="246" width="440" height="154" rx="14" fill="#fff" stroke="#CBD5E1"/>
+  <g transform="translate(604 264)" class="icon old-icon">
+    <rect x="2" y="4" width="34" height="28" rx="3"/><path d="M2 13h34 M2 22h34 M14 13v19 M25 13v19"/>
+  </g>
+  <text x="604" y="339" class="head">Manual Excel entry</text>
+  <text x="604" y="371" class="muted">Retype each reading.</text>
+  <path d="M1020 324H1080" class="link"/>
+
+  <rect x="1080" y="246" width="440" height="154" rx="14" fill="#fff" stroke="#CBD5E1"/>
+  <g transform="translate(1104 264)" class="icon old-icon">
+    <rect x="2" y="4" width="34" height="24" rx="3"/><path d="M19 28v8 M13 36h12 M9 21l7-6 5 3 8-8"/>
+  </g>
+  <text x="1104" y="339" class="head">Manual PowerPoint</text>
+  <text x="1104" y="371" class="muted">Assemble the report for management.</text>
+
+  <rect x="56" y="454" width="1488" height="268" rx="18" fill="#FFF9F4" stroke="#F26B1D"/>
+  <text x="80" y="496" class="section">NEW · PMA</text>
+  <text x="1520" y="496" text-anchor="end" class="head">Minutes</text>
+
+  <rect x="80" y="520" width="260" height="174" rx="14" class="accent"/>
+  <g transform="translate(100 538)" class="icon">
+    <rect x="12" y="2" width="12" height="22" rx="6"/><path d="M6 17v2a12 12 0 0 0 24 0v-2 M18 31v5 M12 36h12"/>
+  </g>
+  <text x="100" y="611" class="head">Dictate or import</text>
+  <text x="100" y="643">Speak a reading, snap</text>
+  <text x="100" y="669">a photo or upload a PDF.</text>
+  <path d="M340 605H375" class="link"/>
+
+  <rect x="375" y="520" width="260" height="174" rx="14" class="accent"/>
+  <g transform="translate(395 538)" class="icon">
+    <path d="M12 3H3v9 M24 3h9v9 M3 24v9h9 M33 24v9h-9 M11 13h14 M11 19h14 M11 25h9"/>
+  </g>
+  <text x="395" y="611" class="head">AI extraction</text>
+  <text x="395" y="643">Firebase AI Logic</text>
+  <text x="395" y="669">structures the data.</text>
+  <path d="M635 605H670" class="link"/>
+
+  <rect x="670" y="520" width="260" height="174" rx="14" class="accent"/>
+  <g transform="translate(690 538)" class="icon">
+    <rect x="4" y="4" width="28" height="30" rx="4"/><path d="m10 19 6 6 11-13"/>
+  </g>
+  <text x="690" y="611" class="head">Review</text>
+  <text x="690" y="643">Check and confirm</text>
+  <text x="690" y="669">the captured readings.</text>
+  <path d="M930 605H965" class="link"/>
+
+  <rect x="965" y="520" width="260" height="174" rx="14" class="accent"/>
+  <g transform="translate(985 538)" class="icon">
+    <path d="M4 4v28h29 M11 25v-7 M19 25V11 M27 25V6"/>
+  </g>
+  <text x="985" y="611" class="head">Live dashboards</text>
+  <text x="985" y="643">See trends and totals</text>
+  <text x="985" y="669">in Insights.</text>
+  <path d="M1225 605H1260" class="link"/>
+
+  <rect x="1260" y="520" width="260" height="174" rx="14" class="accent"/>
+  <g transform="translate(1280 538)" class="icon">
+    <rect x="2" y="4" width="27" height="24" rx="3"/><path d="M15 28v8 M9 36h12 M12 11l8 5-8 5Z M34 9q7 7 0 14"/>
+  </g>
+  <text x="1280" y="611" class="head">Weekly deck</text>
+  <text x="1280" y="643">Generate slides and</text>
+  <text x="1280" y="669">hear the narration.</text>
+
+  <text x="56" y="760" class="muted">Illustrative turnaround times</text>
+</svg>

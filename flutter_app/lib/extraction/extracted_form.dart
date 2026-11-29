@@ -235,14 +235,19 @@ class ColumnShift {
       FormColumn.w4, FormColumn.recheck,
     ];
     for (final r in rows) {
+      // A row that is clearly aligned already stays as it is; rows with no
+      // evidence either way (ditto-only rows) follow the page.
+      if (_normalRow(r) && !_shiftedRow(r)) continue;
       final old = {for (final c in chain) c: r[c]};
       r.cells[FormColumn.sr] = '';
       for (var i = 1; i < chain.length; i++) {
         r.cells[chain[i]] = old[chain[i - 1]]!;
       }
-      // The last weight lands in recheck only if recheck held no value of its own.
-      if (old[FormColumn.recheck]!.isNotEmpty) {
-        r.cells[FormColumn.recheck] = old[FormColumn.recheck]!;
+      // The last weight moves into recheck. If recheck already held a value,
+      // keep both (recheck is text) so the reviewer sees nothing was dropped.
+      final w4 = old[FormColumn.w4]!, recheck = old[FormColumn.recheck]!;
+      if (recheck.isNotEmpty) {
+        r.cells[FormColumn.recheck] = w4.isEmpty ? recheck : '$w4 / $recheck';
       }
     }
     return true;

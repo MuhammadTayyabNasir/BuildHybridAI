@@ -105,9 +105,12 @@ Every answer in the app shows which engine produced it: **On-device**,
 - Our test phone (Galaxy A12) has no Gemini Nano, so the app had to stay fast
   and honest there: no on-device probing on every call, and a clear status
   strip saying which engine is available.
-- Making a voice assistant safe for production data: nothing is saved without
-  a read-back and an explicit yes, red values always ask, and Live can only
-  act through the same validated path.
+- Making a voice assistant safe for production data: yellow and red values,
+  low-confidence parses and anything out of range always get a read-back and
+  need an explicit yes, and Live can only act through the same validated path.
+  Fast mode (on by default, implemented and tested) is the one exception: a
+  confidently parsed, all-green reading is saved straight away, spoken back,
+  and can be removed with "undo". Operators can switch fast mode off.
 
 ### Accomplishments that we're proud of
 

@@ -239,6 +239,18 @@ void main() {
       expect(r2[FormColumn.dateCoding], '24-10-26 / 23-3-27');
     });
 
+    test('keeps aligned rows and both colliding values', () {
+      final rows = [
+        ExtractedRow.fromJson({'sr': '1', 'machine': '20', 'price': '8:15', 'time': '24-10-26', 'dateCoding': '12', 'w1': '14', 'w2': '12', 'w3': '13', 'w4': '22', 'recheck': '23'}),
+        ExtractedRow.fromJson({'sr': '3', 'machine': '50', 'price': '9:00', 'time': '24-10-26', 'dateCoding': '35', 'w1': '35'}),
+        ExtractedRow.fromJson({'sr': '3', 'machine': '7', 'price': '40', 'time': '10:00', 'dateCoding': '24-10-26', 'w1': '30'}),
+      ];
+      expect(ColumnShift.repair(rows), isTrue);
+      expect(rows[0][FormColumn.recheck], '22 / 23');
+      expect(rows[2][FormColumn.machine], '7');
+      expect(rows[2][FormColumn.time], '10:00');
+    });
+
     test('leaves a correctly aligned page alone', () {
       final p = ExtractedPage.parseModel(page1, 1)!;
       expect(p.rows.first[FormColumn.machine], '20');

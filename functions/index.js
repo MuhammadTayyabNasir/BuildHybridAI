@@ -2,7 +2,8 @@
 
 // PMA Cloud Functions (needs the Blaze plan).
 //
-// pushAlert      alerts/{id} created  -> FCM push to topic "managers".
+// pushAlert      alerts/{id} created  -> FCM push to admins' and managers'
+//                                       registered phones (role checked here).
 // shiftEndCheck  every 30 min         -> missed scheduled readings become
 //                                       alerts, so the manager is told even
 //                                       if no phone opens the app.
@@ -23,17 +24,50 @@ setGlobalOptions({ region: process.env.FUNCTION_REGION || 'us-central1', maxInst
 initializeApp();
 const db = getFirestore();
 
-const MANAGERS_TOPIC = 'managers';
 const TZ_OFFSET_MINUTES = Number(process.env.FACTORY_UTC_OFFSET_MINUTES || 300); // Asia/Karachi
 const WINDOW_MINUTES = 30;
 
-exports.pushAlert = onDocumentCreated('alerts/{id}', async (event) => {
+const MANAGER_ROLES = ['admin', 'manager'];
+
+// Registered phones of users whose stored role is admin or manager. Roles are
+// read on the server, so a client cannot opt itself into manager alerts.
+async function managerTokens() {
+  const snap = await db.collection('push_tokens').get();
+  const roles = new Map();
+  const tokens = [];
+  for (const d of snap.docs) {
+    const uid = d.get('uid');
+    if (!uid) continue;
+    if (!roles.has(uid)) {
+      const u = await db.collection('users').doc(uid).get();
+      roles.set(uid, u.exists ? u.get('role') : null);
+    }
+    if (MANAGER_ROLES.includes(roles.get(uid))) tokens.push(d.id);
+  }
+  return tokens;
+}
+
+// Retries transient failures. `pushedAt` makes a retry after a successful
+// send a no-op, so managers are not notified twice.
+exports.pushAlert = onDocumentCreated({ document: 'alerts/{id}', retry: true }, async (event) => {
   const a = event.data && event.data.data();
   if (!a || a.notifyManager === false) return;
+  // Give up on events older than a day instead of retrying forever.
+  if (Date.now() - Date.parse(event.time) > 86400000) {
+    logger.warn('Dropping stale alert push', event.params.id);
+    return;
+  }
+  const fresh = await event.data.ref.get();
+  if (fresh.get('pushedAt')) return;
+  const tokens = await managerTokens();
+  if (tokens.length === 0) {
+    await event.data.ref.update({ pushedAt: FieldValue.serverTimestamp(), pushedTo: 0 });
+    return;
+  }
   const title = a.severity === 'critical' ? 'PMA alert'
     : a.severity === 'warning' ? 'PMA warning' : 'PMA reminder';
-  await getMessaging().send({
-    topic: MANAGERS_TOPIC,
+  const res = await getMessaging().sendEachForMulticast({
+    tokens,
     notification: { title, body: String(a.en || '').slice(0, 240) },
     data: {
       alertId: event.params.id,
@@ -43,8 +77,19 @@ exports.pushAlert = onDocumentCreated('alerts/{id}', async (event) => {
     },
     android: { priority: 'high' },
   });
-  await event.data.ref.update({ pushedAt: FieldValue.serverTimestamp() });
-  logger.info('Pushed alert', event.params.id);
+  // Remove tokens FCM says are gone; retry (throw) only when nothing was delivered.
+  const stale = [];
+  res.responses.forEach((r, i) => {
+    const code = r.error && r.error.code;
+    if (code === 'messaging/registration-token-not-registered' ||
+        code === 'messaging/invalid-registration-token') stale.push(tokens[i]);
+  });
+  await Promise.all(stale.map((t) => db.collection('push_tokens').doc(t).delete()));
+  if (res.successCount === 0 && res.failureCount > stale.length) {
+    throw new Error(`Push failed for alert ${event.params.id}; will retry`);
+  }
+  await event.data.ref.update({ pushedAt: FieldValue.serverTimestamp(), pushedTo: res.successCount });
+  logger.info('Pushed alert', event.params.id, res.successCount);
 });
 
 exports.shiftEndCheck = onSchedule(

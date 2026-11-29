@@ -22,12 +22,19 @@ each release is tagged `vX.Y.Z`.
   anchor, slide numbers must match computed values.
 
 ### Security
+- Manager push alerts go only to phones of users whose stored role is admin or
+  manager (checked by the Cloud Function), instead of an FCM topic any client
+  could join. Failed pushes retry without notifying twice; Node.js 22 runtime.
 - Numbers are parsed as finite only (`NaN`, `Infinity` rejected) and the
   Firestore rules validate types and ranges server-side, so a tampered web
   client cannot write impossible values.
 
 ### Added
-- Boundary-value tests and 9 Firestore emulator tamper tests (run in CI).
+- Paper forms: rows written one column right of the printed headings are moved
+  back (checked on two real scanned sheets with Firebase AI Logic).
+- Architecture diagrams (`docs/diagrams/`), demo video guide
+  (`docs/VIDEO_GUIDE.md`), Devpost thumbnail and title card.
+- Boundary-value tests and 11 Firestore emulator tamper tests (run in CI).
 - Testing report (`docs/TESTING.md`), UI hand-off folder, hosted web demo
   and release APKs.
 

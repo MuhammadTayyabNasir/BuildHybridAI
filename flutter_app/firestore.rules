@@ -163,6 +163,17 @@ service cloud.firestore {
         (canRecord() && resource.data.get('ownerUid', '') == request.auth.uid && recentlyChanged());
     }
 
+    // FCM tokens for manager pushes. A phone can only register a token for its
+    // own user; the Cloud Function checks that user's role before sending.
+    // Only the phone knows its token, so any signed-in user of that phone may
+    // remove it (a shared phone stops getting alerts when a manager signs out).
+    match /push_tokens/{token} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['uid', 'updatedAt']);
+      allow delete: if signedIn();
+    }
+
     // All signed-in installations can register on sync, including viewers.
     match /devices/{id} { allow read, write: if signedIn(); }
 

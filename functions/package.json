@@ -3,7 +3,7 @@
   "private": true,
   "description": "PMA automations: FCM push of manager alerts and a scheduled shift-end missed-reading check.",
   "main": "index.js",
-  "engines": { "node": "20" },
+  "engines": { "node": "22" },
   "scripts": {
     "test": "node --test",
     "deploy": "firebase deploy --only functions"

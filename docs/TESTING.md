@@ -5,9 +5,9 @@ speed second.
 
 | Area | Method | Result |
 |---|---|---|
-| Unit logic (white-box) | `flutter test`, 109 tests in 14 files | **All pass** (locally and in CI) |
+| Unit logic (white-box) | `flutter test`, 114 tests in 15 files | **All pass** (locally and in CI) |
 | Boundary values | Limits tested at, just inside and just outside | **All pass** (see below) |
-| Tamper / security | Firestore rules in the emulator, 9 attack scenarios | **All pass**: tampered writes are rejected by the server |
+| Tamper / security | Firestore rules in the emulator, 11 attack scenarios | **All pass**: tampered writes are rejected by the server |
 | Code coverage | `flutter test --coverage` (lcov) | Core logic 82–96 %; see below |
 | Static analysis | `flutter analyze` (flutter_lints) | **No issues** |
 | AI code review | CodeRabbit CLI (17 findings), Codex reviews | All fixed and re-reviewed (see "Reviews") |
@@ -25,7 +25,7 @@ Run with `cd flutter_app && flutter test` (CI runs the same).
 |---|---:|---|
 | `assistant_test.dart` | 40 | Urdu / Roman Urdu / English parsing (number words, sections, shifts), read-back and save only after "haan", "nahi" cancels, "nahi 48 karo" corrects, fast mode saves only all-green readings (yellow/red still ask), fast mode on by default, batch dictation, undo, missed-entry schedule, daily summary wording from the model, general questions answered without saving, offline routing skips the model, voice packing checks, input limits (humidity 0/100/101, temperature 70/71, batch of 20), failed saves stay retryable and a failed batch resumes without duplicates |
 | `automations_test.dart` | 12 | Rule engine: reminders, shift-end missed-reading checks, red-limit alerts, de-duplication, AI-suggested rules stay paused until approved |
-| `extraction_test.dart` | 11 | Ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
+| `extraction_test.dart` | 14 | Column-shift repair on rows copied from a real scanned sheet; ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
 | `insights_test.dart` | 7 | The dashboard spec from Gemini is validated against a whitelist; invalid replies fall back to the on-phone dashboard |
 | `weekly_report_test.dart` | 6 | Weekly numbers (only the chosen Mon–Sun week, comparison with the previous week, defects, weakest section), model JSON parsed into 7 slides, template fallback when the reply is not JSON, Urdu deck |
 | `cloud_models_test.dart` | 4 | Newest cloud model tried with a time limit, switch to the fallback model on errors or stalls, 5-minute cooldown, errors reach the caller |
@@ -90,8 +90,9 @@ and `npm test` in `flutter_app/test_rules/` runs them in the Firebase emulator
 | Viewer writes a reading; upload of demo data | Rejected |
 | A new user creates their own profile as `admin`; an operator edits their role | Rejected (operator self sign-up allowed) |
 | Operator deletes an hour-old reading or someone else's entry | Rejected (own entries and just-saved readings allowed; managers allowed) |
+| A user registers a push token for another user, adds extra fields, or reads tokens | Rejected (own token allowed) |
 
-Result: **9/9 tests pass**.
+Result: **11/11 tests pass**.
 
 ## Black-box testing (behaviour, without looking at the code)
 
@@ -127,6 +128,30 @@ Result: **9/9 tests pass**.
 | 5 | Weekly presentation built with cloud Gemini; Export downloads the `.pptx` | Pass |
 | 6 | Phone size (390×844): same flows as Android | Pass (Playwright walk) |
 
+### AI extraction on real scanned sheets (Firebase AI Logic)
+
+Two pages of the factory's old handwritten "Daily process monitoring packing
+report" (scanned PDFs, rotated, full of ditto marks) were sent through the
+same prompt the app uses, to `gemini-3.5-flash-lite` via the Firebase AI
+Logic endpoint. Only 6 small calls were used (about 13k tokens) to keep quota
+for the demo.
+
+| Check | Page 1 (Chips, shift B) | Page 2 (shift A) |
+|---|---|---|
+| Rows found | 13 of 13 | 5 of 6 (one short repeat row missed) |
+| Date, shift | Correct | Shift correct; year read as 20 instead of 26 |
+| Weights, moisture, printing, remarks | Read correctly | Read correctly |
+| Ditto marks | Returned as `"` and filled by `DittoFill` | Same |
+| Columns | Shifted one to the right | Shifted one to the right |
+
+Finding: operators write one column to the right of the printed headings
+(machine under "Sr#", price under "Mach#", time under "Rs"). The model copies
+by heading, so the whole page arrived shifted. A longer prompt describing the
+layout fixed page 2's missing row but made page 1 worse, so the prompt was
+kept and the app now repairs the shift itself (`ColumnShift` in
+`lib/extraction/extracted_form.dart`, unit-tested with the real rows). Every
+extracted page still goes through the review grid before anything is saved.
+
 ### Independent reviews
 
 - **CodeRabbit** (CLI) reviewed all of this release's commits and reported
@@ -138,6 +163,14 @@ Result: **9/9 tests pass**.
   and the App Check token in the judge APK). All were fixed except the last,
   which is a deliberate hackathon trade-off documented in
   [SECURITY.md](../SECURITY.md); a second CodeRabbit pass reviewed the fixes.
+- **CodeRabbit, leftover files** (Cloud Functions, CI and templates, design
+  scripts, docs, and the newest app commits): 8 findings. Fixed: manager
+  alerts could be received by any phone that joined the FCM topic (now
+  server-side role check), failed pushes were not retried, Node.js 20 runtime
+  retired, column-shift repair could drop a value or move an aligned row,
+  missing reCAPTCHA define in a doc command, fast-mode wording in the
+  submission. Not changed: one docs finding claimed the iOS judge token is
+  ignored, but `main.dart` reads it for Apple devices too.
 - **Codex as a hackathon judge** (code + screenshots) and as a
   "Best Android App" judge (15 phone screenshots + Android code). Their
   must-fix items (role-based Firestore rules, demo isolation, paper-import
@@ -157,7 +190,7 @@ Measured on the Galaxy A12, a low-end phone, with the release APK.
 | Memory (total PSS) | 131 MB |
 | Assistant: clear command (rules, offline) | instant, no network |
 | Cloud answer, fallback model | ~2–3 s (`gemini-3.5-flash-lite`) |
-| APK size | universal 115 MB; arm64-only split ~45 MB |
+| APK size (v1.0.1 release) | universal 116 MB (121,611,949 bytes); arm64-only split 46 MB (48,386,607 bytes) |
 
 Web (Lighthouse 12, simulated slow 4G and 4× CPU throttling, local build):
 
@@ -199,7 +232,7 @@ cd flutter_app
 flutter analyze
 flutter test --coverage
 flutter build apk --release
-flutter build web --release --no-web-resources-cdn
+flutter build web --release --no-web-resources-cdn --dart-define=RECAPTCHA_ENTERPRISE_SITE_KEY=6LeNki8uAAAAAHPpk3JriVNvkElm-moNYZXjdeYt
 python -m http.server 8787 --directory build/web    # then:
 node tools/playwright/screens.mjs http://127.0.0.1:8787 build/screens
 ```
