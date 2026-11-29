@@ -180,6 +180,7 @@ class WeeklyStats {
       };
 
   static String _d(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+  static String label3(int month) => _months[month - 1];
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   String get label => '${_d(start)} – ${_d(end)} ${end.year}';
 }

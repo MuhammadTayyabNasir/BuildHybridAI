@@ -10,6 +10,7 @@ import '../../providers/connectivity_provider.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/th_threshold_service.dart';
 import '../../ui/pma_ui.dart';
+import '../presentation/weekly_presentation_screen.dart';
 import '../assistant/assistant_screen.dart' show SourceBadge;
 import '../../assistant/hybrid_ai_factory.dart';
 
@@ -187,6 +188,26 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: PmaCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WeeklyPresentationScreen()),
+              ),
+              child: const Row(children: [
+                Pma3d('tile_insights', size: 56, float: false),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Weekly presentation', style: TextStyle(fontWeight: FontWeight.w800, color: Pma.ink)),
+                    Text('Gemini builds a slide deck for any week; Dabba presents it; export as PowerPoint.',
+                        style: TextStyle(fontSize: 12.5, color: Pma.inkSoft)),
+                  ]),
+                ),
+                Icon(Icons.slideshow_rounded, color: Pma.ember),
+              ]),
             ),
           ),
           if (_quick != null)

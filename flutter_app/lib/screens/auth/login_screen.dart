@@ -149,8 +149,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     return Column(
       children: [
         SizedBox(
-          width: 280,
-          height: 176,
+          width: 270,
+          height: 150,
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -162,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                   top: -120 * (1 - claw.value),
                   child: Opacity(opacity: claw.value.clamp(0.0, 1.0), child: child),
                 ),
-                child: const Pma3d('login_hero', size: 172),
+                child: const Pma3d('login_hero', size: 148),
               ),
               // The logo pops in with a little bounce.
               Positioned(
@@ -171,8 +171,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 child: ScaleTransition(
                   scale: logo,
                   child: Container(
-                    width: 104,
-                    height: 104,
+                    width: 92,
+                    height: 92,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(26),
@@ -217,6 +217,21 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
               TrendPill(label: 'اردو · English', onDark: true),
               TrendPill(label: 'Works offline', onDark: true),
             ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        // Judges: the demo is the first thing on screen, no scrolling.
+        _FadeUp(
+          animation: pills,
+          child: _DemoButton(onPressed: context.watch<AuthProvider>().state == AuthState.loading ? null : _demo),
+        ),
+        const SizedBox(height: 6),
+        _FadeUp(
+          animation: pills,
+          child: const Text(
+            'No account needed · three weeks of sample data · stays on this device',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 11.5),
           ),
         ),
       ],
@@ -356,23 +371,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                           : Text(_signUp ? 'Create account' : 'Sign in',
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: Divider(color: Pma.inkSoft.withValues(alpha: 0.25))),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: Text('or', style: TextStyle(color: Pma.inkSoft, fontSize: 12)),
-                    ),
-                    Expanded(child: Divider(color: Pma.inkSoft.withValues(alpha: 0.25))),
-                  ]),
-                  const SizedBox(height: 12),
-                  _DemoButton(onPressed: loading ? null : _demo),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'No account needed. Three weeks of sample data, stays on this device.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Pma.inkSoft, fontSize: 11.5),
                   ),
                 ],
               ),
@@ -523,8 +521,9 @@ class _DemoButton extends StatelessWidget {
         child: Ink(
           height: 52,
           decoration: BoxDecoration(
-            gradient: Pma.heroGradient,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(26),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(26),
@@ -532,13 +531,13 @@ class _DemoButton extends StatelessWidget {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.play_circle_fill_rounded, color: Colors.white),
+                Icon(Icons.play_circle_fill_rounded, color: Pma.ember),
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Try the demo',
+                    'Try the demo, no login',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                    style: TextStyle(color: Pma.ember, fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                 ),
               ],

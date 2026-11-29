@@ -153,6 +153,11 @@ class DabbaPages {
       'Analytics compares sections, pass rates and the most common defects for the dates you pick.',
       'یہاں سیکشنز، پاس ریٹ اور عام خرابیوں کا موازنہ ہے۔',
     ),
+    'WeeklyPresentationScreen': (
+      'Weekly presentation',
+      'Pick a week and I build a presentation from your numbers with Gemini, with charts. Tap Present and I talk you through it, or export it as PowerPoint. Upload old paper sheets first with the upload button.',
+      'ہفتہ چنیں، میں جیمنائی سے آپ کے اعداد پر چارٹس والی پریزنٹیشن بناؤں گا اور سنا کر بتاؤں گا۔ اسے پاورپوائنٹ میں بھی نکال سکتے ہیں۔',
+    ),
     'WeekAnalysisScreen': (
       'Week analysis',
       'Week analysis finds the weakest link: which check got worse week over week, per section.',
@@ -360,7 +365,9 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final wide = mq.size.width >= pmaWideBreakpoint;
-    final onAssistant = PmaNav.route.value == null && PmaNav.tab.value == 1;
+    // Screens that already show their own Dabba.
+    final onAssistant = (PmaNav.route.value == null && PmaNav.tab.value == 1) ||
+        PmaNav.route.value == 'WeeklyPresentationScreen';
     final keyboard = mq.viewInsets.bottom > 0;
     // The Assistant tab has its own Dabba; stay out of the way there and
     // while typing, except during the tour.
