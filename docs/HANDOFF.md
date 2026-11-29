@@ -38,7 +38,7 @@ See `docs/ARCHITECTURE.md` for the diagram. Short version:
 
 | Piece | Where |
 |---|---|
-| Hybrid AI on Android | `android/app/src/main/kotlin/app/pma/monitor/MainActivity.kt` (Firebase AI Logic Android SDK: Gemini Nano `PREFER_ON_DEVICE` when ready, else `ONLY_IN_CLOUD` `gemini-3.8-flash`) ↔ `lib/assistant/hybrid_ai.dart` |
+| Hybrid AI on Android | `android/app/src/main/kotlin/app/pma/monitor/MainActivity.kt` (Firebase AI Logic Android SDK: Gemini Nano `PREFER_ON_DEVICE` when ready, else `ONLY_IN_CLOUD` `gemini-3.8-flash`, falling back to `gemini-3.5-flash` when overloaded; see `lib/assistant/cloud_models.dart`) ↔ `lib/assistant/hybrid_ai.dart` |
 | Hybrid AI on Chrome | `lib/assistant/chrome_hybrid_ai.dart` (built-in Prompt API) + `cloud_hybrid_ai.dart` |
 | Assistant logic | `lib/assistant/assistant_service.dart`, `rules_parser.dart` (offline Urdu/English parser), `packing_voice.dart` |
 | Gemini Live | `lib/assistant/live/` (one function tool `pma(command)` into AssistantService) |
@@ -119,7 +119,7 @@ Stop the server before rebuilding (Windows locks the files). CodeRabbit CLI:
 ## 7. Left to do
 
 ### Must, before the deadline
-1. **Cloud AI errors**: earlier cloud calls returned `ServerException`. Run the
+1. **Cloud AI errors**: fixed 2026-11-29 (3.8-flash overloaded → automatic fallback to 3.5-flash). Confirm on a phone.
    app online, read the `PMA-AI` lines in logcat, fix (model name, App Check
    token, API access). Gemini Live depends on this.
 2. **Phone test**: Gemini Live (Urdu voice, interrupting), voice packing entry,

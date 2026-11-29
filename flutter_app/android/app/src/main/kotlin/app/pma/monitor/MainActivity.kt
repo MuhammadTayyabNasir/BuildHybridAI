@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -46,6 +48,35 @@ class MainActivity : FlutterActivity() {
     private var download: Job? = null
 
     private val cloudModelName = "gemini-3.8-flash"
+
+    /**
+     * Used when the newest model is overloaded: Google answers HTTP 500
+     * "experiencing high demand" (ServerException) or stalls. After a failure
+     * the newest model is skipped for a few minutes so each command does not
+     * wait for the same timeout. Same names as lib/assistant/cloud_models.dart.
+     */
+    private val fallbackModelName = "gemini-3.5-flash"
+    private val primaryCooldownMs = 5 * 60_000L
+    @Volatile private var primaryBadUntil = 0L
+
+    private suspend fun <T> withModelFallback(
+        mode: InferenceMode,
+        json: Boolean,
+        primaryMs: Long,
+        fallbackMs: Long,
+        call: suspend (GenerativeModel) -> T,
+    ): T {
+        if (System.currentTimeMillis() >= primaryBadUntil) {
+            try {
+                return withTimeout(primaryMs) { call(model(cloudModelName, mode, json)) }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                primaryBadUntil = System.currentTimeMillis() + primaryCooldownMs
+                android.util.Log.w("PMA-AI", "$cloudModelName failed, using $fallbackModelName: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+        return withTimeout(fallbackMs) { call(model(fallbackModelName, mode, json)) }
+    }
 
     private val intentSchema: Schema by lazy {
         Schema.obj(
@@ -101,10 +132,11 @@ class MainActivity : FlutterActivity() {
                         }
                         scope.launch {
                             try {
-                                val model = model(preferredMode(), json = true)
-                                val response = withTimeout(12_000L) {
-                                    model.generateContent(intentPrompt(text, today))
-                                }
+                                val prompt = intentPrompt(text, today)
+                                val response = withModelFallback(
+                                    preferredMode(), json = true,
+                                    primaryMs = 6_000L, fallbackMs = 10_000L,
+                                ) { it.generateContent(prompt) }
                                 result.success(
                                     mapOf(
                                         "json" to response.text.orEmpty(),
@@ -128,9 +160,11 @@ class MainActivity : FlutterActivity() {
                             try {
                                 val mode = if (cloudOnly) InferenceMode.ONLY_IN_CLOUD
                                 else preferredMode()
-                                val response = withTimeout(if (cloudOnly) 45_000L else 20_000L) {
-                                    model(mode, json = false).generateContent(prompt)
-                                }
+                                val response = withModelFallback(
+                                    mode, json = false,
+                                    primaryMs = if (cloudOnly) 15_000L else 8_000L,
+                                    fallbackMs = if (cloudOnly) 40_000L else 15_000L,
+                                ) { it.generateContent(prompt) }
                                 result.success(
                                     mapOf(
                                         "text" to response.text.orEmpty(),
@@ -148,11 +182,11 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun model(mode: InferenceMode, json: Boolean): GenerativeModel {
+    private fun model(name: String, mode: InferenceMode, json: Boolean): GenerativeModel {
         val ai = Firebase.ai(backend = GenerativeBackend.googleAI())
         return if (json) {
             ai.generativeModel(
-                modelName = cloudModelName,
+                modelName = name,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
                     responseSchema = intentSchema
@@ -162,7 +196,7 @@ class MainActivity : FlutterActivity() {
             )
         } else {
             ai.generativeModel(
-                modelName = cloudModelName,
+                modelName = name,
                 onDeviceConfig = OnDeviceConfig(mode = mode),
             )
         }

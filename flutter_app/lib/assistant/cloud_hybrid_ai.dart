@@ -2,10 +2,10 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/foundation.dart';
 
 import 'assistant_intent.dart';
+import 'cloud_models.dart';
 import 'hybrid_ai.dart';
 
-/// Cloud model used from Dart (same as the Kotlin bridge).
-const pmaCloudModelName = 'gemini-3.8-flash';
+export 'cloud_models.dart' show pmaCloudModelName, pmaCloudFallbackModelName;
 
 /// Same instructions as `intentPrompt` in MainActivity.kt, for platforms that
 /// call Firebase AI Logic from Dart (web, iOS).
@@ -66,20 +66,26 @@ class CloudHybridAi implements HybridAi {
   @override
   bool get onDeviceReady => false;
 
-  CloudHybridAi({GenerativeModel? json, GenerativeModel? text})
-      : _json = json,
-        _text = text;
+  CloudHybridAi({
+    GenerativeModel Function(String model, {required bool json})? modelFactory,
+    CloudModelFallback? fallback,
+  })  : _factory = modelFactory ?? _firebaseModel,
+        _fallback = fallback ?? CloudModelFallback.shared;
 
-  GenerativeModel? _json;
-  GenerativeModel? _text;
+  final GenerativeModel Function(String model, {required bool json}) _factory;
+  final CloudModelFallback _fallback;
+  final _models = <String, GenerativeModel>{};
 
-  GenerativeModel get _jsonModel => _json ??= FirebaseAI.googleAI().generativeModel(
-        model: pmaCloudModelName,
-        generationConfig: GenerationConfig(responseMimeType: 'application/json', temperature: 0),
+  static GenerativeModel _firebaseModel(String model, {required bool json}) =>
+      FirebaseAI.googleAI().generativeModel(
+        model: model,
+        generationConfig: json
+            ? GenerationConfig(responseMimeType: 'application/json', temperature: 0)
+            : null,
       );
 
-  GenerativeModel get _textModel =>
-      _text ??= FirebaseAI.googleAI().generativeModel(model: pmaCloudModelName);
+  GenerativeModel _model(String name, {required bool json}) =>
+      _models.putIfAbsent('$name|$json', () => _factory(name, json: json));
 
   @override
   bool get available => true;
@@ -90,7 +96,12 @@ class CloudHybridAi implements HybridAi {
   @override
   Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async {
     try {
-      final r = await _jsonModel.generateContent([Content.text(intentPrompt(text, todayLabel(now)))]);
+      final prompt = [Content.text(intentPrompt(text, todayLabel(now)))];
+      final r = await _fallback.run(
+        (m) => _model(m, json: true).generateContent(prompt),
+        primaryTimeout: const Duration(seconds: 6),
+        fallbackTimeout: const Duration(seconds: 10),
+      );
       final t = r.text;
       return t == null || t.isEmpty ? null : HybridAnswer(t, AnswerSource.cloud);
     } catch (e) {
@@ -102,7 +113,12 @@ class CloudHybridAi implements HybridAi {
   @override
   Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async {
     try {
-      final r = await _textModel.generateContent([Content.text(prompt)]);
+      final content = [Content.text(prompt)];
+      final r = await _fallback.run(
+        (m) => _model(m, json: false).generateContent(content),
+        primaryTimeout: Duration(seconds: cloudOnly ? 15 : 8),
+        fallbackTimeout: Duration(seconds: cloudOnly ? 40 : 15),
+      );
       final t = r.text;
       return t == null || t.isEmpty ? null : HybridAnswer(t, AnswerSource.cloud);
     } catch (e) {
