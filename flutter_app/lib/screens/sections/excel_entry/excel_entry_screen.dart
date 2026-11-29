@@ -48,6 +48,10 @@ class _Row {
   DateTime manufacture;
   DateTime? expiry;
   final TextEditingController grossWt = TextEditingController();
+
+  /// The gross weight the app filled in from the product, so a product change
+  /// updates it while a value the user typed is kept.
+  String? autoGross;
   final TextEditingController p1 = TextEditingController();
   final TextEditingController p2 = TextEditingController();
   final TextEditingController p3 = TextEditingController();
@@ -690,8 +694,10 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
             if (p != null && mounted) {
               setState(() {
                 row.product = p;
-                if (row.grossWt.text.trim().isEmpty) {
+                final current = row.grossWt.text.trim();
+                if (current.isEmpty || current == row.autoGross) {
                   row.grossWt.text = p.weightGrams.toStringAsFixed(0);
+                  row.autoGross = row.grossWt.text;
                 }
                 row.expiry = AppDateUtils.expiryDate(
                   row.manufacture,

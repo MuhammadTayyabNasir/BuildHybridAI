@@ -681,11 +681,15 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 14, color: AppColors.primaryDark),
-      const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 12)),
+      Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: Icon(icon, size: 16, color: AppColors.primaryDark),
+      ),
+      const SizedBox(width: 8),
+      // Long descriptions wrap instead of being cut off.
+      Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5, height: 1.35))),
     ],
   );
 }

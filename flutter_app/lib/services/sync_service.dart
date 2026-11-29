@@ -11,9 +11,22 @@ class SyncService {
 
   SyncService(this._firestore, this._local, this._connectivity);
 
+  /// Pulls and delete flushes run one at a time: if a flush deleted a report
+  /// remotely while a pull was restoring it, the pull could leave a local
+  /// copy that no longer exists in the cloud.
+  Future<void> _tail = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() task) {
+    final run = _tail.then((_) => task());
+    _tail = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
   /// Pull all machines, products, and entries from Firestore into local DB.
   /// Only saves items not already present locally to avoid clobbering unsynced edits.
-  Future<void> pullFromFirestore() async {
+  Future<void> pullFromFirestore() => _serial(_pull);
+
+  Future<void> _pull() async {
     if (!await _connectivity.isOnline() || DemoData.isActive(_local)) return;
     try {
       final machines = await _firestore.fetchMachines();
@@ -64,7 +77,9 @@ class SyncService {
   }
 
   /// Flushes queued deletes when called by an online sync path.
-  Future<void> syncPendingDeletes() async {
+  Future<void> syncPendingDeletes() => _serial(_flushDeletes);
+
+  Future<void> _flushDeletes() async {
     if (DemoData.isActive(_local)) return;
     final pendingDeletes = _local.getPendingDeletes();
     if (pendingDeletes.isNotEmpty) {

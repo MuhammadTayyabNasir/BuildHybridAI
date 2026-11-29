@@ -672,7 +672,8 @@ class _THQuickDialogState extends State<_THQuickDialog> {
       'red' => Pma.bad,
       _ => null,
     };
-    return TextField(
+    // Full label above the field (it was cut to "Temp…" inside the box).
+    final field = TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
@@ -681,7 +682,7 @@ class _THQuickDialogState extends State<_THQuickDialog> {
       inputFormatters: [formatter],
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: label,
+        hintText: '—',
         suffixText: unit,
         isDense: true,
         border: const OutlineInputBorder(),
@@ -699,6 +700,14 @@ class _THQuickDialogState extends State<_THQuickDialog> {
       onChanged: (_) => setState(
         () => _error = null,
       ), // also refreshes _tempStatus/_humStatus each keystroke
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Pma.ink)),
+        const SizedBox(height: 4),
+        field,
+      ],
     );
   }
 }
