@@ -170,15 +170,9 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
       appBar: PmaAppBar(
         title: const Text('Analytics'),
         bottom: tabBar,
+        // Week Analysis is opened from the banner under the filters, so the
+        // header keeps room for the title on phones.
         actions: [
-          IconButton(
-            icon: const Icon(Icons.calendar_view_week),
-            tooltip: 'Week Analysis (Weak Link)',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const WeekAnalysisScreen()),
-            ),
-          ),
           IconButton(
             icon: const Icon(Icons.tune),
             tooltip: 'Custom Analysis',

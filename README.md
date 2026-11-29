@@ -1,11 +1,25 @@
 # PMA — Packing & Monitoring App
 
+![PMA: Dabba the box robot next to a phone showing the PMA dashboard](design/generated/devpost_thumbnail.png)
+
 PMA is a voice-first logbook for snack-factory floor staff. Operators speak or
 type in Urdu, Roman Urdu or English — *"Peri Peri section ki humidity 45 dal
 do"*, *"aaj main ne kitni entries ki?"*, *"aaj meri koi entry miss to nahi
 hui?"* — and PMA records temperature/humidity readings, answers questions about
 their own entries, and opens the right sheet. It is built for the
 #BuildHybridAI 2026 hackathon on Firebase AI Logic hybrid inference.
+
+## For judges: try it in 2 minutes
+
+1. **Web (Chrome):** open the hosted demo (link on the Devpost page) and tap
+   **Try the demo (no login)**. It opens a local demo admin with three weeks of
+   made-up data; nothing is uploaded.
+2. **Android:** install the APK from the Devpost page (Android 8+), tap
+   **Try the demo**, open the **Assistant** tab and tap an example, or type
+   *"Peri Peri ki humidity 45 dal do"* → read-back → **Save**.
+3. Ask something that is not a command, e.g. *"why does high humidity make
+   chips soggy?"*, to see a model answer in English and Urdu with its
+   **On-device / Cloud / Rules** badge.
 
 ## How it uses Firebase AI Logic hybrid inference
 
@@ -14,7 +28,7 @@ on the phone:
 
 | Situation | What answers | Badge |
 |---|---|---|
-| Android phone with Gemini Nano | On-device Gemini Nano through Firebase AI Logic (`InferenceMode.PREFER_ON_DEVICE`) | **On-device** |
+| Android phone with Gemini Nano 4 | On-device **Gemini Nano 4** (`OnDeviceModelOption.PREVIEW`, nano-v4-full) through Firebase AI Logic (`InferenceMode.PREFER_ON_DEVICE`) | **On-device** |
 | No Nano on the phone, network available | Cloud Gemini (`gemini-3.8-flash`, switching to `gemini-3.5-flash` when it is overloaded) through the same call | **Cloud** |
 | No Nano and no network | Deterministic rules parser (Urdu / Roman Urdu number words, keywords) | **Rules** |
 
@@ -30,6 +44,12 @@ Flutter's `firebase_ai` package has no hybrid mode, so the Android Firebase AI
 Logic SDK (`firebase-ai` 18.2.0 + `firebase-ai-ondevice`) runs in
 [`MainActivity.kt`](flutter_app/android/app/src/main/kotlin/app/pma/monitor/MainActivity.kt)
 behind a MethodChannel, and reports the SDK's `inferenceSource` back to Dart.
+It selects Gemini Nano 4 explicitly (`OnDeviceConfig(modelOption =
+OnDeviceModelOption.PREVIEW)`), checks and downloads that model through the
+model's `onDeviceExtension`, warms it up once it is ready, rechecks after a
+download and when the app resumes, and shows AICore's model name in the
+assistant's status strip. Phones without Nano 4 go straight to the cloud
+instead of probing the local model on every call.
 App Check protects every call (debug provider in debug builds, Play Integrity
 in release).
 
@@ -44,6 +64,9 @@ in release).
   storage, against an admin-defined schedule (default: temperature + humidity
   once per morning and night shift per section)
 - *"Peri Peri ki sheet kholo"* opens that section's sheet
+- Questions that are not commands (*"why does humidity make chips soggy?"*)
+  get a two-line English + Urdu answer from Nano or the cloud; nothing is ever
+  saved from that path
 - Audit fields on every assistant reading: who, when, source, confirmed by
 - Everything is local-first (SQLite) and syncs to Firestore when online
 
@@ -131,7 +154,8 @@ data is synthetic (Settings → test data).
 PMA is built on the author's own Flutter packing/process monitoring app,
 written before the submission period (before Nov 11, 2026) and never deployed
 publicly. It is imported unchanged in commit
-"Import pre-existing packing monitor app as baseline (built before Nov 11)",
+[`133150f`](https://github.com/MuhammadTayyabNasir/BuildHybridAI/commit/133150f)
+("Import pre-existing packing monitor app as baseline (built before Nov 11)"),
 minus API keys, product photos and a third-party logo.
 
 **Already existed:** login and roles, sections and machines, packing entry
@@ -154,6 +178,8 @@ on this branch shows each step.
 - [Idea, audience and demo plan](IDEA.md)
 - [Official hackathon and technical sources](guides/README.md)
 - [Third-party resources and attribution](THIRD_PARTY_NOTICES.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Devpost submission text](docs/SUBMISSION.md)
+- [3D art prompts](design/ASSET_PROMPTS_V2.md) (images generated with an AI image model; originals in `design/generated/`)
 
 ## License
 

@@ -88,7 +88,7 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
             )
           : null,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
           GradientHero(
             child: Padding(
