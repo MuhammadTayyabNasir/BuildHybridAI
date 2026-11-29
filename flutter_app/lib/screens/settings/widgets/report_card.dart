@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/previews/theme_preview.dart';
+import '../../../core/previews/theme_preview.dart';
+import '../../../ui/pma_ui.dart';
 
 class ReportCard extends StatelessWidget {
   final IconData icon;
@@ -22,41 +23,44 @@ class ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.primary;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 22, color: enabled ? color : Colors.grey),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: enabled ? null : Colors.grey,
-                        ),
+    return PmaCard(
+      color: Pma.card,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: color.withValues(alpha: 0.12),
+                foregroundColor: enabled ? Pma.ink : Pma.inkSoft,
+                child: Icon(icon, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: enabled ? Pma.ink : Pma.inkSoft,
                       ),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
+                    ),
+                  ],
                 ),
-                Switch(value: enabled, onChanged: onToggle),
-              ],
-            ),
-            ?child,
-          ],
-        ),
+              ),
+              Switch(value: enabled, onChanged: onToggle),
+            ],
+          ),
+          ?child,
+        ],
       ),
     );
   }

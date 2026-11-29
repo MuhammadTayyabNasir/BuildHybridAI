@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/sections.dart';
-import '../../../../models/th_threshold_model.dart';
-import '../../../../core/previews/theme_preview.dart';
+import '../../../core/constants/sections.dart';
+import '../../../models/th_threshold_model.dart';
+import '../../../core/previews/theme_preview.dart';
+import '../../../ui/pma_ui.dart';
 
 class ThThresholdTile extends StatefulWidget {
   final SectionInfo section;
@@ -55,77 +56,90 @@ class _ThThresholdTileState extends State<ThThresholdTile> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.section.name,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Temperature',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey),
-          ),
-          const SizedBox(height: 4),
-          _MetricRow(
-            icon: Icons.thermostat_outlined,
-            unit: '°C',
-            greenLabel: 'Green up to',
-            yellowLabel: 'Yellow up to (above = red)',
-            green: _tempGreen,
-            yellow: _tempYellow,
-            min: -20,
-            max: 100,
-            editable: widget.editable,
-            onGreenChanged: (v) => setState(() {
-              _tempGreen = v;
-              if (_tempGreen >= _tempYellow) _tempYellow = _tempGreen + 1;
-            }),
-            onYellowChanged: (v) => setState(() {
-              _tempYellow = v;
-              if (_tempYellow <= _tempGreen) _tempGreen = _tempYellow - 1;
-            }),
-            onCommit: () => widget.onChanged(
-              widget.threshold.copyWith(tempGreenMax: _tempGreen, tempYellowMax: _tempYellow),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: PmaCard(
+        color: Pma.card,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.section.name,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Humidity',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey),
-          ),
-          const SizedBox(height: 4),
-          _MetricRow(
-            icon: Icons.water_drop_outlined,
-            unit: '%',
-            greenLabel: 'Green up to',
-            yellowLabel: 'Yellow up to (above = red)',
-            green: _humGreen,
-            yellow: _humYellow,
-            min: 0,
-            max: 100,
-            editable: widget.editable,
-            onGreenChanged: (v) => setState(() {
-              _humGreen = v;
-              if (_humGreen >= _humYellow) _humYellow = _humGreen + 1;
-            }),
-            onYellowChanged: (v) => setState(() {
-              _humYellow = v;
-              if (_humYellow <= _humGreen) _humGreen = _humYellow - 1;
-            }),
-            onCommit: () => widget.onChanged(
-              widget.threshold.copyWith(humGreenMax: _humGreen, humYellowMax: _humYellow),
+            const SizedBox(height: 10),
+            const Text(
+              'Temperature',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Pma.inkSoft,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            _MetricRow(
+              icon: Icons.thermostat_outlined,
+              unit: '°C',
+              greenLabel: 'Green up to',
+              yellowLabel: 'Yellow up to (above = red)',
+              green: _tempGreen,
+              yellow: _tempYellow,
+              min: -20,
+              max: 100,
+              editable: widget.editable,
+              onGreenChanged: (v) => setState(() {
+                _tempGreen = v;
+                if (_tempGreen >= _tempYellow) _tempYellow = _tempGreen + 1;
+              }),
+              onYellowChanged: (v) => setState(() {
+                _tempYellow = v;
+                if (_tempYellow <= _tempGreen) _tempGreen = _tempYellow - 1;
+              }),
+              onCommit: () => widget.onChanged(
+                widget.threshold.copyWith(
+                  tempGreenMax: _tempGreen,
+                  tempYellowMax: _tempYellow,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Humidity',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Pma.inkSoft,
+              ),
+            ),
+            const SizedBox(height: 4),
+            _MetricRow(
+              icon: Icons.water_drop_outlined,
+              unit: '%',
+              greenLabel: 'Green up to',
+              yellowLabel: 'Yellow up to (above = red)',
+              green: _humGreen,
+              yellow: _humYellow,
+              min: 0,
+              max: 100,
+              editable: widget.editable,
+              onGreenChanged: (v) => setState(() {
+                _humGreen = v;
+                if (_humGreen >= _humYellow) _humYellow = _humGreen + 1;
+              }),
+              onYellowChanged: (v) => setState(() {
+                _humYellow = v;
+                if (_humYellow <= _humGreen) _humGreen = _humYellow - 1;
+              }),
+              onCommit: () => widget.onChanged(
+                widget.threshold.copyWith(
+                  humGreenMax: _humGreen,
+                  humYellowMax: _humYellow,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -177,6 +191,7 @@ class _MetricRow extends StatelessWidget {
         ),
         if (editable)
           Slider(
+            activeColor: Pma.good,
             value: green.clamp(min, max),
             min: min,
             max: max,
@@ -192,13 +207,17 @@ class _MetricRow extends StatelessWidget {
             Expanded(
               child: Text(
                 '$yellowLabel ${yellow.toStringAsFixed(0)}$unit',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
         ),
         if (editable)
           Slider(
+            activeColor: Pma.warn,
             value: yellow.clamp(min, max),
             min: min,
             max: max,
@@ -211,9 +230,9 @@ class _MetricRow extends StatelessWidget {
           const SizedBox(height: 4),
         Text(
           '${green.toStringAsFixed(0)}$unit or below = green · '
-              '${(green + 1).toStringAsFixed(0)}–${yellow.toStringAsFixed(0)}$unit = yellow · '
-              'above ${yellow.toStringAsFixed(0)}$unit = red',
-          style: const TextStyle(fontSize: 10, color: Colors.grey),
+          'above ${green.toStringAsFixed(0)}$unit up to ${yellow.toStringAsFixed(0)}$unit = yellow · '
+          'above ${yellow.toStringAsFixed(0)}$unit = red',
+          style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
         ),
       ],
     );

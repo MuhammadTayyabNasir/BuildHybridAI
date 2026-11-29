@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../ui/pma_ui.dart';
 // Adjust this import path if your CustomColumn is located elsewhere
-import '../../../../models/custom_column_model.dart';
+import '../../../models/custom_column_model.dart';
 
 class CustomColumnDialog extends StatefulWidget {
   final CustomColumn? existing;
@@ -23,7 +24,9 @@ class _CustomColumnDialogState extends State<CustomColumnDialog> {
     super.initState();
     _headingCtrl = TextEditingController(text: widget.existing?.heading ?? '');
     _type = widget.existing?.type ?? CustomColumnType.text;
-    _optionsCtrl = TextEditingController(text: widget.existing?.options.join(', ') ?? '');
+    _optionsCtrl = TextEditingController(
+      text: widget.existing?.options.join(', ') ?? '',
+    );
 
     // Load existing required state if editing an older column
     _isRequired = widget.existing?.isRequired ?? false;
@@ -40,7 +43,11 @@ class _CustomColumnDialogState extends State<CustomColumnDialog> {
     if (_headingCtrl.text.trim().isEmpty) return;
 
     final opts = _type == CustomColumnType.options
-        ? _optionsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
+        ? _optionsCtrl.text
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
         : <String>[];
 
     final col = CustomColumn(
@@ -57,6 +64,15 @@ class _CustomColumnDialogState extends State<CustomColumnDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: Pma.card,
+      titleTextStyle: const TextStyle(
+        color: Pma.ink,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Pma.radius),
+      ),
       title: Text(widget.existing == null ? 'Add Column' : 'Edit Column'),
       content: SingleChildScrollView(
         child: Column(
@@ -64,7 +80,9 @@ class _CustomColumnDialogState extends State<CustomColumnDialog> {
           children: [
             TextField(
               controller: _headingCtrl,
-              decoration: const InputDecoration(labelText: 'Column Heading (e.g. Batch No)'),
+              decoration: const InputDecoration(
+                labelText: 'Column Heading (e.g. Batch No)',
+              ),
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 16),
@@ -93,19 +111,35 @@ class _CustomColumnDialogState extends State<CustomColumnDialog> {
 
             // 3. THIS is the option inside the Settings Add/Edit popup!
             SwitchListTile(
-              title: const Text('Make this field compulsory', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Operators cannot save without filling this out.'),
+              title: const Text(
+                'Make this field compulsory',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Operators cannot save without filling this out.',
+              ),
               value: _isRequired,
               contentPadding: EdgeInsets.zero,
-              activeThumbColor: Theme.of(context).colorScheme.primary,
+              activeThumbColor: Pma.ink,
               onChanged: (val) => setState(() => _isRequired = val),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Pma.ink,
+            foregroundColor: Colors.white,
+            shape: const StadiumBorder(),
+          ),
+          onPressed: _save,
+          child: const Text('Save'),
+        ),
       ],
     );
   }

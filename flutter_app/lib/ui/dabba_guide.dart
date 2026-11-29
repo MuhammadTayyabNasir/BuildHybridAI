@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -224,6 +225,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     PmaNav.route.removeListener(_onNav);
     PmaNav.popups.removeListener(_onNav);
     _hover.dispose();
+    _speakingNow.dispose();
     _voice.dispose();
     super.dispose();
   }
@@ -248,10 +250,16 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
 
   String? get _pageKey => PmaNav.route.value ?? DabbaPages.tabs[PmaNav.tab.value.clamp(0, 3)];
 
+  /// Mirrors [_speaking] for the explanation sheet, which lives in its own
+  /// route and cannot read this state directly.
+  final _speakingNow = ValueNotifier<bool>(false);
+
   Future<void> _say(String text) async {
     if (_muted) return;
     setState(() => _speaking = true);
+    _speakingNow.value = true;
     await _voice.say(text, urdu: false);
+    _speakingNow.value = false;
     if (mounted) setState(() => _speaking = false);
   }
 
@@ -299,18 +307,46 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     _showStep();
   }
 
-  void _toggle() {
+  /// Tapping Dabba opens a bottom sheet that explains the current page.
+  /// It is a normal route, so Back closes it, it scrolls on small phones and
+  /// it never stays over the page's own buttons.
+  Future<void> _toggle() async {
     if (_tourStep != null) return;
-    if (_open) {
-      _voice.stopSpeaking();
-      setState(() {
-        _open = false;
-        _speaking = false;
-      });
-      return;
-    }
-    setState(() => _open = true);
-    _say(DabbaPages.of(_pageKey).$2);
+    final ctx = PmaNav.navigatorKey.currentContext;
+    if (ctx == null) return;
+    final page = DabbaPages.of(_pageKey);
+    _say(page.$2);
+    await showModalBottomSheet<void>(
+      context: ctx,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (sheet) => _ExplainSheet(
+        title: page.$1,
+        en: page.$2,
+        ur: page.$3,
+        speaking: _speakingNow,
+        onListen: () {
+          _voice.stopSpeaking();
+          _say(page.$2);
+        },
+        onTalk: () {
+          Navigator.pop(sheet);
+          _talk();
+        },
+        onTour: () {
+          Navigator.pop(sheet);
+          _startTour();
+        },
+        onHide: () {
+          Navigator.pop(sheet);
+          setState(() => _hidden = true);
+        },
+      ),
+    );
+    await _voice.stopSpeaking();
+    _speakingNow.value = false;
+    if (mounted) setState(() => _speaking = false);
   }
 
   void _talk() {
@@ -427,6 +463,81 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
       ],
     );
   }
+}
+
+/// The page explanation shown when Dabba is tapped.
+class _ExplainSheet extends StatelessWidget {
+  const _ExplainSheet({
+    required this.title,
+    required this.en,
+    required this.ur,
+    required this.speaking,
+    required this.onListen,
+    required this.onTalk,
+    required this.onTour,
+    required this.onHide,
+  });
+
+  final String title;
+  final String en;
+  final String ur;
+  final ValueListenable<bool> speaking;
+  final VoidCallback onListen, onTalk, onTour, onHide;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                ValueListenableBuilder<bool>(
+                  valueListenable: speaking,
+                  builder: (_, talking, _) =>
+                      Dabba(mood: talking ? DabbaMood.speaking : DabbaMood.happy, size: 72),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Dabba explains', style: TextStyle(color: Pma.inkSoft, fontSize: 12.5)),
+                    Text(title,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Pma.ink)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Text(en, style: const TextStyle(color: Pma.ink, height: 1.4, fontSize: 15)),
+              const SizedBox(height: 10),
+              Text(ur,
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(color: Pma.inkSoft, height: 1.6, fontSize: 15)),
+              const SizedBox(height: 16),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
+                  onPressed: onTalk,
+                  icon: const Icon(Icons.mic_rounded, size: 18),
+                  label: const Text('Talk to Dabba'),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                  onPressed: onListen,
+                  icon: const Icon(Icons.record_voice_over_rounded, size: 18),
+                  label: const Text('Listen again'),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                  onPressed: onTour,
+                  icon: const Icon(Icons.tour_rounded, size: 18),
+                  label: const Text('Tour'),
+                ),
+                TextButton(onPressed: onHide, child: const Text('Hide Dabba')),
+              ]),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Bubble extends StatelessWidget {

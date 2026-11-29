@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/previews/theme_preview.dart';
+import '../../../core/previews/theme_preview.dart';
+import '../../../ui/pma_ui.dart';
 
 class SettingsSectionHeader extends StatelessWidget {
   final String title;
@@ -13,8 +14,8 @@ class SettingsSectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w600,
+          color: Pma.ink,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/sections.dart';
-import '../../../../models/packing_entry_model.dart';
-import '../../../../providers/entries_provider.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/sections.dart';
+import '../../models/packing_entry_model.dart';
+import '../../providers/entries_provider.dart';
 
 import '../sections/analytics/models/analytics_helpers.dart';
 import 'custom_analysis_screen.dart';
@@ -114,9 +114,9 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
     final tabBar = TabBar(
       controller: _tabCtrl,
       isScrollable: true,
-      indicatorColor: Colors.white,
-      labelColor: Colors.white,
-      unselectedLabelColor: Colors.white60,
+      indicatorColor: Colors.black,
+      labelColor: Colors.black,
+      unselectedLabelColor: Colors.black,
       tabs: [
         const Tab(text: 'All'),
         ...Sections.all.map((s) => Tab(text: s.name)),
@@ -124,7 +124,7 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
     );
 
     final dateBtn = TextButton.icon(
-      icon: const Icon(Icons.date_range, color: Colors.white, size: 16),
+      icon: const Icon(Icons.date_range, color: Colors.black, size: 16),
       label: Text(
         '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}',
         style: const TextStyle(color: Colors.white, fontSize: 12),
@@ -139,42 +139,58 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
         : _filtered.isEmpty
         ? _buildEmpty()
         : _AnalyticsContent(
-      entries: _filtered,
-      allEntries: _all,
-      sectionId: _activeSectionId,
-    );
+            entries: _filtered,
+            allEntries: _all,
+            sectionId: _activeSectionId,
+          );
 
     if (widget.embedded) {
-      return Column(children: [
-        Material(
-          color: AppColors.primary,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(children: [
-                const Expanded(
-                  child: Text('Analytics', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-                ),
-                dateBtn,
-              ]),
+      return ColoredBox(
+        color: Pma.canvas,
+        child: Column(
+          children: [
+            GradientHero(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Analytics',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        dateBtn,
+                      ],
+                    ),
+                  ),
+                  tabBar,
+                ],
+              ),
             ),
-            tabBar,
-          ]),
+            filters,
+            Expanded(child: body),
+          ],
         ),
-        filters,
-        Expanded(child: body),
-      ]);
+      );
     }
 
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Analytics'),
+        title: const Text('Analytics', style: TextStyle(color: Colors.black)),
         bottom: tabBar,
         // Week Analysis is opened from the banner under the filters, so the
         // header keeps room for the title on phones.
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune),
+            icon: const Icon(Icons.tune, color: Colors.black),
             tooltip: 'Custom Analysis',
             onPressed: () => Navigator.push(
               context,
@@ -184,40 +200,48 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
           dateBtn,
         ],
       ),
-      body: Column(children: [filters, _weekAnalysisBanner(), Expanded(child: body)]),
+      body: Column(
+        children: [
+          filters,
+          _weekAnalysisBanner(),
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 
   Widget _weekAnalysisBanner() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: Material(
-        color: AppColors.primary.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const WeekAnalysisScreen()),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(children: [
-              const Icon(Icons.insights, color: AppColors.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text('Weekly Analysis by Section', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                    SizedBox(height: 2),
-                    Text('Compare each metric week-over-week — same as the QC report', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                  ],
-                ),
+      child: PmaCard(
+        color: Pma.card,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const WeekAnalysisScreen()),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.insights, color: Pma.flame),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Weekly Analysis by Section',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Compare each metric week-over-week — same as the QC report',
+                    style: TextStyle(fontSize: 11, color: Pma.inkSoft),
+                  ),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: AppColors.primary),
-            ]),
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: Pma.flame),
+          ],
         ),
       ),
     );
@@ -226,55 +250,89 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
   Widget _buildFilters() {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.divider, width: 0.5))),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.divider, width: 0.5),
+        ),
+      ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          ...['Today', '7d', '30d', 'Custom'].map((r) => Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(
-              label: Text(r, style: const TextStyle(fontSize: 12)),
-              selected: _range == r,
-              visualDensity: VisualDensity.compact,
-              onSelected: (_) => r == 'Custom' ? _pickRange() : _applyRange(r),
+        child: Row(
+          children: [
+            ...['Today', '7d', '30d', 'Custom'].map(
+              (r) => Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  shape: const StadiumBorder(),
+                  backgroundColor: Pma.card,
+                  label: Text(r, style: const TextStyle(fontSize: 12)),
+                  selected: _range == r,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) =>
+                      r == 'Custom' ? _pickRange() : _applyRange(r),
+                ),
+              ),
             ),
-          )),
-          Container(width: 1, height: 24, color: AppColors.divider, margin: const EdgeInsets.symmetric(horizontal: 8)),
-          ...[
-            (null, 'All Shifts'),
-            ('morning', 'Morning'),
-            ('night', 'Night'),
-          ].map(((String?, String) pair) => Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(
-              label: Text(pair.$2, style: const TextStyle(fontSize: 12)),
-              selected: _shiftFilter == pair.$1,
-              visualDensity: VisualDensity.compact,
-              onSelected: (_) => setState(() => _shiftFilter = pair.$1),
+            Container(
+              width: 1,
+              height: 24,
+              color: AppColors.divider,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
             ),
-          )),
-          Container(width: 1, height: 24, color: AppColors.divider, margin: const EdgeInsets.symmetric(horizontal: 8)),
-          Text('${_filtered.length} entries', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-        ]),
+            ...[
+              (null, 'All Shifts'),
+              ('morning', 'Morning'),
+              ('night', 'Night'),
+            ].map(
+              ((String?, String) pair) => Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  shape: const StadiumBorder(),
+                  backgroundColor: Pma.card,
+                  label: Text(pair.$2, style: const TextStyle(fontSize: 12)),
+                  selected: _shiftFilter == pair.$1,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _shiftFilter = pair.$1),
+                ),
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 24,
+              color: AppColors.divider,
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            Text(
+              '${_filtered.length} entries',
+              style: const TextStyle(fontSize: 12, color: Pma.inkSoft),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmpty() {
     return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Pma3d('empty_entries', size: 140),
-        const SizedBox(height: 16),
-        const Text('No entries for selected filters', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () {
-            setState(() => _shiftFilter = null);
-            _applyRange('30d');
-          },
-          child: const Text('Try last 30 days'),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Pma3d('empty_entries', size: 140),
+          const SizedBox(height: 16),
+          const Text(
+            'No entries for selected filters',
+            style: TextStyle(fontSize: 16, color: Pma.inkSoft),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () {
+              setState(() => _shiftFilter = null);
+              _applyRange('30d');
+            },
+            child: const Text('Try last 30 days'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -314,13 +372,23 @@ class _AnalyticsContent extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: i.color.withValues(alpha: 0.3)),
               ),
-              child: Row(children: [
-                Icon(i.icon, size: 18, color: i.color),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(i.text, style: TextStyle(fontSize: 12.5, height: 1.3, color: i.color, fontWeight: FontWeight.w500)),
-                ),
-              ]),
+              child: Row(
+                children: [
+                  Icon(i.icon, size: 18, color: i.color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      i.text,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.3,
+                        color: Pma.ink,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -344,7 +412,7 @@ class _AnalyticsContent extends StatelessWidget {
       if (data.length > 1) {
         final worst = data.entries.reduce((a, b) => a.value.passRate < b.value.passRate ? a : b);
         if (worst.value.defects > 0 && worst.value.passRate < 0.9) {
-          out.add(AnalyticsInsight(Icons.priority_high, AppColors.red, '${Sections.byId(worst.key).name} is the weakest section — ${(worst.value.passRate * 100).toStringAsFixed(0)}% pass rate.'));
+          out.add(AnalyticsInsight(Icons.priority_high, Pma.bad, '${Sections.byId(worst.key).name} is the weakest section — ${(worst.value.passRate * 100).toStringAsFixed(0)}% pass rate.'));
         }
       }
     } else {
@@ -352,7 +420,7 @@ class _AnalyticsContent extends StatelessWidget {
       if (ms.length > 1) {
         final worst = ms.reduce((a, b) => a.defectRate > b.defectRate ? a : b);
         if (worst.defectEntries > 0 && worst.defectRate > 0.15) {
-          out.add(AnalyticsInsight(Icons.priority_high, AppColors.red, 'Machine ${worst.machineNumber} needs attention — ${(100 - worst.defectRate * 100).toStringAsFixed(0)}% pass rate (${worst.defectEntries} defect${worst.defectEntries == 1 ? '' : 's'} in ${worst.total}).'));
+          out.add(AnalyticsInsight(Icons.priority_high, Pma.bad, 'Machine ${worst.machineNumber} needs attention — ${(100 - worst.defectRate * 100).toStringAsFixed(0)}% pass rate (${worst.defectEntries} defect${worst.defectEntries == 1 ? '' : 's'} in ${worst.total}).'));
         }
       }
     }
@@ -366,11 +434,11 @@ class _AnalyticsContent extends StatelessWidget {
     }
     final defs = [('Weight', w), ('Moisture', m), ('Printing', p), ('Leakage', l)].where((e) => e.$2 > 0).toList()..sort((a, b) => b.$2.compareTo(a.$2));
     if (defs.isNotEmpty) {
-      out.add(AnalyticsInsight(Icons.bug_report_outlined, AppColors.yellow, '${defs.first.$1} is the leading issue (${defs.first.$2} fail${defs.first.$2 == 1 ? '' : 's'}).'));
+      out.add(AnalyticsInsight(Icons.bug_report_outlined, Pma.warn, '${defs.first.$1} is the leading issue (${defs.first.$2} fail${defs.first.$2 == 1 ? '' : 's'}).'));
     }
 
     if (out.isEmpty && rate >= 98) {
-      out.add(AnalyticsInsight(Icons.verified_outlined, AppColors.green, 'Excellent — ${rate.toStringAsFixed(0)}% pass rate, no major concerns.'));
+      out.add(AnalyticsInsight(Icons.verified_outlined, Pma.good, 'Excellent — ${rate.toStringAsFixed(0)}% pass rate, no major concerns.'));
     }
     return out.take(3).toList();
   }
@@ -383,7 +451,15 @@ class _AnalyticsContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _insightsBanner(),
-          AdvancedKpiRow(entries: entries, showSection: sectionId == null),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Pma.radius),
+            child: GradientHero(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: AdvancedKpiRow(entries: entries, showSection: sectionId == null),
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           if (sectionId == null) ...[
             SectionComparison(entries: allEntries),

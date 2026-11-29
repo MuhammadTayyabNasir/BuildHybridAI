@@ -61,6 +61,17 @@ class _HomeShellState extends State<HomeShell> {
       const DashboardScreen(),
     ];
     void go(int i) => PmaNav.tab.value = i;
+    // Android Back: from another tab go to Today first; Back on Today leaves.
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) PmaNav.tab.value = 0;
+      },
+      child: _shell(context, pages, go),
+    );
+  }
+
+  Widget _shell(BuildContext context, List<Widget> pages, void Function(int) go) {
     final wide = MediaQuery.sizeOf(context).width >= pmaWideBreakpoint;
     if (wide) {
       return Scaffold(

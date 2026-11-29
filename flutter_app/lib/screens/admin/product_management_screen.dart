@@ -38,9 +38,13 @@ class _ProductManagementScreenState extends State<ProductManagementScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Manage Products'),
+        title: const Text('Manage Products', style: TextStyle(color: Colors.black)),
         bottom: TabBar(
+          labelColor: Colors.black,
+          unselectedLabelColor: Colors.black,
+          indicatorColor: Colors.black,
           controller: _tabs,
           isScrollable: true,
           tabs: Sections.all.map((s) => Tab(text: s.name)).toList(),
@@ -89,6 +93,9 @@ class _ProductManagementScreenState extends State<ProductManagementScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Pma.ink,
+        foregroundColor: Colors.white,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Add Product'),
         onPressed: () => _showProductForm(context, Sections.all[_tabs.index]),
@@ -371,24 +378,17 @@ class _ProductSectionListState extends State<_ProductSectionList> {
 
     if (pp.loading) return const Center(child: CircularProgressIndicator());
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: filteredProducts.length + 1,
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemCount: filteredProducts.isEmpty ? 2 : filteredProducts.length + 1,
       itemBuilder: (ctx, i) {
         if (i == 0) {
-          return Card(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: AppColors.primary.withValues(alpha: 0.3)),
-            ),
+          return PmaCard(
+            color: Pma.card,
+            padding: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(
-                Icons.settings_suggest,
-                color: AppColors.primary,
-              ),
+              leading: const Icon(Icons.settings_suggest, color: Pma.ink),
               title: const Text(
                 'Section Defaults',
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -405,9 +405,18 @@ class _ProductSectionListState extends State<_ProductSectionList> {
           );
         }
 
+        if (filteredProducts.isEmpty) {
+          return PmaEmpty(
+            image: 'empty_entries',
+            title: allSectionProducts.isEmpty
+                ? 'No products yet'
+                : 'No matching products',
+          );
+        }
         final p = filteredProducts[i - 1];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
+        return PmaCard(
+          color: Pma.card,
+          padding: EdgeInsets.zero,
           child: ListTile(
             leading: p.imagePath != null
                 ? ClipRRect(
@@ -434,7 +443,9 @@ class _ProductSectionListState extends State<_ProductSectionList> {
                 Text(
                   'Weight bands: ±${p.weightToleranceGreen}g green / ±${p.weightToleranceYellow}g yellow'
                   '${p.moistureMax > 0 ? '  ·  Moisture: ≤${p.moistureMax} / ≤${p.moistureYellowMax}' : '  ·  Moisture: N/A'}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: Pma.inkSoft),
                 ),
               ],
             ),
@@ -479,7 +490,7 @@ class _ProductSectionListState extends State<_ProductSectionList> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.redDark),
             child: const Text('Delete'),
           ),
         ],
@@ -798,7 +809,7 @@ class _ProductFormDialogState extends State<_ProductFormDialog> {
       Navigator.pop(context);
       if (err != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(err), backgroundColor: AppColors.red),
+          SnackBar(content: Text(err), backgroundColor: AppColors.redDark),
         );
       }
     }

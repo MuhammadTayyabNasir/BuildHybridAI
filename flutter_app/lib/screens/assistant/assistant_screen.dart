@@ -17,6 +17,7 @@ import '../../providers/connectivity_provider.dart';
 import '../../services/firestore_service.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/th_threshold_service.dart';
+import '../../ui/dabba_guide.dart';
 import '../../ui/pma_ui.dart';
 import '../analytics/advanced_analytics_screen.dart';
 import '../sections/section_home_screen.dart';
@@ -53,7 +54,7 @@ class AssistantScreen extends StatefulWidget {
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
-class _AssistantScreenState extends State<AssistantScreen> {
+class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingObserver {
   late final AssistantService _service;
   late final HybridAi _ai;
   late final VoiceIo _voice;
@@ -135,6 +136,27 @@ class _AssistantScreenState extends State<AssistantScreen> {
     });
     final ai = _ai;
     if (ai is ChannelHybridAi) ai.statusChanges.addListener(_onModelStatus);
+    PmaNav.tab.addListener(_onTabChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Leaving the Assistant tab or the app ends listening, speech and Live, so
+  /// the microphone never stays open behind another screen.
+  void _quiet() {
+    _live = false;
+    _voice.stopListening();
+    _voice.stopSpeaking();
+    if (_gemini.active) _gemini.stop();
+    if (mounted && _listening) setState(() => _listening = false);
+  }
+
+  void _onTabChanged() {
+    if (PmaNav.tab.value != 1) _quiet();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _quiet();
   }
 
   void _onModelStatus() {
@@ -172,6 +194,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
+    PmaNav.tab.removeListener(_onTabChanged);
+    WidgetsBinding.instance.removeObserver(this);
     final ai = _ai;
     if (ai is ChannelHybridAi) ai.statusChanges.removeListener(_onModelStatus);
     _gemini.removeListener(_onLiveChanged);
@@ -401,13 +425,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
       ),
       body: Column(
         children: [
-          _DabbaHeader(mood: _mood(online), line: _moodLine(online)),
-          _StatusStrip(
-            online: online,
-            modelStatus: _modelStatus,
-            modelName: _modelName,
-            fastMode: _service.fastMode,
-            batchCount: _service.batch?.length,
+          // One compact header: Dabba, what it is doing, and a single status
+          // line (details on tap) instead of a row of chips.
+          _DabbaHeader(
+            mood: _mood(online),
+            line: _moodLine(online),
+            status: _StatusStrip(
+              online: online,
+              modelStatus: _modelStatus,
+              modelName: _modelName,
+              fastMode: _service.fastMode,
+              batchCount: _service.batch?.length,
+            ),
           ),
           Expanded(
             child: ListView.builder(
@@ -557,40 +586,89 @@ class _StatusStrip extends StatelessWidget {
   final bool fastMode;
   final int? batchCount;
 
+  String get _nano => switch (modelStatus) {
+        'available' => modelName == null || modelName!.isEmpty
+            ? 'Gemini Nano 4 ready'
+            : 'On-device: $modelName',
+        'downloading' || 'downloadable' => 'Gemini Nano 4 downloading',
+        'unsupported' => 'On-device AI: Android only',
+        '…' => 'Checking on-device AI…',
+        _ => 'No on-device model on this phone',
+      };
+
+  /// Which engine answers right now, in two words.
+  String get _engine => modelStatus == 'available'
+      ? 'On-device AI'
+      : online
+          ? 'Cloud AI'
+          : 'Offline rules';
+
+  void _details(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('How Dabba is answering',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Pma.ink)),
+                const SizedBox(height: 12),
+                _Chip(icon: online ? Icons.cloud_done : Icons.cloud_off,
+                    label: online ? 'Online: cloud Gemini through Firebase AI Logic' : 'Offline: rules on the phone'),
+                const SizedBox(height: 8),
+                _Chip(icon: Icons.memory, label: _nano),
+                const SizedBox(height: 8),
+                _Chip(
+                  icon: fastMode ? Icons.bolt : Icons.verified_user,
+                  label: fastMode
+                      ? 'Fast mode: green readings save at once; others are read back'
+                      : 'Confirm mode: every reading is read back first',
+                ),
+                if (batchCount != null) ...[
+                  const SizedBox(height: 8),
+                  _Chip(icon: Icons.playlist_add, label: 'Batch: $batchCount/${AssistantService.maxBatch}'),
+                ],
+                const SizedBox(height: 12),
+                const Text('Say "confirm kiya karo" or "ab se confirm ki zaroorat nahi" to switch modes.',
+                    style: TextStyle(color: Pma.inkSoft, fontSize: 12.5)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final nano = switch (modelStatus) {
-      'available' => modelName == null || modelName!.isEmpty
-          ? 'Gemini Nano 4 ready'
-          : 'On-device: $modelName',
-      'downloading' || 'downloadable' => 'Gemini Nano 4 downloading',
-      'unsupported' => 'On-device AI: Android only',
-      '…' => 'Checking on-device AI…',
-      _ => 'No on-device model',
-    };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppColors.primary.withValues(alpha: 0.08),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          _Chip(
-            icon: online ? Icons.cloud_done : Icons.cloud_off,
-            label: online ? 'Online' : 'Offline',
+    final dot = online ? Pma.good : Pma.warn;
+    return Semantics(
+      button: true,
+      label: 'Status: ${online ? 'online' : 'offline'}, $_engine, ${fastMode ? 'fast mode' : 'confirm mode'}. Tap for details.',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _details(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '$_engine · ${fastMode ? 'Fast' : 'Confirm'}${batchCount != null ? ' · Batch $batchCount' : ''}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, color: Pma.inkSoft, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 2),
+              const Icon(Icons.expand_more_rounded, size: 16, color: Pma.inkSoft),
+            ],
           ),
-          _Chip(icon: Icons.memory, label: nano),
-          _Chip(
-            icon: fastMode ? Icons.bolt : Icons.verified_user,
-            label: fastMode ? 'Fast mode' : 'Confirm mode',
-          ),
-          if (batchCount != null)
-            _Chip(
-              icon: Icons.playlist_add,
-              label: 'Batch: $batchCount/${AssistantService.maxBatch}',
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -815,9 +893,16 @@ class _InputBar extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: TextField(
+            // Urdu script is typed right-to-left; Roman Urdu and English stay
+            // left-to-right.
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (_, v, _) => TextField(
               controller: controller,
               focusNode: focusNode,
+              textDirection: RegExp(r'[؀-ۿ]').hasMatch(v.text)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
               decoration: InputDecoration(
@@ -830,15 +915,20 @@ class _InputBar extends StatelessWidget {
                   vertical: 12,
                 ),
                 suffixIcon: IconButton(
+                  tooltip: urdu ? 'بھیجیں' : 'Send',
                   icon: const Icon(Icons.send),
                   onPressed: busy ? null : onSend,
                 ),
               ),
             ),
+            ),
           ),
           const SizedBox(width: 8),
           FloatingActionButton(
             heroTag: 'pma-mic',
+            tooltip: listening
+                ? (urdu ? 'سننا بند کریں' : 'Stop listening')
+                : (urdu ? 'بولیں' : 'Speak'),
             onPressed: busy ? null : onMic,
             backgroundColor: listening ? AppColors.red : Pma.ink,
             shape: const CircleBorder(),
@@ -1004,9 +1094,10 @@ class _LivePanel extends StatelessWidget {
 
 /// Dabba and one line about what it is doing, above the conversation.
 class _DabbaHeader extends StatelessWidget {
-  const _DabbaHeader({required this.mood, required this.line});
+  const _DabbaHeader({required this.mood, required this.line, required this.status});
   final DabbaMood mood;
   final String line;
+  final Widget status;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1016,17 +1107,24 @@ class _DabbaHeader extends StatelessWidget {
             Dabba(mood: mood, size: 64),
             const SizedBox(width: 8),
             Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Text(
-                  line,
-                  key: ValueKey(line),
-                  style: const TextStyle(
-                    color: Pma.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(
+                      line,
+                      key: ValueKey(line),
+                      style: const TextStyle(
+                        color: Pma.ink,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
                   ),
-                ),
+                  status,
+                ],
               ),
             ),
           ],

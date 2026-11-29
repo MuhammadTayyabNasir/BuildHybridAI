@@ -74,7 +74,7 @@ Every answer in the app shows which engine produced it: **On-device**,
 | Situation | Engine |
 |---|---|
 | Phone has Gemini Nano 4 | Firebase AI Logic `PREFER_ON_DEVICE` with `OnDeviceModelOption.PREVIEW` (Gemini Nano 4 Full) |
-| No Nano 4, online | Same call, cloud `gemini-3.8-flash`; if it is overloaded, automatic switch to `gemini-3.5-flash` for 5 minutes |
+| No Nano 4, online | Same call, cloud `gemini-3.8-flash`; if it is overloaded, automatic switch to `gemini-3.5-flash-lite` for 5 minutes |
 | Offline, no Nano | Deterministic Urdu / Roman Urdu / English rules parser |
 
 - Flutter's `firebase_ai` package has no hybrid mode yet, so the Android

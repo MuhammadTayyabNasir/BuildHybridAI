@@ -421,8 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           children: [
                             Text(
                               isAdmin
-                                  ? 'Green = safe · Yellow = green +1 to +2 · Red = above that. '
-                                        'Set the green ceiling per section — the yellow band is always +2.'
+                                  ? 'Green up to the first limit, yellow up to the second, red above.'
                                   : 'Green = safe · Yellow = warning · Red = alert. '
                                         'Only an admin can change these values.',
                               style: const TextStyle(

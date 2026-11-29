@@ -23,9 +23,9 @@ bool _isWarn(PackingEntryModel e) =>
         e.leakageStatus == 'yellow');
 
 Color _rateColor(double pct) {
-  if (pct >= 90) return AppColors.green;
-  if (pct >= 70) return AppColors.yellow;
-  return AppColors.red;
+  if (pct >= 90) return Pma.good;
+  if (pct >= 70) return Pma.warn;
+  return Pma.bad;
 }
 
 /// A group-by dimension — built-in OR derived from a custom column at runtime
@@ -82,9 +82,9 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
     final cols = await CustomColumnsService.load();
     if (!mounted) return;
     final entries = context.read<EntriesProvider>().localEntriesInRange(
-          from: DateTime(_from.year, _from.month, _from.day),
-          to: DateTime(_to.year, _to.month, _to.day, 23, 59, 59),
-        );
+      from: DateTime(_from.year, _from.month, _from.day),
+      to: DateTime(_to.year, _to.month, _to.day, 23, 59, 59),
+    );
     setState(() {
       _customCols = cols;
       _all = entries;
@@ -93,49 +93,61 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
   }
 
   List<_Dimension> get _dimensions => [
-        _Dimension('section', 'Section',
-            (e) => Sections.byId(e.section).name),
-        _Dimension('machine', 'Machine',
-            (e) => '${Sections.byId(e.section).name} · M${e.machineNumber}'),
-        _Dimension(
-            'supervisor',
-            'Supervisor (QC)',
-            (e) => e.operatorName.trim().isEmpty
-                ? 'Unknown'
-                : e.operatorName.trim()),
-        _Dimension(
-            'product',
-            'Product',
-            (e) => e.price > 0
-                ? '${e.productName} (Rs ${e.price.toStringAsFixed(0)})'
-                : e.productName),
-        _Dimension('shift', 'Shift',
-            (e) => e.shift == 'morning' ? 'Morning' : 'Night'),
-        _Dimension(
-            'day', 'Day', (e) => DateFormat('dd MMM yyyy').format(e.createdAt)),
-        // Dynamic — one dimension per custom column.
-        for (final c in _customCols)
-          _Dimension('cf_${c.id}', c.heading, (e) {
-            final v = e.customFields?[c.id]?.trim();
-            return (v == null || v.isEmpty) ? '—' : v;
-          }),
-      ];
+    _Dimension('section', 'Section', (e) => Sections.byId(e.section).name),
+    _Dimension(
+      'machine',
+      'Machine',
+      (e) => '${Sections.byId(e.section).name} · M${e.machineNumber}',
+    ),
+    _Dimension(
+      'supervisor',
+      'Supervisor (QC)',
+      (e) => e.operatorName.trim().isEmpty ? 'Unknown' : e.operatorName.trim(),
+    ),
+    _Dimension(
+      'product',
+      'Product',
+      (e) => e.price > 0
+          ? '${e.productName} (Rs ${e.price.toStringAsFixed(0)})'
+          : e.productName,
+    ),
+    _Dimension(
+      'shift',
+      'Shift',
+      (e) => e.shift == 'morning' ? 'Morning' : 'Night',
+    ),
+    _Dimension(
+      'day',
+      'Day',
+      (e) => DateFormat('dd MMM yyyy').format(e.createdAt),
+    ),
+    // Dynamic — one dimension per custom column.
+    for (final c in _customCols)
+      _Dimension('cf_${c.id}', c.heading, (e) {
+        final v = e.customFields?[c.id]?.trim();
+        return (v == null || v.isEmpty) ? '—' : v;
+      }),
+  ];
 
-  _Dimension get _activeDim =>
-      _dimensions.firstWhere((d) => d.key == _groupKey,
-          orElse: () => _dimensions.first);
+  _Dimension get _activeDim => _dimensions.firstWhere(
+    (d) => d.key == _groupKey,
+    orElse: () => _dimensions.first,
+  );
 
   List<PackingEntryModel> get _filtered => _all.where((e) {
-        if (_sectionFilter != null && e.section != _sectionFilter) return false;
-        if (_shiftFilter != null && e.shift != _shiftFilter) return false;
-        return true;
-      }).toList();
+    if (_sectionFilter != null && e.section != _sectionFilter) return false;
+    if (_shiftFilter != null && e.shift != _shiftFilter) return false;
+    return true;
+  }).toList();
 
   List<_GroupAgg> get _groups {
     final map = <String, _GroupAgg>{};
     final dim = _activeDim;
     for (final e in _filtered) {
-      map.putIfAbsent(dim.extract(e), () => _GroupAgg(dim.extract(e))).entries.add(e);
+      map
+          .putIfAbsent(dim.extract(e), () => _GroupAgg(dim.extract(e)))
+          .entries
+          .add(e);
     }
     return map.values.toList()..sort((a, b) => b.total.compareTo(a.total));
   }
@@ -161,11 +173,15 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Custom Analysis'),
+        title: const Text(
+          'Custom Analysis',
+          style: TextStyle(color: Colors.black),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.black),
             onPressed: _loading ? null : _load,
           ),
         ],
@@ -184,17 +200,19 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
 
   // ── Controls ───────────────────────────────────────────────────────────────
   Widget _controls() {
-    return Container(
+    return PmaCard(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      color: AppColors.primary.withValues(alpha: 0.04),
+      color: Pma.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Group by
           Row(
             children: [
-              const Text('Group by',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              const Text(
+                'Group by',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButton<String>(
@@ -202,11 +220,15 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
                   value: _groupKey,
                   underline: const SizedBox.shrink(),
                   items: _dimensions
-                      .map((d) => DropdownMenuItem(
-                            value: d.key,
-                            child: Text(d.label,
-                                style: const TextStyle(fontSize: 14)),
-                          ))
+                      .map(
+                        (d) => DropdownMenuItem(
+                          value: d.key,
+                          child: Text(
+                            d.label,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) => setState(() => _groupKey = v ?? 'section'),
                 ),
@@ -217,44 +239,52 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
           // Filters
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              ActionChip(
-                avatar: const Icon(Icons.date_range, size: 16),
-                label: Text(
-                  '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}',
-                  style: const TextStyle(fontSize: 12),
+            child: Row(
+              children: [
+                ActionChip(
+                  shape: const StadiumBorder(),
+                  backgroundColor: Pma.card,
+                  avatar: const Icon(Icons.date_range, size: 16),
+                  label: Text(
+                    '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  onPressed: _pickRange,
                 ),
-                onPressed: _pickRange,
-              ),
-              const SizedBox(width: 8),
-              _filterMenu<String?>(
-                icon: Icons.grid_view_outlined,
-                label: _sectionFilter == null
-                    ? 'All sections'
-                    : Sections.byId(_sectionFilter!).name,
-                value: _sectionFilter,
-                items: [
-                  const PopupMenuItem(value: null, child: Text('All sections')),
-                  ...Sections.all.map((s) =>
-                      PopupMenuItem(value: s.id, child: Text(s.name))),
-                ],
-                onSelected: (v) => setState(() => _sectionFilter = v),
-              ),
-              const SizedBox(width: 8),
-              _filterMenu<String?>(
-                icon: Icons.schedule,
-                label: _shiftFilter == null
-                    ? 'All shifts'
-                    : (_shiftFilter == 'morning' ? 'Morning' : 'Night'),
-                value: _shiftFilter,
-                items: const [
-                  PopupMenuItem(value: null, child: Text('All shifts')),
-                  PopupMenuItem(value: 'morning', child: Text('Morning')),
-                  PopupMenuItem(value: 'night', child: Text('Night')),
-                ],
-                onSelected: (v) => setState(() => _shiftFilter = v),
-              ),
-            ]),
+                const SizedBox(width: 8),
+                _filterMenu<String?>(
+                  icon: Icons.grid_view_outlined,
+                  label: _sectionFilter == null
+                      ? 'All sections'
+                      : Sections.byId(_sectionFilter!).name,
+                  value: _sectionFilter,
+                  items: [
+                    const PopupMenuItem(
+                      value: null,
+                      child: Text('All sections'),
+                    ),
+                    ...Sections.all.map(
+                      (s) => PopupMenuItem(value: s.id, child: Text(s.name)),
+                    ),
+                  ],
+                  onSelected: (v) => setState(() => _sectionFilter = v),
+                ),
+                const SizedBox(width: 8),
+                _filterMenu<String?>(
+                  icon: Icons.schedule,
+                  label: _shiftFilter == null
+                      ? 'All shifts'
+                      : (_shiftFilter == 'morning' ? 'Morning' : 'Night'),
+                  value: _shiftFilter,
+                  items: const [
+                    PopupMenuItem(value: null, child: Text('All shifts')),
+                    PopupMenuItem(value: 'morning', child: Text('Morning')),
+                    PopupMenuItem(value: 'night', child: Text('Night')),
+                  ],
+                  onSelected: (v) => setState(() => _shiftFilter = v),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -272,6 +302,8 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
       itemBuilder: (_) => items,
       onSelected: onSelected,
       child: Chip(
+        shape: const StadiumBorder(),
+        backgroundColor: Pma.card,
         avatar: Icon(icon, size: 16),
         label: Text(label, style: const TextStyle(fontSize: 12)),
       ),
@@ -283,8 +315,10 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
     final filtered = _filtered;
     if (filtered.isEmpty) {
       return const Center(
-        child: Text('No entries for these filters',
-            style: TextStyle(color: AppColors.textSecondary)),
+        child: Text(
+          'No entries for these filters',
+          style: TextStyle(color: Pma.inkSoft),
+        ),
       );
     }
     final groups = _groups;
@@ -297,75 +331,89 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
         // Summary
-        Row(children: [
-          _summary('Entries', '$total', AppColors.primary),
-          _summary('Pass Rate', '${passRate.toStringAsFixed(0)}%',
-              _rateColor(passRate)),
-          _summary('Defects', '$fails',
-              fails > 0 ? AppColors.red : AppColors.green),
-          _summary('${_activeDim.label}s', '${groups.length}',
-              AppColors.textSecondary),
-        ]),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 720 ? 4 : 2;
+            const gap = 10.0;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final (label, value) in [
+                  ('Entries', '$total'),
+                  ('Pass Rate', '${passRate.toStringAsFixed(0)}%'),
+                  ('Defects', '$fails'),
+                  ('${_activeDim.label}s', '${groups.length}'),
+                ])
+                  SizedBox(
+                    width: width,
+                    child: PmaCard(
+                      color: Pma.card,
+                      child: KpiTile(value: value, caption: label),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 14),
-        Text('${_activeDim.label} breakdown',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        Text(
+          '${_activeDim.label} breakdown',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        ),
         const SizedBox(height: 4),
-        const Text('Tap a row to see the underlying entries',
-            style: TextStyle(fontSize: 11, color: AppColors.textHint)),
+        const Text(
+          'Tap a row to see the underlying entries',
+          style: TextStyle(fontSize: 11, color: Pma.inkSoft),
+        ),
         const SizedBox(height: 10),
-        ...groups.map((g) => _groupRow(g, maxTotal)),
+        ...groups.map(
+          (g) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _groupRow(g, maxTotal),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _summary(String label, String value, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(children: [
-          Text(value,
-              style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w800, color: color)),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 10, color: AppColors.textSecondary)),
-        ]),
-      ),
-    );
-  }
-
   Widget _groupRow(_GroupAgg g, int maxTotal) {
-    return InkWell(
+    return PmaCard(
+      color: Pma.card,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       onTap: () => _drill(g),
-      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Expanded(
-                child: Text(g.label,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    g.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(width: 8),
-              Text('${g.passRate.toStringAsFixed(0)}%',
-                  style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: g.color)),
-              const Icon(Icons.chevron_right, size: 16, color: AppColors.textHint),
-            ]),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${g.passRate.toStringAsFixed(0)}%',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Pma.ink,
+                  ),
+                ),
+                const Icon(Icons.chevron_right, size: 16, color: Pma.inkSoft),
+              ],
+            ),
             const SizedBox(height: 4),
             // Volume bar (width = share of entries) tinted by pass rate.
             ClipRRect(
@@ -374,7 +422,9 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
                 value: maxTotal == 0 ? 0 : g.total / maxTotal,
                 minHeight: 8,
                 backgroundColor: AppColors.divider.withValues(alpha: 0.4),
-                valueColor: AlwaysStoppedAnimation(g.color.withValues(alpha: 0.85)),
+                valueColor: AlwaysStoppedAnimation(
+                  g.color.withValues(alpha: 0.85),
+                ),
               ),
             ),
             const SizedBox(height: 3),
@@ -382,7 +432,7 @@ class _CustomAnalysisScreenState extends State<CustomAnalysisScreen> {
               '${g.total} entr${g.total == 1 ? 'y' : 'ies'} · '
               '${g.fails} defect${g.fails == 1 ? '' : 's'}'
               '${g.warns > 0 ? ' · ${g.warns} warning${g.warns == 1 ? '' : 's'}' : ''}',
-              style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+              style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
             ),
           ],
         ),
@@ -412,23 +462,31 @@ class _CustomDrillScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: Text(title, overflow: TextOverflow.ellipsis),
+        title: Text(
+          title,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.black),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(22),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Padding(
               padding: const EdgeInsets.only(left: 16, bottom: 8),
-              child: Text('${entries.length} entries',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              child: Text(
+                '${entries.length} entries',
+                style: const TextStyle(color: Colors.black, fontSize: 12),
+              ),
             ),
           ),
         ),
       ),
       body: ListView.separated(
+        padding: const EdgeInsets.all(16),
         itemCount: entries.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
           final e = entries[i];
           final section = Sections.byId(e.section);
@@ -438,53 +496,67 @@ class _CustomDrillScreen extends StatelessWidget {
             if (e.printingStatus == 'not_okay') 'Printing',
             if (e.leakageStatus == 'red') 'Leakage',
           ];
-          return ListTile(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) =>
-                      EntryDetailScreen(entry: e, section: section)),
-            ),
-            title: Text(
-              '${DateFormat('dd MMM · HH:mm').format(e.createdAt)}   ·   '
-              '${section.name} M${e.machineNumber}',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${e.productName}${e.operatorName.trim().isEmpty ? '' : ' · ${e.operatorName.trim()}'}',
-                  style: const TextStyle(fontSize: 11),
+          return PmaCard(
+            color: Pma.card,
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => EntryDetailScreen(entry: e, section: section),
                 ),
-                if (issues.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: issues
-                        .map((s) => Container(
+              ),
+              title: Text(
+                '${DateFormat('dd MMM · HH:mm').format(e.createdAt)}   ·   '
+                '${section.name} M${e.machineNumber}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${e.productName}${e.operatorName.trim().isEmpty ? '' : ' · ${e.operatorName.trim()}'}',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  if (issues.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: issues
+                          .map(
+                            (s) => Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.red.withValues(alpha: 0.12),
+                                color: Pma.bad.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: Text(s,
-                                  style: const TextStyle(
-                                      fontSize: 9,
-                                      color: AppColors.red,
-                                      fontWeight: FontWeight.w600)),
-                            ))
-                        .toList(),
-                  ),
+                              child: Text(
+                                s,
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  color: Pma.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
                 ],
-              ],
+              ),
+              trailing: issues.isEmpty
+                  ? const Icon(Icons.check_circle, color: Pma.good, size: 18)
+                  : const Icon(Icons.chevron_right, size: 18),
+              isThreeLine: issues.isNotEmpty,
             ),
-            trailing: issues.isEmpty
-                ? const Icon(Icons.check_circle, color: AppColors.green, size: 18)
-                : const Icon(Icons.chevron_right, size: 18),
-            isThreeLine: issues.isNotEmpty,
           );
         },
       ),

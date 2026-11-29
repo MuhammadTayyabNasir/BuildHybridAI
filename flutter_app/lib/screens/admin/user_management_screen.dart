@@ -34,26 +34,32 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PmaAppBar(title: const Text('Manage Users')),
+      backgroundColor: Pma.canvas,
+      appBar: PmaAppBar(
+        title: const Text('Manage Users', style: TextStyle(color: Colors.black)),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _users.isEmpty
-          ? const Center(child: Text('No users found'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
+          ? const Center(
+              child: PmaEmpty(image: 'empty_entries', title: 'No users found'),
+            )
+          : ListView.separated(
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               itemCount: _users.length,
               itemBuilder: (ctx, i) {
                 final u = _users[i];
-                return Card(
+                return PmaCard(
+                  color: Pma.card,
+                  padding: EdgeInsets.zero,
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: u.isAdmin
-                          ? AppColors.primary
-                          : AppColors.nimko,
+                      backgroundColor: u.isAdmin ? Pma.ink : Pma.canvas,
                       child: Text(
                         u.username[0].toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: u.isAdmin ? Colors.white : Pma.ink,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -65,9 +71,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     subtitle: Text(
                       u.role.toUpperCase(),
                       style: TextStyle(
-                        color: u.isAdmin
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                        color: u.isAdmin ? Pma.ink : Pma.inkSoft,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -75,10 +79,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     trailing: u.id == context.read<AuthProvider>().user?.id
                         ? const Tooltip(
                             message: 'Cannot delete your own account',
-                            child: Icon(
-                              Icons.person,
-                              color: AppColors.textSecondary,
-                            ),
+                            child: Icon(Icons.person, color: Pma.inkSoft),
                           )
                         : IconButton(
                             icon: const Icon(
@@ -92,6 +93,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               },
             ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Pma.ink,
+        foregroundColor: Colors.white,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.person_add),
         label: const Text('Add User'),
         onPressed: _showAddUser,
@@ -161,7 +165,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(err),
-                            backgroundColor: AppColors.red,
+                            backgroundColor: AppColors.redDark,
                           ),
                         );
                       } else {
@@ -197,7 +201,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.redDark),
             child: const Text('Delete'),
           ),
         ],
@@ -207,7 +211,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       final err = await context.read<AuthProvider>().deleteUser(user.id);
       if (err != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(err), backgroundColor: AppColors.red),
+          SnackBar(content: Text(err), backgroundColor: AppColors.redDark),
         );
       } else {
         _load();

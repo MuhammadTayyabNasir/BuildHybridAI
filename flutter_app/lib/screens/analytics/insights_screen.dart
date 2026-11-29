@@ -213,6 +213,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text(_note!, style: const TextStyle(color: Pma.inkSoft, fontSize: 12)),
             ),
+          // While Gemini works, say so instead of showing an empty page.
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: PmaCard(
+                child: Column(
+                  children: [
+                    Pma3d('tile_insights', size: 120),
+                    SizedBox(height: 8),
+                    Text('Gemini is building your dashboard…',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+                    SizedBox(height: 4),
+                    Text(
+                      'Picking the KPIs and charts that matter from your numbers. '
+                      'If the cloud is slow, the on-phone version appears instead.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Pma.inkSoft),
+                    ),
+                    SizedBox(height: 14),
+                    LinearProgressIndicator(minHeight: 4),
+                  ],
+                ),
+              ),
+            ),
           if (spec == null && !_loading)
             Padding(
               padding: const EdgeInsets.all(20),

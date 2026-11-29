@@ -2,10 +2,10 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/sections.dart';
-import '../../../../models/packing_entry_model.dart';
-import '../../../../providers/entries_provider.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/sections.dart';
+import '../../../models/packing_entry_model.dart';
+import '../../../providers/entries_provider.dart';
 
 // Modular imports
 import 'drill_down_screen.dart';
@@ -112,13 +112,17 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.sectionColor(widget.section.id);
+    const color = Pma.flame;
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: Text('${widget.section.name} Analytics'),
+        title: Text(
+          '${widget.section.name} Analytics',
+          style: const TextStyle(color: Colors.black),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.black),
             onPressed: _loading ? null : _load,
             tooltip: 'Refresh',
           ),
@@ -141,8 +145,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
 
   Widget _buildPeriodBar(Color color) {
     return Material(
-      color: Theme.of(context).cardColor,
-      elevation: 1,
+      color: Pma.canvas,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: SingleChildScrollView(
@@ -156,6 +159,8 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
               _periodChip('This Month', AnalyticsPeriod.monthly, color),
               const SizedBox(width: 8),
               ChoiceChip(
+                shape: const StadiumBorder(),
+                backgroundColor: Pma.card,
                 label: Text(
                   _period == AnalyticsPeriod.custom && _customFrom != null
                       ? '${DateFormat('dd MMM').format(_customFrom!)} – ${DateFormat('dd MMM').format(_customTo!)}'
@@ -176,6 +181,8 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
 
   Widget _periodChip(String label, AnalyticsPeriod p, Color color) {
     return ChoiceChip(
+      shape: const StadiumBorder(),
+      backgroundColor: Pma.card,
       label: Text(label, style: const TextStyle(fontSize: 13)),
       selected: _period == p,
       selectedColor: color.withValues(alpha: 0.18),
@@ -199,7 +206,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           const SizedBox(height: 16),
           const Text(
             'No data for this period',
-            style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 16, color: Pma.inkSoft),
           ),
           const SizedBox(height: 8),
           TextButton(
@@ -222,7 +229,15 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _insightsBanner(color),
-          _kpiRow(color),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Pma.radius),
+            child: GradientHero(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: _kpiRow(),
+              ),
+            ),
+          ),
           const SizedBox(height: 14),
           _trendCard(color),
           const SizedBox(height: 14),
@@ -296,7 +311,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                         style: TextStyle(
                           fontSize: 12.5,
                           height: 1.3,
-                          color: i.color,
+                          color: Pma.ink,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -321,7 +336,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         out.add(
           AnalyticsInsight(
             delta > 0 ? Icons.trending_up : Icons.trending_down,
-            delta > 0 ? AppColors.green : AppColors.red,
+            delta > 0 ? Pma.good : Pma.bad,
             delta > 0
                 ? 'Quality improved ${delta.toStringAsFixed(0)}% vs previous period (${prevRate.toStringAsFixed(0)}% → ${curRate.toStringAsFixed(0)}%).'
                 : 'Quality dropped ${delta.abs().toStringAsFixed(0)}% vs previous period (${prevRate.toStringAsFixed(0)}% → ${curRate.toStringAsFixed(0)}%).',
@@ -339,7 +354,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         out.add(
           AnalyticsInsight(
             Icons.priority_high,
-            AppColors.red,
+            Pma.bad,
             'Machine ${worst.number} needs attention — ${worst.passRatePct.toStringAsFixed(0)}% pass rate (${worst.fails} defect${worst.fails == 1 ? '' : 's'} in ${worst.total}).',
           ),
         );
@@ -351,7 +366,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       out.add(
         AnalyticsInsight(
           Icons.bug_report_outlined,
-          AppColors.yellow.withValues(alpha: 1),
+          Pma.warn.withValues(alpha: 1),
           '${dom.$1} is the leading issue this period (${dom.$2} failure${dom.$2 == 1 ? '' : 's'}).',
         ),
       );
@@ -361,7 +376,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       out.add(
         AnalyticsInsight(
           Icons.verified_outlined,
-          AppColors.green,
+          Pma.good,
           'Excellent — ${curRate.toStringAsFixed(0)}% pass rate with no major concerns.',
         ),
       );
@@ -388,7 +403,13 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
     return entries.first;
   }
 
-  Widget _kpiRow(Color color) {
+  Color _pmaRateColor(double rate) => switch (rateColor(rate)) {
+    AppColors.green => Pma.good,
+    AppColors.yellow => Pma.warn,
+    _ => Pma.bad,
+  };
+
+  Widget _kpiRow() {
     final total = _current.length;
     final fails = _current.where(isFail).length;
     final warns = _current.where(isWarn).length;
@@ -401,7 +422,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         'Total Entries',
         '$total',
         Icons.inventory_2_outlined,
-        AppColors.primary,
+        Pma.flame,
         delta: prevTotal > 0 ? total - prevTotal : null,
         deltaSuffix: ' vs prev',
       ),
@@ -409,20 +430,20 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         'Pass Rate',
         '${rate.toStringAsFixed(0)}%',
         Icons.check_circle_outline,
-        rateColor(rate),
+        _pmaRateColor(rate),
         deltaDouble: prevRate != null ? rate - prevRate : null,
       ),
       _kpiCard(
         'Defects',
         '$fails',
         Icons.warning_amber_rounded,
-        fails > 0 ? AppColors.red : AppColors.green,
+        fails > 0 ? Pma.bad : Pma.good,
       ),
       _kpiCard(
         'Warnings',
         '$warns',
         Icons.error_outline,
-        warns > 0 ? AppColors.yellow : AppColors.green,
+        warns > 0 ? Pma.warn : Pma.good,
       ),
     ];
     return Column(
@@ -470,14 +491,14 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           Icon(
             up ? Icons.arrow_upward : Icons.arrow_downward,
             size: 11,
-            color: up ? AppColors.green : AppColors.red,
+            color: up ? Pma.good : Pma.bad,
           ),
           Text(
             '${deltaDouble.abs().toStringAsFixed(0)}%',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: up ? AppColors.green : AppColors.red,
+              color: up ? Pma.good : Pma.bad,
             ),
           ),
         ],
@@ -489,44 +510,27 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: up ? AppColors.green : AppColors.textSecondary,
+          color: up ? Pma.good : Pma.inkSoft,
         ),
       );
     }
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: color, size: 18),
-                const Spacer(),
-                ?deltaWidget,
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
+    return PmaCard(
+      color: Pma.card,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: KpiTile(value: value, caption: label),
+          ),
+          if (deltaWidget != null) ...[const SizedBox(height: 4), deltaWidget],
+        ],
       ),
     );
   }
@@ -554,7 +558,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           child: Center(
             child: Text(
               'Need at least 2 days of data to plot a trend.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: Pma.inkSoft),
             ),
           ),
         ),
@@ -579,7 +583,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: rateColor(avg),
+          color: Pma.ink,
         ),
       ),
       child: SizedBox(
@@ -610,10 +614,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         days[i],
-                        style: const TextStyle(
-                          fontSize: 9,
-                          color: AppColors.textSecondary,
-                        ),
+                        style: const TextStyle(fontSize: 9, color: Pma.inkSoft),
                       ),
                     );
                   },
@@ -626,10 +627,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                   interval: 25,
                   getTitlesWidget: (v, _) => Text(
                     '${v.toInt()}%',
-                    style: const TextStyle(
-                      fontSize: 9,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: const TextStyle(fontSize: 9, color: Pma.inkSoft),
                   ),
                 ),
               ),
@@ -652,7 +650,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                   show: true,
                   getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
                     radius: 3.5,
-                    color: rateColor(spot.y),
+                    color: _pmaRateColor(spot.y),
                     strokeWidth: 1.5,
                     strokeColor: Colors.white,
                   ),
@@ -665,7 +663,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             ],
             lineTouchData: LineTouchData(
               touchTooltipData: LineTouchTooltipData(
-                getTooltipColor: (_) => const Color(0xFF2D3142),
+                getTooltipColor: (_) => Pma.ink,
                 getTooltipItems: (touched) => touched.map((s) {
                   final i = s.x.toInt();
                   return LineTooltipItem(
@@ -742,11 +740,11 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           const SizedBox(height: 4),
           Row(
             children: [
-              _legendDot(AppColors.green, 'Pass'),
+              _legendDot(Pma.good, 'Pass'),
               const SizedBox(width: 12),
-              _legendDot(AppColors.yellow, 'Warn'),
+              _legendDot(Pma.warn, 'Warn'),
               const SizedBox(width: 12),
-              _legendDot(AppColors.red, 'Fail'),
+              _legendDot(Pma.bad, 'Fail'),
             ],
           ),
         ],
@@ -764,7 +762,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         children: [
           Row(
             children: [
-              Icon(cat.icon, size: 14, color: AppColors.textSecondary),
+              Icon(cat.icon, size: 14, color: Pma.inkSoft),
               const SizedBox(width: 6),
               Text(
                 cat.name,
@@ -779,7 +777,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: rateColor(okPct),
+                  color: Pma.ink,
                 ),
               ),
             ],
@@ -795,17 +793,17 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                         if (cat.pass > 0)
                           Expanded(
                             flex: cat.pass,
-                            child: Container(color: AppColors.green),
+                            child: Container(color: Pma.good),
                           ),
                         if (cat.warn > 0)
                           Expanded(
                             flex: cat.warn,
-                            child: Container(color: AppColors.yellow),
+                            child: Container(color: Pma.warn),
                           ),
                         if (cat.fail > 0)
                           Expanded(
                             flex: cat.fail,
-                            child: Container(color: AppColors.red),
+                            child: Container(color: Pma.bad),
                           ),
                       ],
                     )
@@ -819,7 +817,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                 if (cat.warn > 0) '${cat.warn} warn',
                 if (cat.fail > 0) '${cat.fail} fail',
               ].join('  ·  '),
-              style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+              style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
             ),
           ],
         ],
@@ -846,7 +844,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       title: 'Machine Performance',
       trailing: Text(
         '${machines.length} machine${machines.length == 1 ? '' : 's'}',
-        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
       ),
       child: Column(
         children: machines
@@ -863,7 +861,9 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                         height: 26,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: m.color.withValues(alpha: 0.14),
+                          color: _pmaRateColor(
+                            m.passRatePct,
+                          ).withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -871,7 +871,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: m.color,
+                            color: Pma.ink,
                           ),
                         ),
                       ),
@@ -885,10 +885,12 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                               child: LinearProgressIndicator(
                                 value: m.passRatePct / 100,
                                 minHeight: 7,
-                                backgroundColor: AppColors.red.withValues(
+                                backgroundColor: Pma.bad.withValues(
                                   alpha: 0.18,
                                 ),
-                                valueColor: AlwaysStoppedAnimation(m.color),
+                                valueColor: AlwaysStoppedAnimation(
+                                  _pmaRateColor(m.passRatePct),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -896,7 +898,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                               '${m.fails} defect${m.fails == 1 ? '' : 's'} · ${m.total} entries',
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: AppColors.textHint,
+                                color: Pma.inkSoft,
                               ),
                             ),
                           ],
@@ -908,13 +910,13 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: m.color,
+                          color: Pma.ink,
                         ),
                       ),
                       const Icon(
                         Icons.chevron_right,
                         size: 16,
-                        color: AppColors.textHint,
+                        color: Pma.inkSoft,
                       ),
                     ],
                   ),
@@ -935,7 +937,10 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             Container(
               width: 12,
               height: 12,
-              decoration: BoxDecoration(color: m.color, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: _pmaRateColor(m.passRatePct),
+                shape: BoxShape.circle,
+              ),
             ),
             const SizedBox(width: 8),
             Text('Machine ${m.number}'),
@@ -948,7 +953,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             _detailRow(
               'Pass Rate',
               '${m.passRatePct.toStringAsFixed(1)}%',
-              color: m.color,
+              color: Pma.ink,
             ),
             _detailRow('Warnings', '${m.warns}'),
             _detailRow('Defects', '${m.fails}'),
@@ -962,7 +967,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
                   'No defects recorded',
-                  style: TextStyle(color: AppColors.green, fontSize: 13),
+                  style: TextStyle(color: Pma.ink, fontSize: 13),
                 ),
               ),
           ],
@@ -1021,7 +1026,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       title: 'Product Performance',
       trailing: Text(
         '${list.length} product${list.length == 1 ? '' : 's'}',
-        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
       ),
       child: Column(
         children: top.map((p) {
@@ -1045,10 +1050,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                     ),
                     Text(
                       '${p.total}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
                     ),
                     if (p.fails > 0) ...[
                       const SizedBox(width: 6),
@@ -1058,14 +1060,14 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.red.withValues(alpha: 0.12),
+                          color: Pma.bad.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           '${p.fails} fail',
                           style: const TextStyle(
                             fontSize: 9,
-                            color: AppColors.red,
+                            color: Pma.ink,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -1081,7 +1083,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                     minHeight: 6,
                     backgroundColor: color.withValues(alpha: 0.1),
                     valueColor: AlwaysStoppedAnimation(
-                      rateColor(p.passRatePct).withValues(alpha: 0.85),
+                      _pmaRateColor(p.passRatePct).withValues(alpha: 0.85),
                     ),
                   ),
                 ),
@@ -1102,11 +1104,9 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       title: 'Shift Comparison',
       child: Row(
         children: [
-          Expanded(
-            child: _shiftTile('Morning', '☀️', morning, Colors.orange.shade700),
-          ),
+          Expanded(child: _shiftTile('Morning', '☀️', morning, Pma.sun)),
           const SizedBox(width: 12),
-          Expanded(child: _shiftTile('Night', '🌙', night, Colors.indigo)),
+          Expanded(child: _shiftTile('Night', '🌙', night, Pma.ember)),
         ],
       ),
     );
@@ -1129,7 +1129,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         child: Center(
           child: Text(
             '$emoji No $label data',
-            style: TextStyle(color: color.withValues(alpha: 0.5), fontSize: 12),
+            style: TextStyle(color: Pma.inkSoft, fontSize: 12),
           ),
         ),
       );
@@ -1165,15 +1165,12 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: color,
+                        color: Pma.ink,
                       ),
                     ),
                     const Text(
                       'entries',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 10, color: Pma.inkSoft),
                     ),
                   ],
                 ),
@@ -1187,15 +1184,12 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: rateColor(rate),
+                        color: Pma.ink,
                       ),
                     ),
                     const Text(
                       'pass rate',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 10, color: Pma.inkSoft),
                     ),
                   ],
                 ),
@@ -1220,7 +1214,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           child: Center(
             child: Text(
               'No moisture readings recorded this period.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: Pma.inkSoft),
             ),
           ),
         ),
@@ -1236,17 +1230,17 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
     final minA = actuals.reduce((a, b) => a < b ? a : b);
     final maxA = actuals.reduce((a, b) => a > b ? a : b);
     final devColor = deviation.abs() <= 0.5
-        ? AppColors.green
+        ? Pma.good
         : deviation.abs() <= 1.5
-        ? AppColors.yellow
-        : AppColors.red;
+        ? Pma.warn
+        : Pma.bad;
 
     return SectionCardShell(
       icon: Icons.water_drop_outlined,
       title: 'Moisture Analysis',
       trailing: Text(
         '${withData.length} readings',
-        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
       ),
       child: Column(
         children: [
@@ -1256,14 +1250,14 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                 child: _moistureStat(
                   'Avg Actual',
                   '${avgActual.toStringAsFixed(1)}%',
-                  AppColors.primary,
+                  Pma.flame,
                 ),
               ),
               Expanded(
                 child: _moistureStat(
                   'Target',
                   '${avgIdeal.toStringAsFixed(1)}%',
-                  AppColors.textSecondary,
+                  Pma.inkSoft,
                 ),
               ),
               Expanded(
@@ -1283,7 +1277,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             children: [
               Text(
                 'min ${minA.toStringAsFixed(1)}%',
-                style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+                style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
               ),
               Text(
                 'target ${avgIdeal.toStringAsFixed(1)}%',
@@ -1294,7 +1288,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
               ),
               Text(
                 'max ${maxA.toStringAsFixed(1)}%',
-                style: const TextStyle(fontSize: 10, color: AppColors.textHint),
+                style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
               ),
             ],
           ),
@@ -1311,13 +1305,10 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: color,
+            color: Pma.ink,
           ),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
-        ),
+        Text(label, style: const TextStyle(fontSize: 10, color: Pma.inkSoft)),
       ],
     );
   }
@@ -1394,7 +1385,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
       title: 'By Supervisor (QC)',
       trailing: Text(
         '${sups.length} QC',
-        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        style: const TextStyle(fontSize: 11, color: Pma.inkSoft),
       ),
       child: Column(
         children: sups
@@ -1425,10 +1416,12 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                               child: LinearProgressIndicator(
                                 value: s.passRatePct / 100,
                                 minHeight: 7,
-                                backgroundColor: AppColors.red.withValues(
+                                backgroundColor: Pma.bad.withValues(
                                   alpha: 0.18,
                                 ),
-                                valueColor: AlwaysStoppedAnimation(s.color),
+                                valueColor: AlwaysStoppedAnimation(
+                                  _pmaRateColor(s.passRatePct),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 3),
@@ -1436,7 +1429,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                               '${s.fails} defect${s.fails == 1 ? '' : 's'} · ${s.total} entries',
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: AppColors.textHint,
+                                color: Pma.inkSoft,
                               ),
                             ),
                           ],
@@ -1448,13 +1441,13 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: s.color,
+                          color: Pma.ink,
                         ),
                       ),
                       const Icon(
                         Icons.chevron_right,
                         size: 16,
-                        color: AppColors.textHint,
+                        color: Pma.inkSoft,
                       ),
                     ],
                   ),
@@ -1475,7 +1468,10 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             Container(
               width: 12,
               height: 12,
-              decoration: BoxDecoration(color: s.color, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: _pmaRateColor(s.passRatePct),
+                shape: BoxShape.circle,
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(child: Text(s.name, overflow: TextOverflow.ellipsis)),
@@ -1488,7 +1484,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
             _detailRow(
               'Pass Rate',
               '${s.passRatePct.toStringAsFixed(1)}%',
-              color: s.color,
+              color: Pma.ink,
             ),
             _detailRow('Warnings', '${s.warns}'),
             _detailRow('Defects', '${s.fails}'),
@@ -1502,7 +1498,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
                   'No defects recorded',
-                  style: TextStyle(color: AppColors.green, fontSize: 13),
+                  style: TextStyle(color: Pma.ink, fontSize: 13),
                 ),
               ),
           ],
@@ -1538,10 +1534,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         Expanded(
           child: Text(
             k,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: const TextStyle(fontSize: 13, color: Pma.inkSoft),
           ),
         ),
         Text(
@@ -1567,10 +1560,7 @@ class _SectionAnalyticsScreenState extends State<SectionAnalyticsScreen> {
         ),
       ),
       const SizedBox(width: 4),
-      Text(
-        label,
-        style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
-      ),
+      Text(label, style: const TextStyle(fontSize: 10, color: Pma.inkSoft)),
     ],
   );
 }

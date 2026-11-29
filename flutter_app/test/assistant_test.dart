@@ -191,9 +191,15 @@ void main() {
     late AssistantService svc;
     final now = DateTime(2026, 11, 24, 10, 30);
 
-    setUp(() {
+    setUp(() async {
       store = FakeStore();
       svc = AssistantService(store: store, ai: OfflineAi(), clock: () => now);
+      // These tests cover confirm mode; fast mode is the default.
+      await store.setMeta(AssistantService.fastModeKey, '0');
+    });
+
+    test('fast mode is on by default', () {
+      expect(AssistantService(store: FakeStore(), ai: OfflineAi(), clock: () => now).fastMode, isTrue);
     });
 
     test('reading is read back and saved only after haan', () async {

@@ -29,7 +29,7 @@ on the phone:
 | Situation | What answers | Badge |
 |---|---|---|
 | Android phone with Gemini Nano 4 | On-device **Gemini Nano 4** (`OnDeviceModelOption.PREVIEW`, nano-v4-full) through Firebase AI Logic (`InferenceMode.PREFER_ON_DEVICE`) | **On-device** |
-| No Nano on the phone, network available | Cloud Gemini (`gemini-3.8-flash`, switching to `gemini-3.5-flash` when it is overloaded) through the same call | **Cloud** |
+| No Nano on the phone, network available | Cloud Gemini (`gemini-3.8-flash`, switching to `gemini-3.5-flash-lite` when it is overloaded) through the same call | **Cloud** |
 | No Nano and no network | Deterministic rules parser (Urdu / Roman Urdu number words, keywords) | **Rules** |
 
 The model only turns words into a strict JSON intent (`count_entries`,

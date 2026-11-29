@@ -372,12 +372,17 @@ class _SectionTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Pma3d(section.art, size: 40, float: false),
-              const SizedBox(width: 10),
+              Pma3d(section.art, size: 34, float: false),
+              const SizedBox(width: 8),
+              // Shrinks rather than cutting "Peri Peri" on 360 dp phones.
               Expanded(
-                child: Text(section.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(section.name,
+                      maxLines: 1,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                ),
               ),
               Container(
                 width: 10,

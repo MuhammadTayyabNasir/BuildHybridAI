@@ -79,6 +79,32 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Creates an operator account (so judges can try a real, synced account)
+  /// and signs in with it. Firestore rules only allow self-created operator
+  /// or viewer profiles. Returns an error message, or null on success.
+  Future<String?> signUp(String username, String password) async {
+    final name = AuthService.normalizeUsername(username);
+    if (!RegExp(r'^[a-z0-9._-]{3,24}$').hasMatch(name)) {
+      return 'Use 3–24 letters, numbers, dots, dashes or underscores.';
+    }
+    if (password.length < 6) return 'The password needs at least 6 characters.';
+    _state = AuthState.loading;
+    _errorMessage = null;
+    notifyListeners();
+    final err = await _authService.createUser(
+      username: name,
+      password: password,
+      role: 'operator',
+    );
+    if (err != null) {
+      _state = AuthState.unauthenticated;
+      notifyListeners();
+      return err;
+    }
+    final ok = await login(name, password);
+    return ok ? null : (_errorMessage ?? 'Account created, but sign-in failed. Try signing in.');
+  }
+
   Future<bool> login(String username, String password) async {
     username = AuthService.normalizeUsername(username);
     _state = AuthState.loading;

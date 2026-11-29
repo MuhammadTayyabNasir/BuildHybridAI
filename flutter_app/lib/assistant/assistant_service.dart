@@ -199,7 +199,10 @@ class AssistantService {
   static const maxBatch = 20;
   ({String reportId, TempHumidityReport? before})? _lastSave;
 
-  bool get fastMode => store.meta(fastModeKey) == '1';
+  /// On by default: speed matters on the floor. Only all-green, clearly
+  /// understood readings skip the read-back; yellow/red values, settings,
+  /// deletes and unsure commands always ask.
+  bool get fastMode => store.meta(fastModeKey) != '0';
   ThSchedule get schedule => ThSchedule.fromJson(store.meta(scheduleKey));
 
   /// Understands [text] with the hybrid model, falling back to rules.

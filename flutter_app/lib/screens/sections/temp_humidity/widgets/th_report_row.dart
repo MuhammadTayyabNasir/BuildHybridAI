@@ -5,6 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../models/temp_humidity_model.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../core/previews/theme_preview.dart';
+import '../../../../ui/pma_ui.dart';
 
 class THReportRow extends StatelessWidget {
   final TempHumidityReport report;
@@ -42,7 +43,9 @@ class THReportRow extends StatelessWidget {
         ? null
         : hums.fold(0.0, (s, v) => s + v) / hums.length;
 
-    return InkWell(
+    return PmaCard(
+      color: Pma.card,
+      padding: EdgeInsets.zero,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -57,6 +60,7 @@ class THReportRow extends StatelessWidget {
                   Text(
                     date,
                     style: const TextStyle(
+                      color: Pma.ink,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -65,7 +69,7 @@ class THReportRow extends StatelessWidget {
                     const Icon(
                       Icons.cloud_upload_outlined,
                       size: 10,
-                      color: AppColors.yellow,
+                      color: Pma.warn,
                     ),
                 ],
               ),
@@ -82,21 +86,21 @@ class THReportRow extends StatelessWidget {
               width: 36,
               child: Text(
                 '${report.rows.length}',
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(color: Pma.ink, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ),
             Expanded(
               child: Text(
                 avgTemp != null ? '${avgTemp.toStringAsFixed(1)}°C' : '—',
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(color: Pma.ink, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ),
             Expanded(
               child: Text(
                 avgHum != null ? '${avgHum.toStringAsFixed(1)}%' : '—',
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(color: Pma.ink, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -105,31 +109,27 @@ class THReportRow extends StatelessWidget {
               child: Icon(
                 report.isSynced ? Icons.cloud_done : Icons.cloud_off,
                 size: 13,
-                color: report.isSynced ? AppColors.green : Colors.orange,
+                color: report.isSynced ? Pma.good : Pma.warn,
               ),
             ),
             if (auth.user?.isViewer != true)
-              GestureDetector(
-                onTap: onEdit,
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.edit_outlined,
-                    size: 16,
-                    color: Colors.teal,
-                  ),
-                ),
+              IconButton(
+                onPressed: onEdit,
+                tooltip: 'Edit',
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.edit_outlined, size: 16, color: Pma.ink),
               ),
             if (auth.user?.isViewer != true)
-              GestureDetector(
-                onTap: onDelete,
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.delete_outline,
-                    size: 16,
-                    color: AppColors.red,
-                  ),
+              IconButton(
+                onPressed: onDelete,
+                tooltip: 'Delete',
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 16,
+                  color: Pma.bad,
                 ),
               ),
           ],
@@ -149,7 +149,14 @@ Widget previewTHReportRow() => Scaffold(
       date: DateTime.now(),
       shift: 'morning',
       rows: [
-        TempHumidityRow(time: '08:00', temperature: 24.5, humidity: 45.0, section: 'chips', verifiedByQc: 'Admin', remarks: ''),
+        TempHumidityRow(
+          time: '08:00',
+          temperature: 24.5,
+          humidity: 45.0,
+          section: 'chips',
+          verifiedByQc: 'Admin',
+          remarks: '',
+        ),
       ],
       preparedBy: 'Admin',
       isSynced: true,

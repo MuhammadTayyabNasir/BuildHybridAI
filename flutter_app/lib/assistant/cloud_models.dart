@@ -9,7 +9,7 @@ const pmaCloudModelName = 'gemini-3.8-flash';
 /// "This model is currently experiencing high demand" (surfaced as
 /// `ServerException`) or simply stalls, so one slow model must not make every
 /// assistant call fail.
-const pmaCloudFallbackModelName = 'gemini-3.5-flash';
+const pmaCloudFallbackModelName = 'gemini-3.5-flash-lite';
 
 /// Tries [pmaCloudModelName] with a short time limit, then
 /// [pmaCloudFallbackModelName]. After a failure the newest model is skipped for

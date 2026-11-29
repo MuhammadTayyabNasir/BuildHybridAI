@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/previews/theme_preview.dart';
+import '../../../../core/previews/theme_preview.dart';
+import '../../../../ui/pma_ui.dart';
 
 class SectionCardShell extends StatelessWidget {
   final IconData icon;
@@ -17,24 +18,31 @@ class SectionCardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    return PmaCard(
+      color: Pma.card,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: Pma.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Pma.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-            ),
-            if (trailing case final trailing!) trailing,
-          ]),
+              if (trailing case final trailing!) trailing,
+            ],
+          ),
           const SizedBox(height: 14),
           child,
-        ]),
+        ],
       ),
     );
   }

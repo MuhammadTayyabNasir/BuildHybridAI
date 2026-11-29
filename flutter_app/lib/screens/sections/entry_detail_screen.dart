@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/sections.dart';
 import '../../core/utils/date_utils.dart';
 import '../../models/packing_entry_model.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/status_chip.dart';
 import 'entry_form_screen.dart';
 import '../../ui/pma_ui.dart';
 
@@ -21,28 +19,27 @@ class EntryDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.sectionColor(section.id);
     final auth = context.read<AuthProvider>();
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: Text('Entry Detail — ${section.name}'),
+        title: Text(
+          'Entry Detail — ${section.name}',
+          style: const TextStyle(color: Colors.black),
+        ),
         actions: [
           if (auth.user?.isViewer != true)
-              TextButton.icon(
-                icon: const Icon(Icons.edit, color: Colors.white, size: 18),
-                label: const Text(
-                  'Edit',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onPressed: () => Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        EntryFormScreen(section: section, existing: entry),
-                  ),
+            TextButton.icon(
+              icon: const Icon(Icons.edit, color: Colors.black, size: 18),
+              label: const Text('Edit', style: TextStyle(color: Colors.black)),
+              onPressed: () => Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      EntryFormScreen(section: section, existing: entry),
                 ),
               ),
-
+            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -50,7 +47,7 @@ class EntryDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _headerCard(context, color),
+            _headerCard(),
             const SizedBox(height: 14),
             _tableCard(context, 'Identification', [
               ['Machine', 'Machine ${entry.machineNumber}'],
@@ -155,47 +152,45 @@ class EntryDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _headerCard(BuildContext context, Color color) {
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [color, color.withValues(alpha: 0.7)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              section.name,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-            Text(
-              entry.productName,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+  Widget _headerCard() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Pma.radius),
+      child: GradientHero(
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _whiteChip('Machine ${entry.machineNumber}'),
-                _whiteChip(
-                  entry.shift == 'morning' ? '☀️ Morning' : '🌙 Night',
+                Text(
+                  section.name,
+                  style: const TextStyle(color: Colors.black, fontSize: 13),
                 ),
-                _whiteChip(AppDateUtils.display(entry.createdAt)),
-                if (!entry.isSynced) _whiteChip('⚠️ Not Synced'),
+                Text(
+                  entry.productName,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _heroChip('Machine ${entry.machineNumber}'),
+                    _heroChip(
+                      entry.shift == 'morning' ? '☀️ Morning' : '🌙 Night',
+                    ),
+                    _heroChip(AppDateUtils.display(entry.createdAt)),
+                    if (!entry.isSynced) _heroChip('⚠️ Not Synced'),
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -208,34 +203,35 @@ class EntryDetailScreen extends StatelessWidget {
     String? statusKey,
     String? statusValue,
   }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
+    return PmaCard(
+      color: Pma.card,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Pma.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
                 ),
-                if (statusKey != null && statusValue != null) ...[
-                  const Spacer(),
-                  StatusChip(status: statusValue, label: statusKey),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            ...rows.map((row) => _tableRow(context, row[0], row[1])),
-          ],
-        ),
+              ),
+              if (statusKey != null && statusValue != null)
+                TrendPill(
+                  label: '$statusKey · ${_statusLabel(statusValue)}',
+                  color: Pma.ink,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...rows.map((row) => _tableRow(context, row[0], row[1])),
+        ],
       ),
     );
   }
@@ -247,13 +243,10 @@ class EntryDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 160,
+            width: 128,
             child: Text(
               key,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Pma.inkSoft, fontSize: 13),
             ),
           ),
           Expanded(
@@ -267,19 +260,24 @@ class EntryDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _whiteChip(String label) {
+  Widget _heroChip(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
+        color: Pma.card.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(color: Colors.white, fontSize: 12),
-      ),
+      child: Text(label, style: const TextStyle(color: Pma.ink, fontSize: 12)),
     );
   }
+
+  String _statusLabel(String status) => switch (status) {
+    'green' => 'Normal',
+    'yellow' => 'Warning',
+    'red' => 'Alert',
+    'na' => 'N/A',
+    _ => status,
+  };
 
   String _leakageLabel(String status) {
     switch (status) {

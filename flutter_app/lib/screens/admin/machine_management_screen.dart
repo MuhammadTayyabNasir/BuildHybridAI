@@ -10,7 +10,8 @@ class MachineManagementScreen extends StatefulWidget {
   const MachineManagementScreen({super.key});
 
   @override
-  State<MachineManagementScreen> createState() => _MachineManagementScreenState();
+  State<MachineManagementScreen> createState() =>
+      _MachineManagementScreenState();
 }
 
 class _MachineManagementScreenState extends State<MachineManagementScreen>
@@ -35,9 +36,13 @@ class _MachineManagementScreenState extends State<MachineManagementScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Manage Machines'),
+        title: const Text('Manage Machines', style: TextStyle(color: Colors.black)),
         bottom: TabBar(
+          labelColor: Colors.black,
+          unselectedLabelColor: Colors.black,
+          indicatorColor: Colors.black,
           controller: _tabs,
           isScrollable: true,
           tabs: Sections.all.map((s) => Tab(text: s.name)).toList(),
@@ -45,9 +50,14 @@ class _MachineManagementScreenState extends State<MachineManagementScreen>
       ),
       body: TabBarView(
         controller: _tabs,
-        children: Sections.all.map((s) => _MachineSectionList(section: s)).toList(),
+        children: Sections.all
+            .map((s) => _MachineSectionList(section: s))
+            .toList(),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: Pma.ink,
+        foregroundColor: Colors.white,
+        shape: const StadiumBorder(),
         icon: const Icon(Icons.add),
         label: const Text('Add Machine'),
         onPressed: () => _showAddMachine(Sections.all[_tabs.index]),
@@ -68,12 +78,17 @@ class _MachineManagementScreenState extends State<MachineManagementScreen>
           autofocus: true,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () async {
               final num = int.tryParse(numCtrl.text);
               if (num == null) return;
-              await context.read<MachinesProvider>().save(MachineModel(id: '', number: num, section: section.id));
+              await context.read<MachinesProvider>().save(
+                MachineModel(id: '', number: num, section: section.id),
+              );
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Add'),
@@ -92,13 +107,21 @@ class _MachineSectionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final mp = context.watch<MachinesProvider>();
     final machines = mp.forSection(section.id);
-    final color = AppColors.sectionColor(section.id);
+    const color = Pma.ink;
 
     if (mp.loading) return const Center(child: CircularProgressIndicator());
-    if (machines.isEmpty) return const Center(child: Text('No machines — tap + to add'));
+    if (machines.isEmpty) {
+      return const Center(
+        child: PmaEmpty(
+          image: 'empty_entries',
+          title: 'No machines',
+          message: 'Tap + to add a machine.',
+        ),
+      );
+    }
 
     return GridView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         mainAxisSpacing: 10,
@@ -108,19 +131,27 @@ class _MachineSectionList extends StatelessWidget {
       itemCount: machines.length,
       itemBuilder: (ctx, i) {
         final m = machines[i];
-        return Card(
+        return PmaCard(
+          color: Pma.card,
+          padding: EdgeInsets.zero,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(Pma.radius),
             onLongPress: () => _confirmDelete(ctx, m),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 CircleAvatar(
                   backgroundColor: color.withValues(alpha: 0.15),
-                  child: Text('${m.number}', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    '${m.number}',
+                    style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 const SizedBox(height: 4),
-                Text('Mach.', style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                Text(
+                  'Mach.',
+                  style: const TextStyle(fontSize: 10, color: Pma.inkSoft),
+                ),
               ],
             ),
           ),
@@ -136,10 +167,13 @@ class _MachineSectionList extends StatelessWidget {
         title: const Text('Remove Machine?'),
         content: Text('Remove Machine ${m.number} from ${section.name}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.redDark),
             child: const Text('Remove'),
           ),
         ],

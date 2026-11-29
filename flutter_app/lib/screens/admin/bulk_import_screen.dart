@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/sections.dart';
 import '../../core/utils/status_utils.dart';
 import '../../models/packing_entry_model.dart';
@@ -28,78 +27,122 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PmaAppBar(title: const Text('Bulk Import Entries')),
-      body: Padding(
+      backgroundColor: Pma.canvas,
+      appBar: PmaAppBar(
+        title: const Text(
+          'Bulk Import Entries',
+          style: TextStyle(color: Colors.black),
+        ),
+      ),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Step 1: Download Template',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Download the Excel template, fill in the packing data, then upload it.',
-                      style: TextStyle(color: AppColors.textSecondary),
+            PmaCard(
+              color: Pma.card,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Step 1: Download Template',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Download the Excel template, fill in the packing data, then upload it.',
+                    style: TextStyle(color: Pma.inkSoft),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: _downloading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.download),
+                    label: const Text('Download Template'),
+                    onPressed: _downloading ? null : _downloadTemplate,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Pma.ink,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      icon: _downloading
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.download),
-                      label: const Text('Download Template'),
-                      onPressed: _downloading ? null : _downloadTemplate,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Step 2: Upload Filled Template',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Pick your filled Excel file to preview and import entries.',
-                      style: TextStyle(color: AppColors.textSecondary),
+            PmaCard(
+              color: Pma.card,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Step 2: Upload Filled Template',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Pick your filled Excel file to preview and import entries.',
+                    style: TextStyle(color: Pma.inkSoft),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    icon: _picking
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.upload_file),
+                    label: const Text('Pick Excel File & Import'),
+                    onPressed: _picking ? null : _pickAndImport,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Pma.ink,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      icon: _picking
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.upload_file),
-                      label: const Text('Pick Excel File & Import'),
-                      onPressed: _picking ? null : _pickAndImport,
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.nimko),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
-            const Text('Template Columns:', style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'Template Columns:',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             const Wrap(
               spacing: 8,
               runSpacing: 6,
               children: [
-                _ColChip('Section'), _ColChip('Machine#'), _ColChip('Product Name'),
-                _ColChip('Price'), _ColChip('Shift (morning/night)'),
-                _ColChip('Manufacture Date'), _ColChip('Expiry Date'),
-                _ColChip('Gross Weight'), _ColChip('Pouch1'), _ColChip('Pouch2'),
-                _ColChip('Pouch3'), _ColChip('Pouch4'), _ColChip('Moisture'),
-                _ColChip('Printing (okay/not_okay)'), _ColChip('Printing Color'),
-                _ColChip('Leakage (green/yellow/red)'), _ColChip('Remarks'),
+                _ColChip('Section'),
+                _ColChip('Machine#'),
+                _ColChip('Product Name'),
+                _ColChip('Price'),
+                _ColChip('Shift (morning/night)'),
+                _ColChip('Manufacture Date'),
+                _ColChip('Expiry Date'),
+                _ColChip('Gross Weight'),
+                _ColChip('Pouch1'),
+                _ColChip('Pouch2'),
+                _ColChip('Pouch3'),
+                _ColChip('Pouch4'),
+                _ColChip('Moisture'),
+                _ColChip('Printing (okay/not_okay)'),
+                _ColChip('Printing Color'),
+                _ColChip('Leakage (green/yellow/red)'),
+                _ColChip('Remarks'),
               ],
             ),
           ],
@@ -166,13 +209,13 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Template saved to: $path'), backgroundColor: Colors.green, duration: const Duration(seconds: 6)),
+          SnackBar(content: Text('Template saved to: $path'), backgroundColor: const Color(0xFF146437), duration: const Duration(seconds: 6)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFF9C272B)),
         );
       }
     } finally {
@@ -202,7 +245,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
       if (rows.length < 2) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No data rows found'), backgroundColor: Colors.orange),
+            const SnackBar(content: Text('No data rows found'), backgroundColor: Pma.ink),
           );
         }
         return;
@@ -257,7 +300,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           continue;
         }
 
-        DateTime? mfgDate, expDate;
+        final DateTime mfgDate, expDate;
         try {
           mfgDate = DateFormat('dd/MM/yyyy').parse(mfgDateStr);
           expDate = DateFormat('dd/MM/yyyy').parse(expDateStr);
@@ -359,6 +402,10 @@ class _PreviewDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: Pma.canvas,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Pma.radius),
+      ),
       title: Text('Preview: ${parsed.length} entries to import'),
       content: SizedBox(
         width: 600,
@@ -377,27 +424,74 @@ class _PreviewDialog extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${errors.length} rows skipped:', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                    ...errors.take(5).map((e) => Text(e, style: const TextStyle(fontSize: 12, color: Colors.red))),
-                    if (errors.length > 5) Text('... and ${errors.length - 5} more', style: const TextStyle(fontSize: 12, color: Colors.red)),
+                    Text(
+                      '${errors.length} rows skipped:',
+                      style: const TextStyle(
+                        color: Pma.ink,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    ...errors
+                        .take(5)
+                        .map(
+                          (e) => Text(
+                            e,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Pma.ink,
+                            ),
+                          ),
+                        ),
+                    if (errors.length > 5)
+                      Text(
+                        '... and ${errors.length - 5} more',
+                        style: const TextStyle(fontSize: 12, color: Pma.ink),
+                      ),
                   ],
                 ),
               ),
               const SizedBox(height: 8),
             ],
             if (parsed.isEmpty)
-              const Expanded(child: Center(child: Text('No valid rows to import')))
+              const Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: PmaEmpty(
+                      image: 'empty_entries',
+                      title: 'No valid rows to import',
+                      size: 96,
+                    ),
+                  ),
+                ),
+              )
             else
               Expanded(
-                child: ListView.builder(
+                child: ListView.separated(
                   itemCount: parsed.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (ctx, i) {
                     final r = parsed[i];
-                    return ListTile(
-                      dense: true,
-                      leading: CircleAvatar(radius: 12, child: Text('${r.rowNum}', style: const TextStyle(fontSize: 10))),
-                      title: Text('${r.entry.productName} — Machine ${r.entry.machineNumber}'),
-                      subtitle: Text('${r.entry.section} · ${r.entry.shift} · Rs.${r.entry.price.toStringAsFixed(0)}'),
+                    return PmaCard(
+                      color: Pma.card,
+                      padding: EdgeInsets.zero,
+                      child: ListTile(
+                        dense: true,
+                        leading: CircleAvatar(
+                          radius: 12,
+                          child: Text(
+                            '${r.rowNum}',
+                            style: const TextStyle(fontSize: 10),
+                          ),
+                        ),
+                        title: Text(
+                          '${r.entry.productName} — Machine ${r.entry.machineNumber}',
+                          style: const TextStyle(color: Pma.ink),
+                        ),
+                        subtitle: Text(
+                          '${r.entry.section} · ${r.entry.shift} · Rs.${r.entry.price.toStringAsFixed(0)}',
+                          style: const TextStyle(color: Pma.inkSoft),
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -406,7 +500,10 @@ class _PreviewDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
         if (parsed.isNotEmpty)
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -424,6 +521,8 @@ class _ColChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Chip(
+      shape: const StadiumBorder(),
+      backgroundColor: Pma.card,
       label: Text(label, style: const TextStyle(fontSize: 11)),
       padding: EdgeInsets.zero,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

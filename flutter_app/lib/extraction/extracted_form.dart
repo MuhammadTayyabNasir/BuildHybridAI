@@ -156,7 +156,10 @@ class DittoFill {
 
   static bool isDitto(String v, FormColumn c) {
     if (_ditto.hasMatch(v)) return true;
-    return c.textDitto && RegExp(r'^\s*(11|ll|\|\|)\s*$').hasMatch(v);
+    // OCR often reads a hand-drawn ditto as one of these. Like the original
+    // Azure extractor (extractor.py), they count only in text columns, where
+    // they cannot be a real value.
+    return c.textDitto && RegExp(r'^\s*(11|ll|\|\||1|M|of|C|c|O)\s*$').hasMatch(v);
   }
 
   /// Returns how many cells were filled.
