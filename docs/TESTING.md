@@ -224,6 +224,13 @@ Design choices that keep the app fast without losing accuracy:
   fonts on demand); without it Urdu shows as boxes.
 - Firebase-backed services (sync, auth) are covered by device tests, not unit
   tests.
+- Manager push alerts need the Cloud Functions, which need the Blaze plan and
+  are not deployed for the hackathon project. One minor CodeRabbit note is
+  open there: if re-registering a phone's push token fails midway, the token
+  refresh listener stays off until the next app start.
+- The Firestore rules in this repo (server-side ranges, push tokens) are
+  tested in the emulator; deploying them to the live project is a separate,
+  manual step.
 
 ## How to repeat
 
