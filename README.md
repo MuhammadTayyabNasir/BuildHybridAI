@@ -254,7 +254,7 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
   |---|---|---|
   | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 116 unit tests with coverage, web and Android builds, Firestore rules in the emulator (12 tamper tests), Cloud Functions syntax + tests |
   | [CodeQL](.github/workflows/codeql.yml) | push, PR, weekly | security-and-quality queries for the JavaScript code and the workflows |
-  | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile, dependency review on PRs |
+  | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile |
   | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | push, weekly | supply-chain practices, published score |
 
   All actions are pinned to commit SHAs; Dependabot raises security fixes for
