@@ -1,6 +1,6 @@
 # PMA UI hand-off
 
-Screens of PMA v1.0.1 for UI/UX review, captured on 29 Nov 2026.
+Screens of PMA v1.0.2 for UI/UX review, captured on 29 Nov 2026.
 
 | Folder | What | Size |
 |---|---|---|
@@ -13,7 +13,7 @@ Screens of PMA v1.0.1 for UI/UX review, captured on 29 Nov 2026.
 | | Link |
 |---|---|
 | Web app (no install) | https://buildhybridai-e2cc2.web.app (tap **Try the demo, no login**) |
-| Android APK | https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest (`PMA-1.0.1-arm64.apk` for modern phones, `PMA-1.0.1-universal.apk` for any phone) |
+| Android APK | https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest (`PMA-1.0.2-arm64.apk` for modern phones, `PMA-1.0.2-universal.apk` for any phone) |
 | Source | https://github.com/MuhammadTayyabNasir/BuildHybridAI |
 
 ## Design notes

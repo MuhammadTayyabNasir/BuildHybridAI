@@ -475,9 +475,10 @@ class PillNavBar extends StatelessWidget {
           ),
           child: Row(
             children: [
+              // Rest state shows icons only; the selected tab shows its
+              // label under the icon (UI/UX review, Nov 30).
               for (var i = 0; i < items.length; i++)
                 Expanded(
-                  flex: i == index ? 4 : 2,
                   child: Semantics(
                     button: true,
                     selected: i == index,
@@ -485,72 +486,62 @@ class PillNavBar extends StatelessWidget {
                     excludeSemantics: true,
                     // Screen readers activate the tab through this action.
                     onTap: () => onTap(i),
-                    child: InkResponse(
-                      onTap: () => onTap(i),
-                      radius: 36,
-                      child: Center(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 240),
-                          curve: Curves.easeOutCubic,
-                          height: 52,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: i == index ? 10 : 2,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(26),
-                            color: i == index ? Pma.ink : Colors.transparent,
-                          ),
-                          // FittedBox shrinks the label instead of cutting it
-                          // ("Assist…") on narrow phones.
-                          child: i == index
-                              ? FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        items[i].icon,
-                                        color: Colors.white,
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        items[i].label,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        items[i].icon,
-                                        color: Pma.inkSoft,
-                                        size: 22,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        items[i].label,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: const TextStyle(
-                                          color: Pma.inkSoft,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
+                    child: Tooltip(
+                      message: items[i].label,
+                      child: InkResponse(
+                        onTap: () => onTap(i),
+                        radius: 34,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            width: i == index ? 76 : 48,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(22),
+                              color: i == index
+                                  ? Pma.ember.withValues(alpha: 0.12)
+                                  : Colors.transparent,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedScale(
+                                  duration: const Duration(milliseconds: 240),
+                                  scale: i == index ? 1.08 : 1,
+                                  child: Icon(
+                                    items[i].icon,
+                                    color: i == index ? Pma.ember : Pma.inkSoft,
+                                    size: 24,
                                   ),
                                 ),
+                                AnimatedSize(
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  child: i == index
+                                      ? Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 3,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              items[i].label,
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: const TextStyle(
+                                                color: Pma.ember,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : const SizedBox(width: 0, height: 0),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

@@ -1,0 +1,48 @@
+name: iOS build
+
+# Compiles the Flutter app for the iOS Simulator on a free macOS runner, with
+# no code signing, to prove the iOS project builds. The zipped Runner.app is
+# uploaded as an artifact; it can be loaded into a browser simulator such as
+# Appetize.io. On-device iOS builds need signing (see docs/IOS_BUILD.md).
+
+on:
+  push:
+    branches: [main]
+    paths: ['flutter_app/**', '.github/workflows/ios.yml']
+  pull_request:
+    branches: [main]
+    paths: ['flutter_app/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Build iOS (simulator, unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: 3.41.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build for the iOS Simulator
+        run: flutter build ios --simulator --debug --no-codesign
+      - name: Zip Runner.app
+        run: cd build/ios/iphonesimulator && zip -qr Runner.app.zip Runner.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pma-ios-simulator-app
+          path: flutter_app/build/ios/iphonesimulator/Runner.app.zip
+          retention-days: 14

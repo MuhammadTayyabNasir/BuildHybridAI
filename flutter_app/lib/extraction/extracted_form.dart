@@ -158,6 +158,8 @@ class ExtractedPage {
       });
       p.rows.removeWhere((r) => r.isBlank);
       ColumnShift.repair(p.rows);
+      ColumnShift.repairTail(p.rows);
+      WeightCells.clean(p.rows);
       return p;
     } catch (_) {
       return null;
@@ -249,6 +251,58 @@ class ColumnShift {
     return shifted > 0 && shifted > normal;
   }
 
+  /// The other misalignment seen on real scans: the date code lands in Wt 1
+  /// and every weight one column right of its own (Wt 4 in Recheck). When
+  /// most rows that carry a date code have it in Wt 1, every row's date code
+  /// and weights move back one column. Returns true when it did.
+  static bool repairTail(List<ExtractedRow> rows) {
+    final datesInW1 = rows
+        .where(
+          (r) =>
+              _date.hasMatch(r[FormColumn.w1]) &&
+              !_date.hasMatch(r[FormColumn.dateCoding]),
+        )
+        .length;
+    final datesInPlace = rows
+        .where((r) => _date.hasMatch(r[FormColumn.dateCoding]))
+        .length;
+    if (datesInW1 == 0 || datesInW1 <= datesInPlace) return false;
+    const chain = [
+      FormColumn.dateCoding,
+      FormColumn.w1,
+      FormColumn.w2,
+      FormColumn.w3,
+      FormColumn.w4,
+      FormColumn.recheck,
+    ];
+    for (final r in rows) {
+      if (_date.hasMatch(r[FormColumn.dateCoding])) continue;
+      // Row-specific evidence: Wt 1 must hold the date code or a ditto of it.
+      // A row whose Wt 1 is a real weight is aligned and stays as it is.
+      final w1 = r[FormColumn.w1];
+      if (!_date.hasMatch(w1) && !DittoFill.isDitto(w1, FormColumn.w1)) {
+        continue;
+      }
+      final old = {for (final c in chain) c: r[c]};
+      if (old[FormColumn.dateCoding]!.isNotEmpty &&
+          parseFinite(old[FormColumn.dateCoding]) == null &&
+          !DittoFill.isDitto(
+            old[FormColumn.dateCoding]!,
+            FormColumn.dateCoding,
+          )) {
+        continue; // something unexpected sits in Date coding; leave the row for review
+      }
+      for (var i = 0; i < chain.length - 1; i++) {
+        r.cells[chain[i]] = old[chain[i + 1]]!;
+        final o = r.origin.remove(chain[i + 1]);
+        if (o != null) r.origin[chain[i]] = o;
+      }
+      // Recheck keeps only a tick or note; the weight that was there moved left.
+      r.cells[FormColumn.recheck] = '';
+    }
+    return true;
+  }
+
   /// Shifts every row one column to the left. Returns true when it did.
   static bool repair(List<ExtractedRow> rows) {
     if (!detect(rows)) return false;
@@ -281,5 +335,43 @@ class ColumnShift {
       }
     }
     return true;
+  }
+}
+
+/// The packing sheet's first weight cell is often written as two stacked
+/// numbers ("21/20", or "21/" when the second line is unreadable), and a tick
+/// from the recheck column can land next to a weight ("22 / ✓"). Models copy
+/// these as written, which no weight parser accepts. This keeps the first
+/// number and highlights the cell (like a filled ditto) so the reviewer sees
+/// it was cleaned. Anything else is left for the review grid to flag.
+class WeightCells {
+  const WeightCells._();
+
+  static final _stacked = RegExp(
+    r'^\s*(\d+(?:\.\d+)?)\s*(?:/\s*(?:\d+(?:\.\d+)?)?)?\s*(?:/?\s*[✓✔√])?\s*$',
+  );
+
+  static const _columns = [
+    FormColumn.w1,
+    FormColumn.w2,
+    FormColumn.w3,
+    FormColumn.w4,
+  ];
+
+  /// Returns how many cells were cleaned.
+  static int clean(List<ExtractedRow> rows) {
+    var cleaned = 0;
+    for (final r in rows) {
+      for (final c in _columns) {
+        final v = r[c];
+        if (v.isEmpty || parseFinite(v) != null) continue;
+        final m = _stacked.firstMatch(v);
+        if (m == null) continue;
+        r.cells[c] = m.group(1)!;
+        r.origin[c] = CellOrigin.ditto;
+        cleaned++;
+      }
+    }
+    return cleaned;
   }
 }

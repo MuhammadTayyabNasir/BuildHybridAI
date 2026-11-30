@@ -59,7 +59,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build web --release --no-web-resources-cdn
+      # Same flags as the hosted demo; the reCAPTCHA Enterprise site key is public.
+      - run: flutter build web --release --no-web-resources-cdn --dart-define=RECAPTCHA_ENTERPRISE_SITE_KEY=6LeNki8uAAAAAHPpk3JriVNvkElm-moNYZXjdeYt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pma-web

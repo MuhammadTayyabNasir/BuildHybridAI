@@ -133,3 +133,9 @@ test('push tokens: only for your own user, never readable', async () => {
   await assertFails(getDoc(doc(db, 'push_tokens/tokA')));
   await assertSucceeds(deleteDoc(doc(db, 'push_tokens/tokA')));
 });
+
+test('operators edit only their own packing entries; managers edit any', async () => {
+  await assertFails(setDoc(doc(as('op1'), 'packing_entries/theirs'), entry({ operatorId: 'op2', grossWeight: 51 })));
+  await assertSucceeds(setDoc(doc(as('op2'), 'packing_entries/theirs'), entry({ operatorId: 'op2', grossWeight: 51 })));
+  await assertSucceeds(setDoc(doc(as('admin1'), 'packing_entries/theirs'), entry({ operatorId: 'op2', grossWeight: 52 })));
+});

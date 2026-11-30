@@ -23,63 +23,30 @@ This replaces `lib/firebase_options.dart` with real config.
 
 ---
 
-## Step 2 — Update Firestore Security Rules
+## Step 2 — Deploy the Firestore security rules
 
-In Firebase Console → Firestore → Rules, paste:
+Use the rules in this repository, `flutter_app/firestore.rules`. Don't paste an
+older copy: these rules enforce roles, ownership and server-side value checks,
+and they are tested in the emulator (`flutter_app/test_rules`, run in CI).
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function isAuth() { return request.auth != null; }
-    function isAdmin() {
-      return isAuth() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
-    match /users/{uid} {
-      allow read: if isAuth();
-      allow create, update: if isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    match /products/{id} {
-      allow read: if isAuth();
-      allow write: if isAdmin();
-    }
-
-    match /machines/{id} {
-      allow read: if isAuth();
-      allow write: if isAdmin();
-    }
-
-    match /packing_entries/{id} {
-      allow read: if isAuth();
-      allow create, update: if isAuth();
-      allow delete: if isAdmin();
-    }
-  }
-}
+```bash
+# from the repository root
+firebase deploy --only firestore:rules --project <your-project-id>
 ```
 
 ---
 
-## Step 3 — Create Admin Account
+## Step 3 — Create the first admin account
 
-Run this once in a Dart script or via Firebase Auth console:
-
-**Option A — Firebase Console:**
-1. Go to Firebase Console → Authentication → Users → Add User
-2. Email: `admin@pma.app`
-3. Password: `admin`
-4. Then add a Firestore document at `users/{uid}`:
+1. Firebase Console → Authentication → Users → **Add user**. Use an email such
+   as `admin@pma.app` and a **strong, unique password** (12+ characters, from a
+   password manager). Never use a default or shared password.
+2. Add a Firestore document at `users/{uid}` (the new user's UID):
    ```json
    { "username": "admin", "role": "admin", "createdAt": <timestamp> }
    ```
-
-**Option B — First-time app login:**
-Since the admin user needs to exist in Firebase Auth first, use Option A.
+   Self sign-up in the app can only create operator or viewer profiles; admin
+   roles are granted this way or by another admin in the app.
 
 ---
 

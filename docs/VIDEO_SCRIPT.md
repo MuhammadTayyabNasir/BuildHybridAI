@@ -22,7 +22,7 @@ laptop mic.
 - Laptop shot: **Win + Alt + R** (Xbox Game Bar), or OBS.
 
 **Before you press record**
-1. Install `PMA-1.0.1-arm64.apk` from the [v1.0.1 release](https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/tag/v1.0.1).
+1. Install `PMA-1.0.2-arm64.apk` from the [v1.0.2 release](https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/tag/v1.0.2).
 2. On the phone, open PMA → **Try the demo, no login** (three weeks of sample data, so every chart and slide has content) → **Skip tour**.
 3. **Do Not Disturb** on, brightness up, screen timeout 10 min.
 4. On the laptop, open https://buildhybridai-e2cc2.web.app in Chrome **5 minutes before** and tap **Try the demo**, so it is already loaded when you film it.

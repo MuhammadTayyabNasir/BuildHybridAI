@@ -224,6 +224,7 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          const _SupportedFormatCard(),
           _ActionCard(
             icon: Icons.photo_camera_outlined,
             title: 'Scan one sheet',
@@ -441,5 +442,110 @@ class _JobCard extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// Tells the user which paper form the reader is tuned for, with a miniature
+/// of its column headings, so nobody expects any sheet to work equally well.
+class _SupportedFormatCard extends StatelessWidget {
+  const _SupportedFormatCard();
+
+  static const _columns = [
+    'Sr#',
+    'Mach#',
+    'Rs',
+    'Time',
+    'Date coding',
+    'Wt 1',
+    'Wt 2',
+    'Wt 3',
+    'Wt 4',
+    'Recheck',
+    'Product',
+    'QC sig',
+    'Moisture',
+    'Printing',
+    'Remarks',
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Pma.ember.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.verified_outlined, color: Pma.ember, size: 20),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Optimised for one form',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '"Daily process monitoring packing report" (Doc 4U-D01): one row per '
+            'check, four pouch weights, ditto marks allowed. Rows written one '
+            'column to the right of the headings are moved back automatically.',
+            style: TextStyle(color: Pma.inkSoft, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+          // Miniature of the printed header row.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final c in _columns)
+                  Container(
+                    margin: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Pma.canvas,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0x1F000000)),
+                    ),
+                    child: Text(
+                      c,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline, size: 16, color: Pma.inkSoft),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Other sheet layouts can be read, but values may land in the '
+                  'wrong columns, so check every row in the review grid.',
+                  style: TextStyle(color: Pma.inkSoft, fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
   );
 }

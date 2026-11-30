@@ -294,4 +294,124 @@ void main() {
       expect(p.rows.first[FormColumn.time], '9:10');
     });
   });
+
+  // Cells as gemini-3.8-flash copied them from a real sheet (Nov 30).
+  test('WeightCells keeps the first number of a stacked weight', () {
+    final rows = [
+      ExtractedRow.fromJson({
+        'w1': '21/\n20',
+        'w2': '21',
+        'w3': '21',
+        'w4': '22 / ✓',
+      }),
+      ExtractedRow.fromJson({
+        'w1': '12/12',
+        'w2': '35/',
+        'w3': 'abc',
+        'w4': '',
+      }),
+    ];
+    expect(WeightCells.clean(rows), 4);
+    expect(rows[0].weights, [21, 21, 21, 22]);
+    expect(rows[0].origin[FormColumn.w1], CellOrigin.ditto);
+    expect(rows[1][FormColumn.w1], '12');
+    expect(rows[1][FormColumn.w2], '35');
+    expect(rows[1][FormColumn.w3], 'abc'); // left for the reviewer
+  });
+
+  // Rows as the review grid showed them for a real sheet (Nov 30): the date
+  // code in Wt 1 and each weight one column right.
+  test('repairTail moves the date code and weights back', () {
+    final rows = [
+      ExtractedRow.fromJson({
+        'machine': '1',
+        'price': '20',
+        'time': '8:15',
+        'dateCoding': '',
+        'w1': '24-10-26\n23-3-27',
+        'w2': '12/12',
+        'w3': '14',
+        'w4': '12',
+        'recheck': '13 ✓',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '3',
+        'price': '50',
+        'dateCoding': '"',
+        'w1': '"',
+        'w2': '35/35',
+        'w3': '35',
+        'w4': '35',
+        'recheck': '36',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '1',
+        'price': '20',
+        'time': '9:30',
+        'dateCoding': '',
+        'w1': '24-10-26 23-3-27',
+        'w2': '12/12',
+        'w3': '13',
+        'w4': '14',
+        'recheck': '14',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '5',
+        'price': '30',
+        'time': '10:00',
+        'dateCoding': '24-10-26 / 23-3-27',
+        'w1': '21',
+        'w2': '22',
+        'w3': '21',
+        'w4': '20',
+      }),
+    ];
+    expect(ColumnShift.repairTail(rows), isTrue);
+    WeightCells.clean(rows);
+    expect(rows[0][FormColumn.dateCoding], '24-10-26\n23-3-27');
+    expect(rows[0].weights, [12, 14, 12, 13]);
+    expect(rows[0][FormColumn.recheck], '');
+    expect(rows[1][FormColumn.dateCoding], '"');
+    expect(rows[1].weights, [35, 35, 35, 36]);
+    expect(rows[2].weights, [12, 13, 14, 14]);
+    // An already aligned row stays as it was.
+    expect(rows[3].weights, [21, 22, 21, 20]);
+  });
+
+  // CodeRabbit: an aligned row with a ditto date must not shift just because
+  // most of the page did.
+  test('repairTail leaves aligned ditto-date rows alone', () {
+    final rows = [
+      ExtractedRow.fromJson({
+        'machine': '1',
+        'dateCoding': '',
+        'w1': '24-10-26 23-3-27',
+        'w2': '12',
+        'w3': '14',
+        'w4': '12',
+        'recheck': '13',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '3',
+        'dateCoding': '',
+        'w1': '24-10-26 23-3-27',
+        'w2': '35',
+        'w3': '35',
+        'w4': '35',
+        'recheck': '36',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '5',
+        'dateCoding': '"',
+        'w1': '24',
+        'w2': '25',
+        'w3': '26',
+        'w4': '27',
+      }),
+    ];
+    expect(ColumnShift.repairTail(rows), isTrue);
+    expect(rows[0].weights, [12, 14, 12, 13]);
+    expect(rows[2][FormColumn.dateCoding], '"');
+    expect(rows[2].weights, [24, 25, 26, 27]);
+  });
 }

@@ -5,7 +5,7 @@
 [![Security](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/MuhammadTayyabNasir/BuildHybridAI/badge)](https://securityscorecards.dev/viewer/?uri=github.com/MuhammadTayyabNasir/BuildHybridAI)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.1-ff6a3d.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.2-ff6a3d.svg)](CHANGELOG.md)
 ![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter)
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase%20AI%20Logic-Gemini%20Nano%204%20%2B%20Cloud-FFCA28?logo=firebase)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web%20%7C%20iOS-555)
@@ -33,11 +33,13 @@ More in [`docs/screenshots/`](docs/screenshots/).
 
 1. **Web (Chrome):** open **https://buildhybridai-e2cc2.web.app** and tap
    **Try the demo (no login)**. It opens a local demo admin with three weeks of
-   made-up data; nothing is uploaded.
-2. **Android:** install `PMA-1.0.1-arm64.apk` (or `-universal.apk` for older
+   made-up data. The sample data stays in the browser (AI requests still go
+   to Gemini when the cloud path is used).
+2. **Android:** install `PMA-1.0.2-arm64.apk` (or `-universal.apk` for older
    phones) from the [latest release](https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest) (Android 8+), tap
    **Try the demo**, open the **Assistant** tab and tap an example, or type
-   *"Peri Peri ki humidity 45 dal do"* → read-back → **Save**.
+   *"Peri Peri ki humidity 45 dal do"* → saved and read back (fast mode;
+   turn it off in the assistant to confirm every reading).
 3. Ask something that is not a command, e.g. *"why does high humidity make
    chips soggy?"*, to see a model answer in English and Urdu with its
    **On-device / Cloud / Rules** badge.
@@ -58,9 +60,11 @@ The model only turns words into a strict JSON intent (`count_entries`,
 `find_missing_entries`, `add_th_reading`, `add_packing_entry`, `open_screen`,
 `unknown`) using a response schema. The app then validates it deterministically
 — known section, physically possible range, green/yellow/red thresholds — and
-reads it back by voice and on screen. It saves only after *"haan / okay / theek
-hai"*; *"nahi"* cancels and *"nahi 48 karo"* corrects and re-confirms. Each
-answer shows which engine produced it.
+reads it back by voice and on screen. In **fast mode** (on by default) a confidently parsed, all-green reading is
+saved at once and read back with an *"undo"* option; yellow, red and unclear
+readings always wait for *"haan / okay / theek hai"*. *"Nahi"* cancels and
+*"nahi 48 karo"* corrects and re-confirms. Each answer shows which engine
+produced it.
 
 Flutter's `firebase_ai` package has no hybrid mode, so the Android Firebase AI
 Logic SDK (`firebase-ai` 18.2.0 + `firebase-ai-ondevice`) runs in
@@ -121,7 +125,7 @@ in release).
 | Platform | On-device model | Fallback |
 |---|---|---|
 | Android | Gemini Nano via Firebase AI Logic (Kotlin bridge) | Cloud Gemini, then rules |
-| Chrome | Built-in Gemini Nano (Prompt API) | Cloud Gemini via Firebase AI Logic, then rules |
+| Chrome (bonus, not the submitted platform) | Chrome's built-in model through the Prompt API, called directly | Cloud Gemini via Firebase AI Logic, then rules |
 | iOS ([build guide](docs/IOS_BUILD.md)) | — (Apple Foundation Models not bridged yet) | Cloud Gemini via Firebase AI Logic, then rules |
 
 - **Gemini Live** (Assistant → *Live*, online): talk freely in Urdu or English
@@ -227,12 +231,12 @@ docs/                 architecture, submission text, iOS guide, screenshots
 
 Full report: [docs/TESTING.md](docs/TESTING.md).
 
-- **White-box:** 114 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
+- **White-box:** 116 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
   parser, confirm-before-save rules, fast mode, automations, paper-form
   extraction, the weekly report and the PowerPoint writer. Core logic
   coverage 82–96 % (overall 58.5 %, reported by CI on every run).
 - **Tamper tests:** Firestore rules re-check every number on the server
-  (finite, in range, known sections); 11 emulator tests of tampered writes
+  (finite, in range, known sections); 12 emulator tests of tampered writes
   (`NaN`, `Infinity`, wrong types, self-promotion) all rejected.
 - **Static analysis and reviews:** `flutter analyze` clean, `dart format`
   enforced; CodeQL; CodeRabbit (6 rounds, every finding fixed or explained)
@@ -248,9 +252,9 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 
   | Workflow | Runs on | Checks |
   |---|---|---|
-  | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 114 unit tests with coverage, web and Android builds, Firestore rules in the emulator (11 tamper tests), Cloud Functions syntax + tests |
+  | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 116 unit tests with coverage, web and Android builds, Firestore rules in the emulator (12 tamper tests), Cloud Functions syntax + tests |
   | [CodeQL](.github/workflows/codeql.yml) | push, PR, weekly | security-and-quality queries for the JavaScript code and the workflows |
-  | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile, dependency review on PRs |
+  | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile |
   | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | push, weekly | supply-chain practices, published score |
 
   All actions are pinned to commit SHAs; Dependabot raises security fixes for
@@ -259,7 +263,7 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 ## Versioning and releases
 
 PMA follows [Semantic Versioning](https://semver.org). The current version is
-**1.0.1** (`flutter_app/pubspec.yaml`); changes are listed in
+**1.0.2** (`flutter_app/pubspec.yaml`); changes are listed in
 [CHANGELOG.md](CHANGELOG.md) and releases are tagged `vX.Y.Z`. Every push runs
 [CI](.github/workflows/ci.yml): `flutter analyze`, `flutter test`, and web and
 Android builds.

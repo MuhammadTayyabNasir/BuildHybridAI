@@ -140,8 +140,11 @@ service cloud.firestore {
       // Manual demo entries can still have ordinary IDs.
       allow create: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
         (canManage() || request.resource.data.get('operatorId', '') == request.auth.uid);
+      // Operators edit only their own entries (and cannot reassign them);
+      // managers edit any.
       allow update: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
-        (canManage() || ownerUnchanged('operatorId'));
+        (canManage() ||
+          (resource.data.get('operatorId', '') == request.auth.uid && ownerUnchanged('operatorId')));
       // Managers delete anything; operators undo their own entries.
       allow delete: if canManage() ||
         (canRecord() && resource.data.get('operatorId', '') == request.auth.uid);

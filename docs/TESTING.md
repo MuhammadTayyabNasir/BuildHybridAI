@@ -5,9 +5,9 @@ speed second.
 
 | Area | Method | Result |
 |---|---|---|
-| Unit logic (white-box) | `flutter test`, 114 tests in 15 files | **All pass** (locally and in CI) |
+| Unit logic (white-box) | `flutter test`, 116 tests in 15 files | **All pass** (locally and in CI) |
 | Boundary values | Limits tested at, just inside and just outside | **All pass** (see below) |
-| Tamper / security | Firestore rules in the emulator, 11 attack scenarios | **All pass**: tampered writes are rejected by the server |
+| Tamper / security | Firestore rules in the emulator, 12 attack scenarios | **All pass**: tampered writes are rejected by the server |
 | Code coverage | `flutter test --coverage` (lcov) | Core logic 82–96 %; see below |
 | Static analysis | `flutter analyze` (flutter_lints) | **No issues** |
 | AI code review | CodeRabbit CLI (17 findings), Codex reviews | All fixed and re-reviewed (see "Reviews") |
@@ -25,7 +25,7 @@ Run with `cd flutter_app && flutter test` (CI runs the same).
 |---|---:|---|
 | `assistant_test.dart` | 40 | Urdu / Roman Urdu / English parsing (number words, sections, shifts), read-back and save only after "haan", "nahi" cancels, "nahi 48 karo" corrects, fast mode saves only all-green readings (yellow/red still ask), fast mode on by default, batch dictation, undo, missed-entry schedule, daily summary wording from the model, general questions answered without saving, offline routing skips the model, voice packing checks, input limits (humidity 0/100/101, temperature 70/71, batch of 20), failed saves stay retryable and a failed batch resumes without duplicates |
 | `automations_test.dart` | 12 | Rule engine: reminders, shift-end missed-reading checks, red-limit alerts, de-duplication, AI-suggested rules stay paused until approved |
-| `extraction_test.dart` | 14 | Column-shift repair on rows copied from a real scanned sheet; ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
+| `extraction_test.dart` | 16 | Column-shift repair on rows copied from a real scanned sheet; ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
 | `insights_test.dart` | 7 | The dashboard spec from Gemini is validated against a whitelist; invalid replies fall back to the on-phone dashboard |
 | `weekly_report_test.dart` | 6 | Weekly numbers (only the chosen Mon–Sun week, comparison with the previous week, defects, weakest section), model JSON parsed into 7 slides, template fallback when the reply is not JSON, Urdu deck |
 | `cloud_models_test.dart` | 4 | Newest cloud model tried with a time limit, switch to the fallback model on errors or stalls, 5-minute cooldown, errors reach the caller |
@@ -72,7 +72,7 @@ Every limit is tested exactly at the limit, just inside and just outside it
 | Week (Mon 00:00 … Sun 23:59:59.999) | first and last moment included | the moment before / next Monday excluded; empty week does not divide by zero | App |
 | Cloud fallback cooldown (5 min) | 4:59 → still fallback | 5:00 → newest model tried again | App |
 | Undo window (10 min) | a reading changed just now can be deleted by its operator | an hour-old reading needs a manager | Server |
-| Text sizes | product name ≤ 120 characters, ≤ 200 rows per report | longer rejected | Server |
+| Text sizes | product name ≤ 120 characters, ≤ 16 rows per report | longer rejected | Server |
 
 ## Tamper testing (server-side, `flutter_app/test_rules/`)
 
@@ -92,7 +92,7 @@ and `npm test` in `flutter_app/test_rules/` runs them in the Firebase emulator
 | Operator deletes an hour-old reading or someone else's entry | Rejected (own entries and just-saved readings allowed; managers allowed) |
 | A user registers a push token for another user, adds extra fields, or reads tokens | Rejected (own token allowed) |
 
-Result: **11/11 tests pass**.
+Result: **12/12 tests pass**.
 
 ## Black-box testing (behaviour, without looking at the code)
 
@@ -151,6 +151,18 @@ layout fixed page 2's missing row but made page 1 worse, so the prompt was
 kept and the app now repairs the shift itself (`ColumnShift` in
 `lib/extraction/extracted_form.dart`, unit-tested with the real rows). Every
 extracted page still goes through the review grid before anything is saved.
+
+**On the phone (30 Nov, release APK, Bulk PDF of the same sheet).** The in-app
+model (`gemini-3.8-flash`) misaligned the page differently from the lab test:
+the date code landed in Wt 1, every weight sat one column right, and the
+stacked first weight ("21/20") was copied as one cell, so all 13 rows failed
+validation. v1.0.2 repairs both patterns from the cell contents
+(`ColumnShift.repairTail`, `WeightCells`), with tests built from those rows.
+After the fix, 9 of 13 rows were ready to save. The other 4 were correctly
+flagged for a person: "Potato Sticks" is not in the demo catalogue, and one
+date cell held a stray ";". Model output varies from run to run, which is
+why every extracted page goes through the review grid before anything is
+saved.
 
 ### Independent reviews
 
@@ -224,13 +236,33 @@ Design choices that keep the app fast without losing accuracy:
   fonts on demand); without it Urdu shows as boxes.
 - Firebase-backed services (sync, auth) are covered by device tests, not unit
   tests.
+- **Gemini Nano has not run on our test hardware.** The Galaxy A12 has no
+  AICore, and Android emulators can't run Nano, so the demo shows the rules
+  engine (offline) and cloud Gemini. The on-device path (`PREFER_ON_DEVICE`,
+  model download and warm-up, `inferenceSource` badge) is in
+  `MainActivity.kt` and runs on supported phones such as the Pixel 9 / 10.
+- On-device answers are validated by the app's own JSON parser, not by a
+  response schema; anything that fails validation falls back to the rules
+  parser, never to an unchecked save.
+- Speech-to-text uses the phone's recognizer; fully offline voice needs the
+  phone's offline speech pack. Typing works everywhere.
+- Demo scope: anyone can create an operator account to try synced data, and
+  every signed-in user can read the shared factory records. A production
+  deployment would use invitations and per-factory access.
+- A bulk PDF import uses one section and shift per review; mixed-shift batches
+  should be imported separately. Saving the same pages twice creates
+  duplicates.
+- Phone automations run while the app is open; alerts when every phone is
+  closed need the (undeployed) Cloud Functions.
+- Temperature/humidity reports are shared by design (several operators add
+  rows to one shift report), so operators can edit them; packing entries can
+  be edited only by their owner or a manager.
 - Manager push alerts need the Cloud Functions, which need the Blaze plan and
   are not deployed for the hackathon project. One minor CodeRabbit note is
   open there: if re-registering a phone's push token fails midway, the token
   refresh listener stays off until the next app start.
 - The Firestore rules in this repo (server-side ranges, push tokens) are
-  tested in the emulator; deploying them to the live project is a separate,
-  manual step.
+  tested in the emulator and deployed to the live project on 30 Nov 2026.
 
 ## How to repeat
 

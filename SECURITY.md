@@ -19,8 +19,11 @@ for this repository. You can expect a reply within a few days.
 - Firestore rules enforce roles: admins and managers manage the catalogue,
   settings and deletions; operators record readings and checks; viewers read.
 - Cloud AI receives only counts and averages for dashboards and presentations,
-  never operator names.
-- Offline sign-in keeps a salted PBKDF2 hash, not the password.
+  never operator names. When the cloud path is used, the assistant's text,
+  Gemini Live audio and scanned paper-form pages are sent to Gemini through
+  Firebase AI Logic (behind App Check).
+- Offline sign-in keeps only a salted PBKDF2 hash (20,000 rounds), never the
+  password or a fast unsalted hash.
 - The "Try the demo" mode stays on the device and never uploads.
 
 ## Judge build (hackathon only)
