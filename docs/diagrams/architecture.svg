@@ -130,9 +130,9 @@
       <text x="150.5" y="506" text-anchor="middle" class="small strong accent">On-device</text>
     </g>
 
-    <text x="530" y="434" text-anchor="middle" class="small strong accent">no Nano / offline</text>
+    <text x="530" y="434" text-anchor="middle" class="small strong accent">no Nano, online</text>
     <path d="M463 448H597" class="link"/>
-    <text x="530" y="473" text-anchor="middle" class="small detail">cloud if online</text>
+    <text x="530" y="473" text-anchor="middle" class="small detail">same call</text>
 
     <g aria-label="2. Cloud Gemini">
       <rect x="606" y="361" width="386" height="169" rx="20" class="card"/>
@@ -178,7 +178,7 @@
       <use href="#mic" x="81" y="650" width="21" height="21" class="icon"/>
       <text x="74" y="700" class="heading">Dabba voice assistant</text>
       <text x="74" y="723" class="small detail">Urdu, Roman Urdu, English</text>
-      <text x="74" y="742" class="small detail">Voice readings with read-back</text>
+      <text x="74" y="742" class="small detail">Voice readings, read-back and undo</text>
       <text x="74" y="761" class="small detail">and confirmation</text>
       <text x="74" y="780" class="small detail">Gemini Live for online chat</text>
     </g>
@@ -188,7 +188,7 @@
       <use href="#document" x="382" y="650" width="21" height="21" class="icon"/>
       <text x="375" y="700" class="heading">Paper-form reader</text>
       <text x="375" y="723" class="small detail">PDF → cloud Gemini</text>
-      <text x="375" y="742" class="small detail">Photo → on-device OCR + Nano</text>
+      <text x="375" y="742" class="small detail">Photo → OCR + Nano (cloud fallback)</text>
       <text x="375" y="761" class="small detail">Ditto fill + column-shift repair</text>
       <text x="375" y="780" class="small detail">→ Human review grid</text>
     </g>
