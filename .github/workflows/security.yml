@@ -48,6 +48,10 @@ jobs:
     name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # Needs "Dependency graph" enabled in the repository's security settings;
+    # until then GitHub returns 403, so this job reports but does not fail.
+    # OSV-Scanner above covers known vulnerabilities either way.
+    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write
