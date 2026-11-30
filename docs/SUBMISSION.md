@@ -119,7 +119,12 @@ Every answer in the app shows which engine produced it: **On-device**,
 
 - A complete product rather than a demo screen: voice capture, review,
   automations, insights, paper import, desktop and phone, and a demo mode.
-- Urdu and English everywhere, spoken and on screen.
+- English interface with native-language support where it matters on the
+  floor: Dabba understands Urdu, Roman Urdu and English, and replies, read-backs
+  and the weekly deck can be in English or Urdu.
+- Paper forms tested on a real scanned sheet: 9 of 13 rows ready to save after
+  automatic ditto filling and column repair; the other 4 were correctly flagged
+  for a person.
 - Dabba, a mascot that shows what the assistant is doing (listening,
   thinking, speaking, happy, worried).
 
@@ -202,16 +207,16 @@ path is used.
 
 1. Assistant tab → tap an example or type *"Peri Peri ki humidity 45 dal do"*
    → saved and read back (fast mode). Then *"aaj meri koi entry miss to nahi hui?"*.
-2. Ask *"why does high humidity make chips soggy?"* → a model answer in
-   English and Urdu with its engine badge.
+2. Ask *"why does high humidity make chips soggy?"* → a cloud answer with its
+   **Cloud** badge (switch EN/اردو in the assistant header for the language).
 3. Insights tab → **Build AI dashboard** (needs internet).
 4. Assistant → **Live** (needs internet and a microphone).
 
 On-device inference needs an Android phone with Gemini Nano 4 (AICore
 developer preview, e.g. Pixel 9 / 10); other phones use the cloud model and
-the status strip says so. The APK is a debug build that uses App Check debug
-tokens; AI calls from an unregistered phone may be rejected, while all
-non-AI features and the offline rules still work.
+the status strip says so. The release APK carries one App Check debug token
+registered for this project (allowed by the hackathon rules), so AI features
+work on any phone; it will be revoked after judging.
 
 ---
 
