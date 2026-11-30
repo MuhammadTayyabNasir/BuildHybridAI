@@ -377,4 +377,41 @@ void main() {
     // An already aligned row stays as it was.
     expect(rows[3].weights, [21, 22, 21, 20]);
   });
+
+  // CodeRabbit: an aligned row with a ditto date must not shift just because
+  // most of the page did.
+  test('repairTail leaves aligned ditto-date rows alone', () {
+    final rows = [
+      ExtractedRow.fromJson({
+        'machine': '1',
+        'dateCoding': '',
+        'w1': '24-10-26 23-3-27',
+        'w2': '12',
+        'w3': '14',
+        'w4': '12',
+        'recheck': '13',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '3',
+        'dateCoding': '',
+        'w1': '24-10-26 23-3-27',
+        'w2': '35',
+        'w3': '35',
+        'w4': '35',
+        'recheck': '36',
+      }),
+      ExtractedRow.fromJson({
+        'machine': '5',
+        'dateCoding': '"',
+        'w1': '24',
+        'w2': '25',
+        'w3': '26',
+        'w4': '27',
+      }),
+    ];
+    expect(ColumnShift.repairTail(rows), isTrue);
+    expect(rows[0].weights, [12, 14, 12, 13]);
+    expect(rows[2][FormColumn.dateCoding], '"');
+    expect(rows[2].weights, [24, 25, 26, 27]);
+  });
 }

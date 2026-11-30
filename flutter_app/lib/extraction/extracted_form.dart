@@ -277,6 +277,12 @@ class ColumnShift {
     ];
     for (final r in rows) {
       if (_date.hasMatch(r[FormColumn.dateCoding])) continue;
+      // Row-specific evidence: Wt 1 must hold the date code or a ditto of it.
+      // A row whose Wt 1 is a real weight is aligned and stays as it is.
+      final w1 = r[FormColumn.w1];
+      if (!_date.hasMatch(w1) && !DittoFill.isDitto(w1, FormColumn.w1)) {
+        continue;
+      }
       final old = {for (final c in chain) c: r[c]};
       if (old[FormColumn.dateCoding]!.isNotEmpty &&
           parseFinite(old[FormColumn.dateCoding]) == null &&
