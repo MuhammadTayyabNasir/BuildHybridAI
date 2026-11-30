@@ -17,7 +17,10 @@ class ShiftSettings {
 }
 
 class SettingsService extends ChangeNotifier {
-  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId);
+  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: FirebaseConfig.databaseId,
+  );
   StreamSubscription? _sub;
   ShiftSettings _shiftSettings = ShiftSettings.defaults();
 
@@ -25,12 +28,20 @@ class SettingsService extends ChangeNotifier {
 
   void startListening() {
     _sub?.cancel();
-    _sub = _db.collection('global_settings').doc('shifts').snapshots().listen((snap) {
+    _sub = _db.collection('global_settings').doc('shifts').snapshots().listen((
+      snap,
+    ) {
       if (snap.exists && snap.data() != null) {
         final data = snap.data()!;
         _shiftSettings = ShiftSettings(
-          morningEnd: TimeOfDay(hour: data['morning_h'] ?? 8, minute: data['morning_m'] ?? 0),
-          nightEnd: TimeOfDay(hour: data['night_h'] ?? 20, minute: data['night_m'] ?? 0),
+          morningEnd: TimeOfDay(
+            hour: data['morning_h'] ?? 8,
+            minute: data['morning_m'] ?? 0,
+          ),
+          nightEnd: TimeOfDay(
+            hour: data['night_h'] ?? 20,
+            minute: data['night_m'] ?? 0,
+          ),
         );
         notifyListeners();
       }

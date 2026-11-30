@@ -230,14 +230,26 @@ class _TempHumidityScreenState extends State<TempHumidityScreen> {
 
   void _thDateMenu() {
     final now = DateTime.now();
-    showPmaOptions(context, title: 'Show entries from', options: [
-      PmaOption(Icons.today_rounded, 'Today', () => _setThDay(now)),
-      PmaOption(Icons.history_rounded, 'Yesterday', () => _setThDay(now.subtract(const Duration(days: 1)))),
-      PmaOption(Icons.date_range_rounded, 'Custom date range', _pickThRange, hint: 'Pick a start and end date'),
-      PmaOption(Icons.all_inclusive_rounded, 'All time', _thAllTime),
-    ]);
+    showPmaOptions(
+      context,
+      title: 'Show entries from',
+      options: [
+        PmaOption(Icons.today_rounded, 'Today', () => _setThDay(now)),
+        PmaOption(
+          Icons.history_rounded,
+          'Yesterday',
+          () => _setThDay(now.subtract(const Duration(days: 1))),
+        ),
+        PmaOption(
+          Icons.date_range_rounded,
+          'Custom date range',
+          _pickThRange,
+          hint: 'Pick a start and end date',
+        ),
+        PmaOption(Icons.all_inclusive_rounded, 'All time', _thAllTime),
+      ],
+    );
   }
-
 
   Widget _filterBar() {
     final canNext = _thFrom != null && !_thIsToday && _thIsSingleDay;

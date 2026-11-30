@@ -54,7 +54,8 @@ class AssistantScreen extends StatefulWidget {
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
-class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingObserver {
+class _AssistantScreenState extends State<AssistantScreen>
+    with WidgetsBindingObserver {
   late final AssistantService _service;
   late final HybridAi _ai;
   late final VoiceIo _voice;
@@ -156,12 +157,17 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _quiet();
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _quiet();
+    }
   }
 
   void _onModelStatus() {
     final ai = _ai;
-    if (mounted && ai is ChannelHybridAi) setState(() => _modelStatus = ai.statusChanges.value);
+    if (mounted && ai is ChannelHybridAi) {
+      setState(() => _modelStatus = ai.statusChanges.value);
+    }
   }
 
   String? get _modelName {
@@ -389,13 +395,18 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       DabbaMood.thinking => u ? 'سوچ رہا ہوں…' : 'Thinking…',
       DabbaMood.listening => u ? 'میں سن رہا ہوں' : "I'm listening",
       DabbaMood.speaking =>
-        u ? 'بول رہا ہوں — بیچ میں بول سکتے ہیں' : 'Talking — interrupt me anytime',
+        u
+            ? 'بول رہا ہوں — بیچ میں بول سکتے ہیں'
+            : 'Talking — interrupt me anytime',
       DabbaMood.worried =>
         u ? 'یہ ویلیو سرخ حد سے اوپر ہے' : 'That value is over the red limit',
       DabbaMood.happy => u ? 'محفوظ ہو گیا!' : 'Saved!',
-      _ => online
-          ? (u ? 'میں ڈبہ ہوں۔ Live دبائیں اور بات کریں' : "I'm Dabba. Tap Live and just talk")
-          : (u ? 'آف لائن بھی کام کرتا ہوں' : 'I work offline too'),
+      _ =>
+        online
+            ? (u
+                  ? 'میں ڈبہ ہوں۔ Live دبائیں اور بات کریں'
+                  : "I'm Dabba. Tap Live and just talk")
+            : (u ? 'آف لائن بھی کام کرتا ہوں' : 'I work offline too'),
     };
   }
 
@@ -529,24 +540,24 @@ class _Examples extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 8),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final t in urdu ? _roman : _en)
-              ActionChip(
-                avatar: const Icon(Icons.north_west, size: 14, color: Pma.ember),
-                label: Text(t),
-                labelStyle: const TextStyle(fontSize: 12.5, color: Pma.ink),
-                backgroundColor: Colors.white,
-                side: BorderSide(color: Pma.flame.withValues(alpha: 0.35)),
-                shape: const StadiumBorder(),
-                onPressed: onTap == null ? null : () => onTap!(t),
-              ),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(top: 4, bottom: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final t in urdu ? _roman : _en)
+          ActionChip(
+            avatar: const Icon(Icons.north_west, size: 14, color: Pma.ember),
+            label: Text(t),
+            labelStyle: const TextStyle(fontSize: 12.5, color: Pma.ink),
+            backgroundColor: Colors.white,
+            side: BorderSide(color: Pma.flame.withValues(alpha: 0.35)),
+            shape: const StadiumBorder(),
+            onPressed: onTap == null ? null : () => onTap!(t),
+          ),
+      ],
+    ),
+  );
 }
 
 class _LangSwitch extends StatelessWidget {
@@ -587,65 +598,82 @@ class _StatusStrip extends StatelessWidget {
   final int? batchCount;
 
   String get _nano => switch (modelStatus) {
-        'available' => modelName == null || modelName!.isEmpty
-            ? 'Gemini Nano 4 ready'
-            : 'On-device: $modelName',
-        'downloading' || 'downloadable' => 'Gemini Nano 4 downloading',
-        'unsupported' => 'On-device AI: Android only',
-        '…' => 'Checking on-device AI…',
-        _ => 'No on-device model on this phone',
-      };
+    'available' =>
+      modelName == null || modelName!.isEmpty
+          ? 'Gemini Nano 4 ready'
+          : 'On-device: $modelName',
+    'downloading' || 'downloadable' => 'Gemini Nano 4 downloading',
+    'unsupported' => 'On-device AI: Android only',
+    '…' => 'Checking on-device AI…',
+    _ => 'No on-device model on this phone',
+  };
 
   /// Which engine answers right now, in two words.
   String get _engine => modelStatus == 'available'
       ? 'On-device AI'
       : online
-          ? 'Cloud AI'
-          : 'Offline rules';
+      ? 'Cloud AI'
+      : 'Offline rules';
 
   void _details(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (_) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('How Dabba is answering',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Pma.ink)),
-                const SizedBox(height: 12),
-                _Chip(icon: online ? Icons.cloud_done : Icons.cloud_off,
-                    label: online ? 'Online: cloud Gemini through Firebase AI Logic' : 'Offline: rules on the phone'),
-                const SizedBox(height: 8),
-                _Chip(icon: Icons.memory, label: _nano),
-                const SizedBox(height: 8),
-                _Chip(
-                  icon: fastMode ? Icons.bolt : Icons.verified_user,
-                  label: fastMode
-                      ? 'Fast mode: green readings save at once; others are read back'
-                      : 'Confirm mode: every reading is read back first',
-                ),
-                if (batchCount != null) ...[
-                  const SizedBox(height: 8),
-                  _Chip(icon: Icons.playlist_add, label: 'Batch: $batchCount/${AssistantService.maxBatch}'),
-                ],
-                const SizedBox(height: 12),
-                const Text('Say "confirm kiya karo" or "ab se confirm ki zaroorat nahi" to switch modes.',
-                    style: TextStyle(color: Pma.inkSoft, fontSize: 12.5)),
-              ],
+    context: context,
+    showDragHandle: true,
+    builder: (_) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'How Dabba is answering',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+                color: Pma.ink,
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            _Chip(
+              icon: online ? Icons.cloud_done : Icons.cloud_off,
+              label: online
+                  ? 'Online: cloud Gemini through Firebase AI Logic'
+                  : 'Offline: rules on the phone',
+            ),
+            const SizedBox(height: 8),
+            _Chip(icon: Icons.memory, label: _nano),
+            const SizedBox(height: 8),
+            _Chip(
+              icon: fastMode ? Icons.bolt : Icons.verified_user,
+              label: fastMode
+                  ? 'Fast mode: green readings save at once; others are read back'
+                  : 'Confirm mode: every reading is read back first',
+            ),
+            if (batchCount != null) ...[
+              const SizedBox(height: 8),
+              _Chip(
+                icon: Icons.playlist_add,
+                label: 'Batch: $batchCount/${AssistantService.maxBatch}',
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Text(
+              'Say "confirm kiya karo" or "ab se confirm ki zaroorat nahi" to switch modes.',
+              style: TextStyle(color: Pma.inkSoft, fontSize: 12.5),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final dot = online ? Pma.good : Pma.warn;
     return Semantics(
       button: true,
-      label: 'Status: ${online ? 'online' : 'offline'}, $_engine, ${fastMode ? 'fast mode' : 'confirm mode'}. Tap for details.',
+      label:
+          'Status: ${online ? 'online' : 'offline'}, $_engine, ${fastMode ? 'fast mode' : 'confirm mode'}. Tap for details.',
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -655,17 +683,29 @@ class _StatusStrip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   '$_engine · ${fastMode ? 'Fast' : 'Confirm'}${batchCount != null ? ' · Batch $batchCount' : ''}',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: Pma.inkSoft, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Pma.inkSoft,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(Icons.expand_more_rounded, size: 16, color: Pma.inkSoft),
+              const Icon(
+                Icons.expand_more_rounded,
+                size: 16,
+                color: Pma.inkSoft,
+              ),
             ],
           ),
         ),
@@ -689,7 +729,12 @@ class _Chip extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       // Long descriptions wrap instead of being cut off.
-      Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5, height: 1.35))),
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 13.5, height: 1.35),
+        ),
+      ),
     ],
   );
 }
@@ -902,29 +947,29 @@ class _InputBar extends StatelessWidget {
             child: ValueListenableBuilder<TextEditingValue>(
               valueListenable: controller,
               builder: (_, v, _) => TextField(
-              controller: controller,
-              focusNode: focusNode,
-              textDirection: RegExp(r'[؀-ۿ]').hasMatch(v.text)
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              decoration: InputDecoration(
-                hintText: urdu ? 'لکھیں یا بولیں…' : 'Type or speak…',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                suffixIcon: IconButton(
-                  tooltip: urdu ? 'بھیجیں' : 'Send',
-                  icon: const Icon(Icons.send),
-                  onPressed: busy ? null : onSend,
+                controller: controller,
+                focusNode: focusNode,
+                textDirection: RegExp(r'[؀-ۿ]').hasMatch(v.text)
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                decoration: InputDecoration(
+                  hintText: urdu ? 'لکھیں یا بولیں…' : 'Type or speak…',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  suffixIcon: IconButton(
+                    tooltip: urdu ? 'بھیجیں' : 'Send',
+                    icon: const Icon(Icons.send),
+                    onPressed: busy ? null : onSend,
+                  ),
                 ),
               ),
-            ),
             ),
           ),
           const SizedBox(width: 8),
@@ -1095,43 +1140,46 @@ class _LivePanel extends StatelessWidget {
   }
 }
 
-
 /// Dabba and one line about what it is doing, above the conversation.
 class _DabbaHeader extends StatelessWidget {
-  const _DabbaHeader({required this.mood, required this.line, required this.status});
+  const _DabbaHeader({
+    required this.mood,
+    required this.line,
+    required this.status,
+  });
   final DabbaMood mood;
   final String line;
   final Widget status;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 16, 2),
-        child: Row(
-          children: [
-            Dabba(mood: mood, size: 64),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Text(
-                      line,
-                      key: ValueKey(line),
-                      style: const TextStyle(
-                        color: Pma.ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
+    padding: const EdgeInsets.fromLTRB(12, 6, 16, 2),
+    child: Row(
+      children: [
+        Dabba(mood: mood, size: 64),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Text(
+                  line,
+                  key: ValueKey(line),
+                  style: const TextStyle(
+                    color: Pma.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
-                  status,
-                ],
+                ),
               ),
-            ),
-          ],
+              status,
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }

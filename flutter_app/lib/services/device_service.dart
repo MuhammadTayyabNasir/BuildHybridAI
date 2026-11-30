@@ -32,8 +32,7 @@ class DeviceService {
 
   /// Human-friendly name shown in the admin device list. Defaults to the OS
   /// name until the user sets one in Settings.
-  String deviceName() =>
-      _local.getMeta(_kDeviceNameKey) ?? PlatformInfo.osName;
+  String deviceName() => _local.getMeta(_kDeviceNameKey) ?? PlatformInfo.osName;
 
   Future<void> setDeviceName(String name) =>
       _local.setMeta(_kDeviceNameKey, name.trim());

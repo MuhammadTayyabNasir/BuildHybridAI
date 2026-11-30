@@ -159,14 +159,26 @@ class _SectionListScreenState extends State<SectionListScreen> {
 
   void _showDateMenu() {
     final now = DateTime.now();
-    showPmaOptions(context, title: 'Show entries from', options: [
-      PmaOption(Icons.today_rounded, 'Today', () => _setDay(now)),
-      PmaOption(Icons.history_rounded, 'Yesterday', () => _setDay(now.subtract(const Duration(days: 1)))),
-      PmaOption(Icons.date_range_rounded, 'Custom date range', _pickDateRange, hint: 'Pick a start and end date'),
-      PmaOption(Icons.all_inclusive_rounded, 'All time', _setAllTime),
-    ]);
+    showPmaOptions(
+      context,
+      title: 'Show entries from',
+      options: [
+        PmaOption(Icons.today_rounded, 'Today', () => _setDay(now)),
+        PmaOption(
+          Icons.history_rounded,
+          'Yesterday',
+          () => _setDay(now.subtract(const Duration(days: 1))),
+        ),
+        PmaOption(
+          Icons.date_range_rounded,
+          'Custom date range',
+          _pickDateRange,
+          hint: 'Pick a start and end date',
+        ),
+        PmaOption(Icons.all_inclusive_rounded, 'All time', _setAllTime),
+      ],
+    );
   }
-
 
   @override
   Widget build(BuildContext context) {

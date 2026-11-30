@@ -68,9 +68,11 @@ class SyncService {
           }
         }
       }
-      debugPrint('[Sync] pull: ${machines.length} machines, '
-          '${products.length} products, $pulled new entries, '
-          '$pulledReports temp-humidity reports');
+      debugPrint(
+        '[Sync] pull: ${machines.length} machines, '
+        '${products.length} products, $pulled new entries, '
+        '$pulledReports temp-humidity reports',
+      );
     } catch (e) {
       debugPrint('[Sync] pull failed: $e');
     }
@@ -120,7 +122,9 @@ class SyncService {
     int synced = 0;
     for (final entry in pending) {
       if (DemoData.isDemoEntry(entry)) continue;
-      debugPrint('[Sync] uploading entry id=${entry.id} section=${entry.section} product=${entry.productName}');
+      debugPrint(
+        '[Sync] uploading entry id=${entry.id} section=${entry.section} product=${entry.productName}',
+      );
       try {
         await _firestore.saveEntry(entry);
         await _local.markSynced(entry.id);

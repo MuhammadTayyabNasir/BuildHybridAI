@@ -32,21 +32,33 @@ class MachinesProvider extends ChangeNotifier {
   // ── gRPC Real-Time Listener ────────────────────────────────────────────────
   void startListening() {
     _sub?.cancel();
-    _sub = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId).collection('machines').snapshots().listen((snap) async {
-      final machines = snap.docs.map((d) => MachineModel.fromMap(d.data(), d.id)).toList();
+    _sub =
+        FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: FirebaseConfig.databaseId,
+            )
+            .collection('machines')
+            .snapshots()
+            .listen(
+              (snap) async {
+                final machines = snap.docs
+                    .map((d) => MachineModel.fromMap(d.data(), d.id))
+                    .toList();
 
-      _cache.clear();
-      for (final m in machines) {
-        _cache.putIfAbsent(m.section, () => []).add(m);
-      }
+                _cache.clear();
+                for (final m in machines) {
+                  _cache.putIfAbsent(m.section, () => []).add(m);
+                }
 
-      await _local.saveMachines(machines);
+                await _local.saveMachines(machines);
 
-      _loading = false;
-      notifyListeners();
-    }, onError: (e) {
-      debugPrint('[MachinesProvider] Snapshot listener error: $e');
-    });
+                _loading = false;
+                notifyListeners();
+              },
+              onError: (e) {
+                debugPrint('[MachinesProvider] Snapshot listener error: $e');
+              },
+            );
   }
 
   void stopListening() {
@@ -67,7 +79,10 @@ class MachinesProvider extends ChangeNotifier {
 
   Future<void> loadSection(String section) async {
     if (_cache[section] == null) {
-      final local = _local.getMachines().where((m) => m.section == section).toList();
+      final local = _local
+          .getMachines()
+          .where((m) => m.section == section)
+          .toList();
       if (local.isNotEmpty) {
         _cache[section] = local;
         notifyListeners();

@@ -5,7 +5,12 @@ import 'pma_metrics.dart';
 import '../core/utils/safe_number.dart';
 
 class KpiSpec {
-  const KpiSpec({required this.label, required this.value, this.trend, this.status});
+  const KpiSpec({
+    required this.label,
+    required this.value,
+    this.trend,
+    this.status,
+  });
   final String label;
   final String value;
   final String? trend; // e.g. "+12%"
@@ -54,7 +59,8 @@ class DashboardSpec {
 
   /// Prompt for cloud Gemini. [facts] is [PmaMetrics.summary]: counts and
   /// averages only, no names or free text.
-  static String prompt(Map<String, Object?> facts, {required bool urdu}) => '''
+  static String prompt(Map<String, Object?> facts, {required bool urdu}) =>
+      '''
 You are the analyst for a snack factory's quality team. Using ONLY the JSON
 facts below, design a small dashboard for the manager. Return ONLY JSON with
 this exact shape and nothing else:
@@ -88,12 +94,16 @@ Facts: ${jsonEncode(facts)}
         final value = s(k['value'], 16);
         if (label.isEmpty || value.isEmpty) continue;
         final status = s(k['status'], 8);
-        kpis.add(KpiSpec(
-          label: label,
-          value: value,
-          trend: s(k['trend'], 10).isEmpty ? null : s(k['trend'], 10),
-          status: const {'green', 'yellow', 'red'}.contains(status) ? status : null,
-        ));
+        kpis.add(
+          KpiSpec(
+            label: label,
+            value: value,
+            trend: s(k['trend'], 10).isEmpty ? null : s(k['trend'], 10),
+            status: const {'green', 'yellow', 'red'}.contains(status)
+                ? status
+                : null,
+          ),
+        );
       }
       final charts = <ChartSpec>[];
       for (final c in (m['charts'] is List ? m['charts'] as List : const [])) {
@@ -112,19 +122,22 @@ Facts: ${jsonEncode(facts)}
             values.any((v) => v == null || v.isNaN || v.isInfinite)) {
           continue;
         }
-        charts.add(ChartSpec(
-          type: type,
-          title: s(c['title'], 60),
-          labels: labels,
-          values: values.cast<double>(),
-          unit: s(c['unit'], 10),
-        ));
+        charts.add(
+          ChartSpec(
+            type: type,
+            title: s(c['title'], 60),
+            labels: labels,
+            values: values.cast<double>(),
+            unit: s(c['unit'], 10),
+          ),
+        );
       }
-      final insights = (m['insights'] is List ? m['insights'] as List : const [])
-          .map((e) => s(e, 220))
-          .where((e) => e.isNotEmpty)
-          .take(4)
-          .toList();
+      final insights =
+          (m['insights'] is List ? m['insights'] as List : const [])
+              .map((e) => s(e, 220))
+              .where((e) => e.isNotEmpty)
+              .take(4)
+              .toList();
       final title = s(m['title'], 60);
       if (kpis.isEmpty && charts.isEmpty) return null;
       return DashboardSpec(
@@ -141,7 +154,11 @@ Facts: ${jsonEncode(facts)}
   }
 
   /// Deterministic dashboard built on the phone when no model is reachable.
-  factory DashboardSpec.local(PmaMetrics metrics, {required bool urdu, int days = 30}) {
+  factory DashboardSpec.local(
+    PmaMetrics metrics, {
+    required bool urdu,
+    int days = 30,
+  }) {
     final facts = metrics.summary(days: days);
     final sections = facts['sections'] as Map<String, Object?>;
     final last7 = facts['last7Days'] as Map<String, Object?>;
@@ -171,17 +188,31 @@ Facts: ${jsonEncode(facts)}
     final labels7 = (last7['labels'] as List).cast<String>();
     final trend = PmaMetrics.trend(readings7);
     final insights = <String>[
-      if (hot.isNotEmpty) 'Red readings in ${hot.join(', ')} — check ventilation and packing room conditions.',
-      if (silent.isNotEmpty) 'No readings recorded in ${silent.join(', ')} over the last $days days.',
-      if (pass < 90 && entries7.any((e) => e > 0)) 'Only ${pass.toStringAsFixed(0)}% of packing checks passed every test this week.',
-      if (hot.isEmpty && silent.isEmpty) 'All sections are reporting and no reading crossed the red limit.',
+      if (hot.isNotEmpty)
+        'Red readings in ${hot.join(', ')} — check ventilation and packing room conditions.',
+      if (silent.isNotEmpty)
+        'No readings recorded in ${silent.join(', ')} over the last $days days.',
+      if (pass < 90 && entries7.any((e) => e > 0))
+        'Only ${pass.toStringAsFixed(0)}% of packing checks passed every test this week.',
+      if (hot.isEmpty && silent.isEmpty)
+        'All sections are reporting and no reading crossed the red limit.',
     ];
-    final spokenEn = 'In the last $days days the team recorded $totalReadings readings, '
+    final spokenEn =
+        'In the last $days days the team recorded $totalReadings readings, '
         'with $red above the red limit. '
-        '${hot.isEmpty ? 'No section went red.' : hot.length >= 5 ? 'Every section had at least one red reading.' : 'Watch ${_list(hot)}.'} '
+        '${hot.isEmpty
+            ? 'No section went red.'
+            : hot.length >= 5
+            ? 'Every section had at least one red reading.'
+            : 'Watch ${_list(hot)}.'} '
         '${pass > 0 ? 'This week ${pass.toStringAsFixed(0)} percent of packing checks passed.' : ''}';
-    final spokenUr = 'پچھلے $days دنوں میں $totalReadings ریڈنگز ہوئیں، جن میں سے $red سرخ حد سے اوپر تھیں۔ '
-        '${hot.isEmpty ? 'کوئی سیکشن سرخ نہیں ہوا۔' : hot.length >= 5 ? 'ہر سیکشن میں کم از کم ایک سرخ ریڈنگ آئی۔' : '${hot.join('، ')} پر نظر رکھیں۔'}';
+    final spokenUr =
+        'پچھلے $days دنوں میں $totalReadings ریڈنگز ہوئیں، جن میں سے $red سرخ حد سے اوپر تھیں۔ '
+        '${hot.isEmpty
+            ? 'کوئی سیکشن سرخ نہیں ہوا۔'
+            : hot.length >= 5
+            ? 'ہر سیکشن میں کم از کم ایک سرخ ریڈنگ آئی۔'
+            : '${hot.join('، ')} پر نظر رکھیں۔'}';
     return DashboardSpec(
       title: 'Last $days days',
       summary: spokenEn,
@@ -190,13 +221,23 @@ Facts: ${jsonEncode(facts)}
         KpiSpec(
           label: 'Readings',
           value: '$totalReadings',
-          trend: trend == null ? null : '${trend >= 0 ? '+' : ''}${trend.toStringAsFixed(0)}%',
+          trend: trend == null
+              ? null
+              : '${trend >= 0 ? '+' : ''}${trend.toStringAsFixed(0)}%',
         ),
-        KpiSpec(label: 'Red values', value: '$red', status: red == 0 ? 'green' : 'red'),
+        KpiSpec(
+          label: 'Red values',
+          value: '$red',
+          status: red == 0 ? 'green' : 'red',
+        ),
         KpiSpec(
           label: 'Checks passed',
           value: '${pass.toStringAsFixed(0)}%',
-          status: pass >= 95 ? 'green' : pass >= 85 ? 'yellow' : 'red',
+          status: pass >= 95
+              ? 'green'
+              : pass >= 85
+              ? 'yellow'
+              : 'red',
         ),
         KpiSpec(
           label: 'Silent sections',
@@ -205,8 +246,18 @@ Facts: ${jsonEncode(facts)}
         ),
       ],
       charts: [
-        ChartSpec(type: 'line', title: 'Readings per day', labels: labels7, values: readings7),
-        ChartSpec(type: 'bar', title: 'Packing checks per day', labels: labels7, values: entries7),
+        ChartSpec(
+          type: 'line',
+          title: 'Readings per day',
+          labels: labels7,
+          values: readings7,
+        ),
+        ChartSpec(
+          type: 'bar',
+          title: 'Packing checks per day',
+          labels: labels7,
+          values: entries7,
+        ),
         if (avgHumVals.isNotEmpty)
           ChartSpec(
             type: 'bar',

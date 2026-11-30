@@ -16,7 +16,8 @@ class AppDateUtils {
     if (monthsToAdd == 0) return manufactureDate;
 
     // Calculate the new year and month
-    int newYear = manufactureDate.year + (manufactureDate.month + monthsToAdd - 1) ~/ 12;
+    int newYear =
+        manufactureDate.year + (manufactureDate.month + monthsToAdd - 1) ~/ 12;
     int newMonth = (manufactureDate.month + monthsToAdd - 1) % 12 + 1;
     int newDay = manufactureDate.day;
 
@@ -29,7 +30,7 @@ class AppDateUtils {
     return DateTime(
       newYear,
       newMonth,
-      newDay-1,
+      newDay - 1,
       manufactureDate.hour,
       manufactureDate.minute,
       manufactureDate.second,

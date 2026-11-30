@@ -22,6 +22,7 @@ import '../../services/report_service.dart';
 import '../settings/settings_screen.dart';
 import '../../widgets/sync_status_badge.dart';
 import '../../widgets/download_report_dialog.dart';
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -313,26 +314,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const PopupMenuItem<String>(
               enabled: false,
               height: 34,
-              child: Text('ADMIN TOOLS',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Pma.inkSoft)),
+              child: Text(
+                'ADMIN TOOLS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.3,
+                  color: Pma.inkSoft,
+                ),
+              ),
             ),
             if (auth.isAdmin)
               const PopupMenuItem(
                 value: 'users',
-                child: _MenuRow(Icons.group_outlined, 'Manage users', 'Accounts and roles'),
+                child: _MenuRow(
+                  Icons.group_outlined,
+                  'Manage users',
+                  'Accounts and roles',
+                ),
               ),
             const PopupMenuItem(
               value: 'products',
-              child: _MenuRow(Icons.inventory_2_outlined, 'Manage products', 'Names, prices, weights'),
+              child: _MenuRow(
+                Icons.inventory_2_outlined,
+                'Manage products',
+                'Names, prices, weights',
+              ),
             ),
             const PopupMenuItem(
               value: 'machines',
-              child: _MenuRow(Icons.precision_manufacturing_outlined, 'Manage machines', 'Per section'),
+              child: _MenuRow(
+                Icons.precision_manufacturing_outlined,
+                'Manage machines',
+                'Per section',
+              ),
             ),
             if (auth.isAdmin)
               const PopupMenuItem(
                 value: 'bulkImport',
-                child: _MenuRow(Icons.upload_file_outlined, 'Bulk import', 'Excel to entries'),
+                child: _MenuRow(
+                  Icons.upload_file_outlined,
+                  'Bulk import',
+                  'Excel to entries',
+                ),
               ),
           ],
         ),
@@ -461,13 +485,18 @@ class _SectionCard extends StatelessWidget {
             Expanded(
               child: Center(
                 child: LayoutBuilder(
-                  builder: (_, c) => Pma3d(section.art, size: c.biggest.shortestSide),
+                  builder: (_, c) =>
+                      Pma3d(section.art, size: c.biggest.shortestSide),
                 ),
               ),
             ),
             Text(
               section.name,
-              style: const TextStyle(color: Pma.ink, fontSize: 16, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                color: Pma.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             Text(
               machineCount > 0
@@ -506,15 +535,23 @@ class _AnalyticsCard extends StatelessWidget {
             Expanded(
               child: Center(
                 child: LayoutBuilder(
-                  builder: (_, c) => Pma3d('tile_insights', size: c.biggest.shortestSide),
+                  builder: (_, c) =>
+                      Pma3d('tile_insights', size: c.biggest.shortestSide),
                 ),
               ),
             ),
             const Text(
               'Analytics',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const Text('Charts & reports', style: TextStyle(color: Colors.white70, fontSize: 12)),
+            const Text(
+              'Charts & reports',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -530,17 +567,29 @@ class _MenuRow extends StatelessWidget {
   final String hint;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: Pma.flame.withValues(alpha: 0.12), shape: BoxShape.circle),
-          child: Icon(icon, size: 19, color: Pma.ember),
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Pma.flame.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
         ),
-        const SizedBox(width: 12),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+        child: Icon(icon, size: 19, color: Pma.ember),
+      ),
+      const SizedBox(width: 12),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink),
+          ),
           Text(hint, style: const TextStyle(fontSize: 12, color: Pma.inkSoft)),
-        ]),
-      ]);
+        ],
+      ),
+    ],
+  );
 }

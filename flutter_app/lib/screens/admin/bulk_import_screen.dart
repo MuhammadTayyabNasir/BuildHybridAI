@@ -160,11 +160,23 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
       final sheet = excel['Template'];
 
       final headers = [
-        'Section', 'Machine#', 'Product Name', 'Price', 'Shift (morning/night)',
-        'Manufacture Date (DD/MM/YYYY)', 'Expiry Date (DD/MM/YYYY)',
-        'Gross Weight', 'Pouch1', 'Pouch2', 'Pouch3', 'Pouch4',
-        'Moisture', 'Printing Status (okay/not_okay)',
-        'Printing Color (yellow/red)', 'Leakage (green/yellow/red)', 'Remarks',
+        'Section',
+        'Machine#',
+        'Product Name',
+        'Price',
+        'Shift (morning/night)',
+        'Manufacture Date (DD/MM/YYYY)',
+        'Expiry Date (DD/MM/YYYY)',
+        'Gross Weight',
+        'Pouch1',
+        'Pouch2',
+        'Pouch3',
+        'Pouch4',
+        'Moisture',
+        'Printing Status (okay/not_okay)',
+        'Printing Color (yellow/red)',
+        'Leakage (green/yellow/red)',
+        'Remarks',
       ];
 
       final headerStyle = CellStyle(
@@ -174,21 +186,79 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
       );
 
       for (int c = 0; c < headers.length; c++) {
-        final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: 0));
+        final cell = sheet.cell(
+          CellIndex.indexByColumnRow(columnIndex: c, rowIndex: 0),
+        );
         cell.value = TextCellValue(headers[c]);
         cell.cellStyle = headerStyle;
       }
 
       // Sample rows
       final sampleData = [
-        ['chips', '1', 'Chips Masala', '20', 'morning', '01/06/2025', '01/07/2025', '12', '11.5', '12.1', '11.8', '12.3', '1.5', 'okay', '', 'green', ''],
-        ['peri_peri', '2', 'Peri Peri Cheese', '50', 'night', '01/06/2025', '01/07/2025', '45', '44', '45.5', '44.8', '45.2', '1.7', 'not_okay', 'yellow', 'green', 'Minor color issue'],
-        ['nimko', '3', 'Nimko Mix', '100', 'morning', '01/06/2025', '29/08/2025', '113', '112', '113.5', '114', '112.8', '1.6', 'okay', '', 'green', ''],
+        [
+          'chips',
+          '1',
+          'Chips Masala',
+          '20',
+          'morning',
+          '01/06/2025',
+          '01/07/2025',
+          '12',
+          '11.5',
+          '12.1',
+          '11.8',
+          '12.3',
+          '1.5',
+          'okay',
+          '',
+          'green',
+          '',
+        ],
+        [
+          'peri_peri',
+          '2',
+          'Peri Peri Cheese',
+          '50',
+          'night',
+          '01/06/2025',
+          '01/07/2025',
+          '45',
+          '44',
+          '45.5',
+          '44.8',
+          '45.2',
+          '1.7',
+          'not_okay',
+          'yellow',
+          'green',
+          'Minor color issue',
+        ],
+        [
+          'nimko',
+          '3',
+          'Nimko Mix',
+          '100',
+          'morning',
+          '01/06/2025',
+          '29/08/2025',
+          '113',
+          '112',
+          '113.5',
+          '114',
+          '112.8',
+          '1.6',
+          'okay',
+          '',
+          'green',
+          '',
+        ],
       ];
 
       for (int r = 0; r < sampleData.length; r++) {
         for (int c = 0; c < sampleData[r].length; c++) {
-          final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r + 1));
+          final cell = sheet.cell(
+            CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r + 1),
+          );
           cell.value = TextCellValue(sampleData[r][c]);
         }
       }
@@ -202,7 +272,8 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
         downloadsDir = '$home\\Downloads';
       } else {
         final dir = await getDownloadsDirectory();
-        downloadsDir = dir?.path ?? (await getApplicationDocumentsDirectory()).path;
+        downloadsDir =
+            dir?.path ?? (await getApplicationDocumentsDirectory()).path;
       }
 
       final path = '$downloadsDir\\PMA_Import_Template.xlsx';
@@ -210,13 +281,20 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Template saved to: $path'), backgroundColor: const Color(0xFF146437), duration: const Duration(seconds: 6)),
+          SnackBar(
+            content: Text('Template saved to: $path'),
+            backgroundColor: const Color(0xFF146437),
+            duration: const Duration(seconds: 6),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFF9C272B)),
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: const Color(0xFF9C272B),
+          ),
         );
       }
     } finally {
@@ -238,7 +316,9 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
 
       if (result == null || result.files.isEmpty) return;
 
-      final bytes = result.files.first.bytes ?? await File(result.files.first.path!).readAsBytes();
+      final bytes =
+          result.files.first.bytes ??
+          await File(result.files.first.path!).readAsBytes();
       final excel = Excel.decodeBytes(bytes);
 
       final sheet = excel.sheets.values.first;
@@ -246,7 +326,10 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
       if (rows.length < 2) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No data rows found'), backgroundColor: Pma.ink),
+            const SnackBar(
+              content: Text('No data rows found'),
+              backgroundColor: Pma.ink,
+            ),
           );
         }
         return;
@@ -263,7 +346,8 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
         final row = rows[r];
         if (row.isEmpty || row.every((c) => c?.value == null)) continue;
 
-        String cell(int c) => row.length > c ? (row[c]?.value?.toString().trim() ?? '') : '';
+        String cell(int c) =>
+            row.length > c ? (row[c]?.value?.toString().trim() ?? '') : '';
 
         final section = cell(0).toLowerCase().replaceAll(' ', '_');
         final machineNumStr = cell(1);
@@ -295,9 +379,13 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           continue;
         }
 
-        final machine = machines.where((m) => m.section == section && m.number == machineNum).firstOrNull;
+        final machine = machines
+            .where((m) => m.section == section && m.number == machineNum)
+            .firstOrNull;
         if (machine == null) {
-          errors.add('Row ${r + 1}: Machine $machineNum not found in section $section');
+          errors.add(
+            'Row ${r + 1}: Machine $machineNum not found in section $section',
+          );
           continue;
         }
 
@@ -339,8 +427,12 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           pouch4Weight: p4,
           moistureActual: moisture,
           moistureIdeal: 0,
-          weightStatus: StatusUtils.weightStatusOfPouches(
-              [p1, p2, p3, p4], grossWeight),
+          weightStatus: StatusUtils.weightStatusOfPouches([
+            p1,
+            p2,
+            p3,
+            p4,
+          ], grossWeight),
           printingStatus: printingStatus,
           printingColor: printingColor,
           printingRemarks: remarks.isEmpty ? null : remarks,
@@ -379,7 +471,10 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Import error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Import error: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {

@@ -32,22 +32,34 @@ class ProductsProvider extends ChangeNotifier {
   // ── gRPC Real-Time Listener ────────────────────────────────────────────────
   void startListening() {
     _sub?.cancel();
-    _sub = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId).collection('products').snapshots().listen((snap) async {
-      final products = snap.docs.map((d) => ProductModel.fromMap(d.data(), d.id)).toList();
+    _sub =
+        FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: FirebaseConfig.databaseId,
+            )
+            .collection('products')
+            .snapshots()
+            .listen(
+              (snap) async {
+                final products = snap.docs
+                    .map((d) => ProductModel.fromMap(d.data(), d.id))
+                    .toList();
 
-      _cache.clear();
-      for (final p in products) {
-        _cache.putIfAbsent(p.section, () => []).add(p);
-      }
+                _cache.clear();
+                for (final p in products) {
+                  _cache.putIfAbsent(p.section, () => []).add(p);
+                }
 
-      // Keep SQLite up to date for offline support
-      await _local.saveProducts(products);
+                // Keep SQLite up to date for offline support
+                await _local.saveProducts(products);
 
-      _loading = false;
-      notifyListeners();
-    }, onError: (e) {
-      debugPrint('[ProductsProvider] Snapshot listener error: $e');
-    });
+                _loading = false;
+                notifyListeners();
+              },
+              onError: (e) {
+                debugPrint('[ProductsProvider] Snapshot listener error: $e');
+              },
+            );
   }
 
   void stopListening() {
@@ -68,7 +80,10 @@ class ProductsProvider extends ChangeNotifier {
 
   Future<void> loadSection(String section) async {
     if (_cache[section] == null) {
-      final local = _local.getProducts().where((p) => p.section == section).toList();
+      final local = _local
+          .getProducts()
+          .where((p) => p.section == section)
+          .toList();
       if (local.isNotEmpty) {
         _cache[section] = local;
         notifyListeners();
@@ -111,6 +126,7 @@ class ProductsProvider extends ChangeNotifier {
       return e.toString();
     }
   }
+
   List<ProductModel> get allProducts {
     final out = <ProductModel>[];
     for (final list in _cache.values) {

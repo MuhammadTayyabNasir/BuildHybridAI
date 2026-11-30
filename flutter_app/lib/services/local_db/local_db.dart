@@ -1,4 +1,6 @@
-import 'local_db_io.dart' if (dart.library.js_interop) 'local_db_web.dart' as impl;
+import 'local_db_io.dart'
+    if (dart.library.js_interop) 'local_db_web.dart'
+    as impl;
 
 /// Minimal row store behind [LocalStorageService]. The service keeps every
 /// table mirrored in memory (reads are synchronous), so the backend only has

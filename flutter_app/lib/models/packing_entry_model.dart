@@ -64,10 +64,12 @@ class PackingEntryModel {
   });
 
   double get avgPouchWeight {
-    final weights = [pouch1Weight, pouch2Weight, pouch3Weight, pouch4Weight]
-        .where((w) => w != null && w > 0)
-        .map((w) => w!)
-        .toList();
+    final weights = [
+      pouch1Weight,
+      pouch2Weight,
+      pouch3Weight,
+      pouch4Weight,
+    ].where((w) => w != null && w > 0).map((w) => w!).toList();
     if (weights.isEmpty) return 0;
     return weights.reduce((a, b) => a + b) / weights.length;
   }
@@ -85,7 +87,9 @@ class PackingEntryModel {
       operatorId: map['operatorId'] as String? ?? '',
       operatorName: map['operatorName'] as String? ?? '',
       dateCodingManufacture: map['dateCodingManufacture'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['dateCodingManufacture'] as int)
+          ? DateTime.fromMillisecondsSinceEpoch(
+              map['dateCodingManufacture'] as int,
+            )
           : DateTime.now(),
       dateCodingExpiry: map['dateCodingExpiry'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['dateCodingExpiry'] as int)
@@ -105,8 +109,9 @@ class PackingEntryModel {
       leakageRemarks: map['leakageRemarks'] as String?,
       moistureStatus: map['moistureStatus'] as String? ?? 'green',
       isSynced: map['isSynced'] as bool? ?? true,
-      customFields: (map['customFields'] as Map?)
-          ?.map((k, v) => MapEntry(k.toString(), v.toString())),
+      customFields: (map['customFields'] as Map?)?.map(
+        (k, v) => MapEntry(k.toString(), v.toString()),
+      ),
       createdAt: map['createdAt'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int)
           : DateTime.now(),
@@ -117,38 +122,38 @@ class PackingEntryModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'machineId': machineId,
-        'machineNumber': machineNumber,
-        'section': section,
-        'productId': productId,
-        'productName': productName,
-        'price': price,
-        'shift': shift,
-        'operatorId': operatorId,
-        'operatorName': operatorName,
-        'dateCodingManufacture': dateCodingManufacture.millisecondsSinceEpoch,
-        'dateCodingExpiry': dateCodingExpiry.millisecondsSinceEpoch,
-        'grossWeight': grossWeight,
-        'pouch1Weight': pouch1Weight,
-        'pouch2Weight': pouch2Weight,
-        'pouch3Weight': pouch3Weight,
-        'pouch4Weight': pouch4Weight,
-        'moistureIdeal': moistureIdeal,
-        'moistureActual': moistureActual,
-        'weightStatus': weightStatus,
-        'printingStatus': printingStatus,
-        'printingColor': printingColor,
-        'printingRemarks': printingRemarks,
-        'leakageStatus': leakageStatus,
-        'leakageRemarks': leakageRemarks,
-        'moistureStatus': moistureStatus,
-        'isSynced': isSynced,
-        'createdAt': createdAt.millisecondsSinceEpoch,
-        'updatedAt': updatedAt.millisecondsSinceEpoch,
-        if (customFields != null && customFields!.isNotEmpty)
-          'customFields': customFields,
-      };
+    'id': id,
+    'machineId': machineId,
+    'machineNumber': machineNumber,
+    'section': section,
+    'productId': productId,
+    'productName': productName,
+    'price': price,
+    'shift': shift,
+    'operatorId': operatorId,
+    'operatorName': operatorName,
+    'dateCodingManufacture': dateCodingManufacture.millisecondsSinceEpoch,
+    'dateCodingExpiry': dateCodingExpiry.millisecondsSinceEpoch,
+    'grossWeight': grossWeight,
+    'pouch1Weight': pouch1Weight,
+    'pouch2Weight': pouch2Weight,
+    'pouch3Weight': pouch3Weight,
+    'pouch4Weight': pouch4Weight,
+    'moistureIdeal': moistureIdeal,
+    'moistureActual': moistureActual,
+    'weightStatus': weightStatus,
+    'printingStatus': printingStatus,
+    'printingColor': printingColor,
+    'printingRemarks': printingRemarks,
+    'leakageStatus': leakageStatus,
+    'leakageRemarks': leakageRemarks,
+    'moistureStatus': moistureStatus,
+    'isSynced': isSynced,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'updatedAt': updatedAt.millisecondsSinceEpoch,
+    if (customFields != null && customFields!.isNotEmpty)
+      'customFields': customFields,
+  };
 
   PackingEntryModel copyWith({
     String? id,
@@ -193,7 +198,8 @@ class PackingEntryModel {
       shift: shift ?? this.shift,
       operatorId: operatorId ?? this.operatorId,
       operatorName: operatorName ?? this.operatorName,
-      dateCodingManufacture: dateCodingManufacture ?? this.dateCodingManufacture,
+      dateCodingManufacture:
+          dateCodingManufacture ?? this.dateCodingManufacture,
       dateCodingExpiry: dateCodingExpiry ?? this.dateCodingExpiry,
       grossWeight: grossWeight ?? this.grossWeight,
       pouch1Weight: pouch1Weight ?? this.pouch1Weight,

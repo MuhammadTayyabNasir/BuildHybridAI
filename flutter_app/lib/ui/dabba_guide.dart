@@ -58,8 +58,9 @@ class PmaNav {
 
   /// The page on screen: a page in the desktop content area wins, then a
   /// page on the root navigator (phones).
-  static void _recompute() =>
-      WidgetsBinding.instance.addPostFrameCallback((_) => route.value = _top(contentObserver) ?? _top(observer));
+  static void _recompute() => WidgetsBinding.instance.addPostFrameCallback(
+    (_) => route.value = _top(contentObserver) ?? _top(observer),
+  );
 }
 
 class _PmaRouteObserver extends NavigatorObserver {
@@ -223,7 +224,8 @@ class DabbaGuide extends StatefulWidget {
   State<DabbaGuide> createState() => _DabbaGuideState();
 }
 
-class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateMixin {
+class _DabbaGuideState extends State<DabbaGuide>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _hover = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 9),
@@ -239,6 +241,7 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
       _hover.repeat();
     }
   }
+
   final _voice = VoiceIo();
 
   bool _open = false;
@@ -278,7 +281,9 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     if (!mounted) return;
     // During the tour, picking a tab by hand jumps the tour to that tab.
     final step = _tourStep;
-    if (step != null && PmaNav.route.value == null && PmaNav.tab.value != step) {
+    if (step != null &&
+        PmaNav.route.value == null &&
+        PmaNav.tab.value != step) {
       setState(() => _tourStep = PmaNav.tab.value);
       _voice.stopSpeaking();
       _say(DabbaPages.of(DabbaPages.tabs[PmaNav.tab.value.clamp(0, 3)]).$2);
@@ -292,7 +297,8 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     setState(() {});
   }
 
-  String? get _pageKey => PmaNav.route.value ?? DabbaPages.tabs[PmaNav.tab.value.clamp(0, 3)];
+  String? get _pageKey =>
+      PmaNav.route.value ?? DabbaPages.tabs[PmaNav.tab.value.clamp(0, 3)];
 
   /// Mirrors [_speaking] for the explanation sheet, which lives in its own
   /// route and cannot read this state directly.
@@ -361,27 +367,27 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     final page = DabbaPages.of(_pageKey);
     _say(page.$2);
     Widget sheet(BuildContext sheetCtx) => _ExplainSheet(
-          title: page.$1,
-          en: page.$2,
-          ur: page.$3,
-          speaking: _speakingNow,
-          onListen: () {
-            _voice.stopSpeaking();
-            _say(page.$2);
-          },
-          onTalk: () {
-            Navigator.pop(sheetCtx);
-            _talk();
-          },
-          onTour: () {
-            Navigator.pop(sheetCtx);
-            _startTour();
-          },
-          onHide: () {
-            Navigator.pop(sheetCtx);
-            setState(() => _hidden = true);
-          },
-        );
+      title: page.$1,
+      en: page.$2,
+      ur: page.$3,
+      speaking: _speakingNow,
+      onListen: () {
+        _voice.stopSpeaking();
+        _say(page.$2);
+      },
+      onTalk: () {
+        Navigator.pop(sheetCtx);
+        _talk();
+      },
+      onTour: () {
+        Navigator.pop(sheetCtx);
+        _startTour();
+      },
+      onHide: () {
+        Navigator.pop(sheetCtx);
+        setState(() => _hidden = true);
+      },
+    );
     if (MediaQuery.sizeOf(ctx).width >= pmaWideBreakpoint) {
       // Desktop: a supporting side panel slides in from the right.
       await showGeneralDialog<void>(
@@ -395,31 +401,37 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
           child: Material(
             color: Colors.white,
             elevation: 16,
-            borderRadius: const BorderRadius.horizontal(left: Radius.circular(28)),
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(28),
+            ),
             clipBehavior: Clip.antiAlias,
             child: SizedBox(
               width: 420,
               height: double.infinity,
-              child: Column(children: [
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: IconButton(
-                      tooltip: 'Close',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(panelCtx),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: IconButton(
+                        tooltip: 'Close',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(panelCtx),
+                      ),
                     ),
                   ),
-                ),
-                Expanded(child: sheet(panelCtx)),
-              ]),
+                  Expanded(child: sheet(panelCtx)),
+                ],
+              ),
             ),
           ),
         ),
         transitionBuilder: (_, anim, _, child) => SlideTransition(
-          position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-              .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+          position: Tween(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
           child: child,
         ),
       );
@@ -449,26 +461,31 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
     final mq = MediaQuery.of(context);
     final wide = mq.size.width >= pmaWideBreakpoint;
     // Screens that already show their own Dabba.
-    final onAssistant = (PmaNav.route.value == null && PmaNav.tab.value == 1) ||
+    final onAssistant =
+        (PmaNav.route.value == null && PmaNav.tab.value == 1) ||
         PmaNav.route.value == 'WeeklyPresentationScreen';
     final keyboard = mq.viewInsets.bottom > 0;
     // The Assistant tab has its own Dabba; stay out of the way there and
     // while typing, except during the tour.
     // Desktop: the sidebar's "Ask Dabba" card replaces the floating Dabba,
     // which would collide with alert cards in the corner.
-    if (_hidden || (_tourStep == null && (wide || onAssistant || keyboard || PmaNav.popups.value > 0))) {
+    if (_hidden ||
+        (_tourStep == null &&
+            (wide || onAssistant || keyboard || PmaNav.popups.value > 0))) {
       return const SizedBox.shrink();
     }
     // Clear of the floating pill bar (68 + 12 margin) with room for the hover.
-    final bottom = mq.padding.bottom + (wide ? 24.0 : (PmaNav.route.value == null ? 104.0 : 20.0));
+    final bottom =
+        mq.padding.bottom +
+        (wide ? 24.0 : (PmaNav.route.value == null ? 104.0 : 20.0));
     final page = _tourStep != null
         ? DabbaPages.of(DabbaPages.tabs[_tourStep!])
         : DabbaPages.of(_pageKey);
     final mood = _speaking
         ? DabbaMood.speaking
         : _open
-            ? DabbaMood.happy
-            : DabbaMood.idle;
+        ? DabbaMood.happy
+        : DabbaMood.idle;
 
     return Stack(
       children: [
@@ -543,8 +560,15 @@ class _DabbaGuideState extends State<DabbaGuide> with SingleTickerProviderStateM
                       child: Container(
                         width: 20,
                         height: 20,
-                        decoration: const BoxDecoration(color: Pma.ember, shape: BoxShape.circle),
-                        child: const Icon(Icons.question_mark_rounded, size: 13, color: Colors.white),
+                        decoration: const BoxDecoration(
+                          color: Pma.ember,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.question_mark_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                 ],
@@ -578,58 +602,90 @@ class _ExplainSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(children: [
-                ValueListenableBuilder<bool>(
-                  valueListenable: speaking,
-                  builder: (_, talking, _) =>
-                      Dabba(mood: talking ? DabbaMood.speaking : DabbaMood.happy, size: 72),
+              ValueListenableBuilder<bool>(
+                valueListenable: speaking,
+                builder: (_, talking, _) => Dabba(
+                  mood: talking ? DabbaMood.speaking : DabbaMood.happy,
+                  size: 72,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Dabba explains', style: TextStyle(color: Pma.inkSoft, fontSize: 12.5)),
-                    Text(title,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Pma.ink)),
-                  ]),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Dabba explains',
+                      style: TextStyle(color: Pma.inkSoft, fontSize: 12.5),
+                    ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Pma.ink,
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
-              const SizedBox(height: 12),
-              Text(en, style: const TextStyle(color: Pma.ink, height: 1.4, fontSize: 15)),
-              const SizedBox(height: 10),
-              Text(ur,
-                  textDirection: TextDirection.rtl,
-                  style: const TextStyle(color: Pma.inkSoft, height: 1.6, fontSize: 15)),
-              const SizedBox(height: 16),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
-                  onPressed: onTalk,
-                  icon: const Icon(Icons.mic_rounded, size: 18),
-                  label: const Text('Talk to Dabba'),
-                ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                  onPressed: onListen,
-                  icon: const Icon(Icons.record_voice_over_rounded, size: 18),
-                  label: const Text('Listen again'),
-                ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                  onPressed: onTour,
-                  icon: const Icon(Icons.tour_rounded, size: 18),
-                  label: const Text('Tour'),
-                ),
-                TextButton(onPressed: onHide, child: const Text('Hide Dabba')),
-              ]),
+              ),
             ],
           ),
-        ),
-      );
+          const SizedBox(height: 12),
+          Text(
+            en,
+            style: const TextStyle(color: Pma.ink, height: 1.4, fontSize: 15),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            ur,
+            textDirection: TextDirection.rtl,
+            style: const TextStyle(
+              color: Pma.inkSoft,
+              height: 1.6,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Pma.ink,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: onTalk,
+                icon: const Icon(Icons.mic_rounded, size: 18),
+                label: const Text('Talk to Dabba'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: onListen,
+                icon: const Icon(Icons.record_voice_over_rounded, size: 18),
+                label: const Text('Listen again'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: onTour,
+                icon: const Icon(Icons.tour_rounded, size: 18),
+                label: const Text('Tour'),
+              ),
+              TextButton(onPressed: onHide, child: const Text('Hide Dabba')),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Bubble extends StatelessWidget {
@@ -656,7 +712,14 @@ class _Bubble extends StatelessWidget {
   final int? tourStep;
   final int tourTotal;
   final bool muted;
-  final VoidCallback onMute, onNext, onSkip, onClose, onListen, onTour, onTalk, onHide;
+  final VoidCallback onMute,
+      onNext,
+      onSkip,
+      onClose,
+      onListen,
+      onTour,
+      onTalk,
+      onHide;
 
   @override
   Widget build(BuildContext context) {
@@ -677,30 +740,43 @@ class _Bubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Expanded(
-                child: Text(
-                  tour ? 'Dabba\'s tour · ${tourStep! + 1}/$tourTotal · $title' : title,
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: Pma.ink),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tour
+                        ? 'Dabba\'s tour · ${tourStep! + 1}/$tourTotal · $title'
+                        : title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: Pma.ink,
+                    ),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: muted ? 'Unmute Dabba' : 'Mute Dabba',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 20),
-                onPressed: onMute,
-              ),
-              if (!tour)
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: muted ? 'Unmute Dabba' : 'Mute Dabba',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close_rounded, size: 20),
-                  onPressed: onClose,
+                  icon: Icon(
+                    muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                    size: 20,
+                  ),
+                  onPressed: onMute,
                 ),
-            ]),
+                if (!tour)
+                  IconButton(
+                    tooltip: 'Close',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: onClose,
+                  ),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Text(en, style: const TextStyle(color: Pma.ink, height: 1.35)),
+              child: Text(
+                en,
+                style: const TextStyle(color: Pma.ink, height: 1.35),
+              ),
             ),
             const SizedBox(height: 6),
             Padding(
@@ -713,34 +789,43 @@ class _Bubble extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (tour)
-              Row(children: [
-                TextButton(onPressed: onSkip, child: const Text('Skip tour')),
-                const Spacer(),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
-                  onPressed: onNext,
-                  child: Text(tourStep! >= tourTotal - 1 ? 'Done' : 'Next'),
-                ),
-              ])
+              Row(
+                children: [
+                  TextButton(onPressed: onSkip, child: const Text('Skip tour')),
+                  const Spacer(),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Pma.ink,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: onNext,
+                    child: Text(tourStep! >= tourTotal - 1 ? 'Done' : 'Next'),
+                  ),
+                ],
+              )
             else
-              Wrap(spacing: 4, runSpacing: 0, children: [
-                TextButton.icon(
-                  onPressed: onListen,
-                  icon: const Icon(Icons.record_voice_over_rounded, size: 18),
-                  label: const Text('Listen'),
-                ),
-                TextButton.icon(
-                  onPressed: onTalk,
-                  icon: const Icon(Icons.mic_rounded, size: 18),
-                  label: const Text('Talk to me'),
-                ),
-                TextButton.icon(
-                  onPressed: onTour,
-                  icon: const Icon(Icons.tour_rounded, size: 18),
-                  label: const Text('Tour'),
-                ),
-                TextButton(onPressed: onHide, child: const Text('Hide')),
-              ]),
+              Wrap(
+                spacing: 4,
+                runSpacing: 0,
+                children: [
+                  TextButton.icon(
+                    onPressed: onListen,
+                    icon: const Icon(Icons.record_voice_over_rounded, size: 18),
+                    label: const Text('Listen'),
+                  ),
+                  TextButton.icon(
+                    onPressed: onTalk,
+                    icon: const Icon(Icons.mic_rounded, size: 18),
+                    label: const Text('Talk to me'),
+                  ),
+                  TextButton.icon(
+                    onPressed: onTour,
+                    icon: const Icon(Icons.tour_rounded, size: 18),
+                    label: const Text('Tour'),
+                  ),
+                  TextButton(onPressed: onHide, child: const Text('Hide')),
+                ],
+              ),
           ],
         ),
       ),

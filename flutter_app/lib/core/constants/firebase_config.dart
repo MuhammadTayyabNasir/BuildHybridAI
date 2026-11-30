@@ -21,6 +21,5 @@ class FirebaseConfig {
   static String get authBase =>
       'https://identitytoolkit.googleapis.com/v1/accounts';
 
-  static String get tokenBase =>
-      'https://securetoken.googleapis.com/v1/token';
+  static String get tokenBase => 'https://securetoken.googleapis.com/v1/token';
 }

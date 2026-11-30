@@ -14,8 +14,7 @@ class PlatformInfo {
   PlatformInfo._();
 
   /// True on Android or iOS — the platforms that use the Firebase SDK backend.
-  static bool get isMobile =>
-      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  static bool get isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   /// True on Windows — uses the REST delta-sync backend.
   static bool get isWindows => !kIsWeb && Platform.isWindows;

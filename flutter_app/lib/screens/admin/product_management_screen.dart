@@ -41,7 +41,10 @@ class _ProductManagementScreenState extends State<ProductManagementScreen>
     return Scaffold(
       backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Manage Products', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Manage Products',
+          style: TextStyle(color: Colors.black),
+        ),
         bottom: TabBar(
           labelColor: Colors.black,
           unselectedLabelColor: Colors.black,
@@ -307,8 +310,7 @@ class _ProductSectionListState extends State<_ProductSectionList> {
                   'wtG': parseFinite(wtGreenCtrl.text) ?? _defWtGreen,
                   'wtY': parseFinite(wtYellowCtrl.text) ?? _defWtYellow,
                   'mG': parseFinite(moistMaxCtrl.text) ?? _defMoistMax,
-                  'mY':
-                      parseFinite(moistYellowCtrl.text) ?? _defMoistYellow,
+                  'mY': parseFinite(moistYellowCtrl.text) ?? _defMoistYellow,
                   'apply': applyToExisting,
                 });
               },

@@ -44,8 +44,12 @@ class StatusUtils {
     for (final w in weights) {
       if (w == null || w <= 0) continue;
       any = true;
-      final s = weightStatus(w, targetWeight,
-          toleranceGreen: toleranceGreen, toleranceYellow: toleranceYellow);
+      final s = weightStatus(
+        w,
+        targetWeight,
+        toleranceGreen: toleranceGreen,
+        toleranceYellow: toleranceYellow,
+      );
       worst = worseStatus(worst, s);
       if (worst == 'red') break;
     }
@@ -59,7 +63,10 @@ class StatusUtils {
   }
 
   static double avgWeight(List<double?> weights) {
-    final valid = weights.where((w) => w != null && w > 0).map((w) => w!).toList();
+    final valid = weights
+        .where((w) => w != null && w > 0)
+        .map((w) => w!)
+        .toList();
     if (valid.isEmpty) return 0;
     return valid.reduce((a, b) => a + b) / valid.length;
   }

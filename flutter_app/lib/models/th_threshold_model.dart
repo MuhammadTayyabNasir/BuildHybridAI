@@ -34,17 +34,23 @@ class ThThreshold {
     this.updatedBy,
   });
 
-  factory ThThreshold.defaults(String sectionId) => ThThreshold(sectionId: sectionId);
+  factory ThThreshold.defaults(String sectionId) =>
+      ThThreshold(sectionId: sectionId);
 
-  factory ThThreshold.fromMap(String sectionId, Map<String, dynamic> map) => ThThreshold(
-    sectionId: sectionId,
-    tempGreenMax: (map['tempGreenMax'] as num?)?.toDouble() ?? defaultTempGreenMax,
-    tempYellowMax: (map['tempYellowMax'] as num?)?.toDouble() ?? defaultTempYellowMax,
-    humGreenMax: (map['humGreenMax'] as num?)?.toDouble() ?? defaultHumGreenMax,
-    humYellowMax: (map['humYellowMax'] as num?)?.toDouble() ?? defaultHumYellowMax,
-    updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
-    updatedBy: map['updatedBy'] as String?,
-  );
+  factory ThThreshold.fromMap(String sectionId, Map<String, dynamic> map) =>
+      ThThreshold(
+        sectionId: sectionId,
+        tempGreenMax:
+            (map['tempGreenMax'] as num?)?.toDouble() ?? defaultTempGreenMax,
+        tempYellowMax:
+            (map['tempYellowMax'] as num?)?.toDouble() ?? defaultTempYellowMax,
+        humGreenMax:
+            (map['humGreenMax'] as num?)?.toDouble() ?? defaultHumGreenMax,
+        humYellowMax:
+            (map['humYellowMax'] as num?)?.toDouble() ?? defaultHumYellowMax,
+        updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
+        updatedBy: map['updatedBy'] as String?,
+      );
 
   Map<String, dynamic> toMap({String? by}) => {
     'tempGreenMax': tempGreenMax,
@@ -75,14 +81,13 @@ class ThThreshold {
     double? tempYellowMax,
     double? humGreenMax,
     double? humYellowMax,
-  }) =>
-      ThThreshold(
-        sectionId: sectionId,
-        tempGreenMax: tempGreenMax ?? this.tempGreenMax,
-        tempYellowMax: tempYellowMax ?? this.tempYellowMax,
-        humGreenMax: humGreenMax ?? this.humGreenMax,
-        humYellowMax: humYellowMax ?? this.humYellowMax,
-        updatedAt: updatedAt,
-        updatedBy: updatedBy,
-      );
+  }) => ThThreshold(
+    sectionId: sectionId,
+    tempGreenMax: tempGreenMax ?? this.tempGreenMax,
+    tempYellowMax: tempYellowMax ?? this.tempYellowMax,
+    humGreenMax: humGreenMax ?? this.humGreenMax,
+    humYellowMax: humYellowMax ?? this.humYellowMax,
+    updatedAt: updatedAt,
+    updatedBy: updatedBy,
+  );
 }

@@ -5,10 +5,9 @@ import '../../../../core/previews/theme_preview.dart';
 
 // ── Preview ─────────────────────────────────────────────────────────────
 @ThemePreview(name: 'Product Picker Dialog')
-Widget previewProductPickerDialog() => const ProductPickerDialog(
-  allProducts: [],
-  currentSectionId: 'chips',
-);
+Widget previewProductPickerDialog() =>
+    const ProductPickerDialog(allProducts: [], currentSectionId: 'chips');
+
 class ProductPickerDialog extends StatefulWidget {
   final List<ProductModel> allProducts;
   final String currentSectionId;
@@ -47,17 +46,21 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
     final q = _q.toLowerCase();
     if (q.isEmpty) return widget.allProducts;
     return widget.allProducts
-        .where((p) =>
-    p.name.toLowerCase().contains(q) ||
-        p.price.toStringAsFixed(0).contains(q) ||
-        (_labels[p.section] ?? p.section).toLowerCase().contains(q))
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(q) ||
+              p.price.toStringAsFixed(0).contains(q) ||
+              (_labels[p.section] ?? p.section).toLowerCase().contains(q),
+        )
         .toList();
   }
 
   List<Object> _buildItems() {
     final f = _filtered;
     final cur = f.where((p) => p.section == widget.currentSectionId).toList();
-    final others = f.where((p) => p.section != widget.currentSectionId).toList();
+    final others = f
+        .where((p) => p.section != widget.currentSectionId)
+        .toList();
     final grouped = <String, List<ProductModel>>{};
 
     for (final p in others) {
@@ -65,14 +68,8 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
     }
 
     return [
-      if (cur.isNotEmpty) ...[
-        '__header__${widget.currentSectionId}',
-        ...cur,
-      ],
-      for (final e in grouped.entries) ...[
-        '__header__${e.key}',
-        ...e.value,
-      ],
+      if (cur.isNotEmpty) ...['__header__${widget.currentSectionId}', ...cur],
+      for (final e in grouped.entries) ...['__header__${e.key}', ...e.value],
     ];
   }
 
@@ -87,14 +84,23 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 0),
-              child: Row(children: [
-                const Expanded(
-                    child: Text('Select Product',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-                IconButton(
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Select Product',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context)),
-              ]),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -107,11 +113,12 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                   isDense: true,
                   suffixIcon: _q.isNotEmpty
                       ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () => setState(() {
-                        _ctrl.clear();
-                        _q = '';
-                      }))
+                          icon: const Icon(Icons.clear),
+                          onPressed: () => setState(() {
+                            _ctrl.clear();
+                            _q = '';
+                          }),
+                        )
                       : null,
                 ),
                 onChanged: (v) => setState(() => _q = v),
@@ -130,14 +137,20 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                           ? AppColors.sectionColor(sec).withValues(alpha: 0.08)
                           : null,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Row(children: [
-                        if (isCurrent) const Text('⭐ ', style: TextStyle(fontSize: 12)),
-                        Text(_labels[sec] ?? sec,
+                      child: Row(
+                        children: [
+                          if (isCurrent)
+                            const Text('⭐ ', style: TextStyle(fontSize: 12)),
+                          Text(
+                            _labels[sec] ?? sec,
                             style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: AppColors.sectionColor(sec))),
-                      ]),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                              color: AppColors.sectionColor(sec),
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   }
                   final p = item as ProductModel;
@@ -145,12 +158,20 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
                   return ListTile(
                     dense: true,
                     selected: isSelected,
-                    title: Text('${p.name}  Rs.${p.price.toStringAsFixed(0)}',
-                        style: const TextStyle(fontSize: 13)),
-                    subtitle: Text('${p.weightGrams}g · exp ${p.expiryDays} Months',
-                        style: const TextStyle(fontSize: 11)),
+                    title: Text(
+                      '${p.name}  Rs.${p.price.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    subtitle: Text(
+                      '${p.weightGrams}g · exp ${p.expiryDays} Months',
+                      style: const TextStyle(fontSize: 11),
+                    ),
                     trailing: isSelected
-                        ? const Icon(Icons.check_circle, color: AppColors.green, size: 18)
+                        ? const Icon(
+                            Icons.check_circle,
+                            color: AppColors.green,
+                            size: 18,
+                          )
                         : null,
                     onTap: () => Navigator.pop(context, p),
                   );
@@ -159,8 +180,13 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
             ),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text('${_filtered.length} products',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              child: Text(
+                '${_filtered.length} products',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ),

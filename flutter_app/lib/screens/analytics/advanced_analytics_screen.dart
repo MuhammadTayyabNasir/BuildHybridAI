@@ -19,7 +19,8 @@ class AdvancedAnalyticsScreen extends StatefulWidget {
   const AdvancedAnalyticsScreen({super.key, this.embedded = false});
 
   @override
-  State<AdvancedAnalyticsScreen> createState() => _AdvancedAnalyticsScreenState();
+  State<AdvancedAnalyticsScreen> createState() =>
+      _AdvancedAnalyticsScreenState();
 }
 
 class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
@@ -76,7 +77,14 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
       setState(() {
         _range = 'Custom';
         _from = range.start;
-        _to = DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59);
+        _to = DateTime(
+          range.end.year,
+          range.end.month,
+          range.end.day,
+          23,
+          59,
+          59,
+        );
       });
 
       // FIX: Ensure context is still mounted before proceeding after await
@@ -87,7 +95,10 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final entries = context.read<EntriesProvider>().localEntriesInRange(from: _from, to: _to);
+    final entries = context.read<EntriesProvider>().localEntriesInRange(
+      from: _from,
+      to: _to,
+    );
     setState(() {
       _all = entries;
       _loading = false;
@@ -123,7 +134,8 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
       ],
     );
 
-    final rangeLabel = '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}';
+    final rangeLabel =
+        '${DateFormat('dd MMM').format(_from)} – ${DateFormat('dd MMM').format(_to)}';
     // Phones: an icon with the range in its tooltip, so the title fits.
     final Widget dateBtn = MediaQuery.sizeOf(context).width < 600
         ? IconButton(
@@ -133,7 +145,10 @@ class _AdvancedAnalyticsScreenState extends State<AdvancedAnalyticsScreen>
           )
         : TextButton.icon(
             icon: const Icon(Icons.date_range, color: Colors.white, size: 16),
-            label: Text(rangeLabel, style: const TextStyle(color: Colors.white, fontSize: 12)),
+            label: Text(
+              rangeLabel,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
             onPressed: _pickRange,
           );
 
@@ -356,7 +371,12 @@ class _AnalyticsContent extends StatelessWidget {
   Map<String, MachineStats> get _machineStats {
     final stats = <String, MachineStats>{};
     for (final e in entries) {
-      stats.putIfAbsent('${e.section}#${e.machineNumber}', () => MachineStats(e.machineNumber, e.section)).add(e);
+      stats
+          .putIfAbsent(
+            '${e.section}#${e.machineNumber}',
+            () => MachineStats(e.machineNumber, e.section),
+          )
+          .add(e);
     }
     return stats;
   }
@@ -415,9 +435,17 @@ class _AnalyticsContent extends StatelessWidget {
         if (isAdvancedDefect(e)) d.defects++;
       }
       if (data.length > 1) {
-        final worst = data.entries.reduce((a, b) => a.value.passRate < b.value.passRate ? a : b);
+        final worst = data.entries.reduce(
+          (a, b) => a.value.passRate < b.value.passRate ? a : b,
+        );
         if (worst.value.defects > 0 && worst.value.passRate < 0.9) {
-          out.add(AnalyticsInsight(Icons.priority_high, Pma.bad, '${Sections.byId(worst.key).name} is the weakest section — ${(worst.value.passRate * 100).toStringAsFixed(0)}% pass rate.'));
+          out.add(
+            AnalyticsInsight(
+              Icons.priority_high,
+              Pma.bad,
+              '${Sections.byId(worst.key).name} is the weakest section — ${(worst.value.passRate * 100).toStringAsFixed(0)}% pass rate.',
+            ),
+          );
         }
       }
     } else {
@@ -425,7 +453,13 @@ class _AnalyticsContent extends StatelessWidget {
       if (ms.length > 1) {
         final worst = ms.reduce((a, b) => a.defectRate > b.defectRate ? a : b);
         if (worst.defectEntries > 0 && worst.defectRate > 0.15) {
-          out.add(AnalyticsInsight(Icons.priority_high, Pma.bad, 'Machine ${worst.machineNumber} needs attention — ${(100 - worst.defectRate * 100).toStringAsFixed(0)}% pass rate (${worst.defectEntries} defect${worst.defectEntries == 1 ? '' : 's'} in ${worst.total}).'));
+          out.add(
+            AnalyticsInsight(
+              Icons.priority_high,
+              Pma.bad,
+              'Machine ${worst.machineNumber} needs attention — ${(100 - worst.defectRate * 100).toStringAsFixed(0)}% pass rate (${worst.defectEntries} defect${worst.defectEntries == 1 ? '' : 's'} in ${worst.total}).',
+            ),
+          );
         }
       }
     }
@@ -437,13 +471,30 @@ class _AnalyticsContent extends StatelessWidget {
       if (e.printingStatus == 'not_okay') p++;
       if (e.leakageStatus == 'red') l++;
     }
-    final defs = [('Weight', w), ('Moisture', m), ('Printing', p), ('Leakage', l)].where((e) => e.$2 > 0).toList()..sort((a, b) => b.$2.compareTo(a.$2));
+    final defs = [
+      ('Weight', w),
+      ('Moisture', m),
+      ('Printing', p),
+      ('Leakage', l),
+    ].where((e) => e.$2 > 0).toList()..sort((a, b) => b.$2.compareTo(a.$2));
     if (defs.isNotEmpty) {
-      out.add(AnalyticsInsight(Icons.bug_report_outlined, Pma.warn, '${defs.first.$1} is the leading issue (${defs.first.$2} fail${defs.first.$2 == 1 ? '' : 's'}).'));
+      out.add(
+        AnalyticsInsight(
+          Icons.bug_report_outlined,
+          Pma.warn,
+          '${defs.first.$1} is the leading issue (${defs.first.$2} fail${defs.first.$2 == 1 ? '' : 's'}).',
+        ),
+      );
     }
 
     if (out.isEmpty && rate >= 98) {
-      out.add(AnalyticsInsight(Icons.verified_outlined, Pma.good, 'Excellent — ${rate.toStringAsFixed(0)}% pass rate, no major concerns.'));
+      out.add(
+        AnalyticsInsight(
+          Icons.verified_outlined,
+          Pma.good,
+          'Excellent — ${rate.toStringAsFixed(0)}% pass rate, no major concerns.',
+        ),
+      );
     }
     return out.take(3).toList();
   }
@@ -461,7 +512,10 @@ class _AnalyticsContent extends StatelessWidget {
             child: GradientHero(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: AdvancedKpiRow(entries: entries, showSection: sectionId == null),
+                child: AdvancedKpiRow(
+                  entries: entries,
+                  showSection: sectionId == null,
+                ),
               ),
             ),
           ),

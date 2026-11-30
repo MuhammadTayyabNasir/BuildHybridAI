@@ -68,19 +68,28 @@ class ThDraft {
   final double? temperature;
   final double? humidity;
 
-  ThDraft copyWith({String? sectionId, double? temperature, double? humidity}) =>
-      ThDraft(
-        sectionId: sectionId ?? this.sectionId,
-        shift: shift,
-        source: source,
-        confidence: 1, // the operator stated it themselves
-        temperature: temperature ?? this.temperature,
-        humidity: humidity ?? this.humidity,
-      );
+  ThDraft copyWith({
+    String? sectionId,
+    double? temperature,
+    double? humidity,
+  }) => ThDraft(
+    sectionId: sectionId ?? this.sectionId,
+    shift: shift,
+    source: source,
+    confidence: 1, // the operator stated it themselves
+    temperature: temperature ?? this.temperature,
+    humidity: humidity ?? this.humidity,
+  );
 }
 
 class PendingAction {
-  const PendingAction(this.kind, {this.draft, this.batch = const [], this.packing, this.savedBefore = 0});
+  const PendingAction(
+    this.kind, {
+    this.draft,
+    this.batch = const [],
+    this.packing,
+    this.savedBefore = 0,
+  });
 
   /// Batch readings already saved before a failed save (for honest feedback).
   final int savedBefore;
@@ -129,7 +138,9 @@ class ShiftTimes {
 const _shiftTimes = ShiftTimes();
 
 String _shiftFor(DateTime t, ShiftTimes times) =>
-    t.hour >= times.morningStart && t.hour < times.nightStart ? 'morning' : 'night';
+    t.hour >= times.morningStart && t.hour < times.nightStart
+    ? 'morning'
+    : 'night';
 
 /// The overnight shift keeps the date on which it started.
 DateTime shiftDay(DateTime t, ShiftTimes times) =>
@@ -140,10 +151,8 @@ DateTime shiftDay(DateTime t, ShiftTimes times) =>
 class ThSchedule {
   const ThSchedule({required this.sectionIds, required this.shifts});
 
-  factory ThSchedule.defaults() => ThSchedule(
-        sectionIds: Sections.ids,
-        shifts: const ['morning', 'night'],
-      );
+  factory ThSchedule.defaults() =>
+      ThSchedule(sectionIds: Sections.ids, shifts: const ['morning', 'night']);
 
   factory ThSchedule.fromJson(String? raw) {
     if (raw == null) return ThSchedule.defaults();
@@ -164,7 +173,11 @@ class ThSchedule {
   String toJson() => jsonEncode({'sections': sectionIds, 'shifts': shifts});
 
   /// A shift's reading is due once the shift has started.
-  static bool started(String shift, DateTime now, [ShiftTimes times = _shiftTimes]) =>
+  static bool started(
+    String shift,
+    DateTime now, [
+    ShiftTimes times = _shiftTimes,
+  ]) =>
       now.hour >= (shift == 'morning' ? times.morningStart : times.nightStart);
 }
 
@@ -175,8 +188,8 @@ class AssistantService {
     this.rules = const RulesParser(),
     DateTime Function()? clock,
     Future<bool> Function()? isOnline,
-  })  : _clock = clock ?? DateTime.now,
-        isOnline = isOnline ?? _assumeOnline;
+  }) : _clock = clock ?? DateTime.now,
+       isOnline = isOnline ?? _assumeOnline;
 
   static Future<bool> _assumeOnline() async => true;
 
@@ -215,7 +228,8 @@ class AssistantService {
     // answered at once from the phone. The model is asked only when the
     // rules are unsure or a reading has no section, and never while offline
     // without Nano, where it could only time out.
-    final clear = local.type != IntentType.unknown &&
+    final clear =
+        local.type != IntentType.unknown &&
         local.confidence >= 0.85 &&
         (local.type != IntentType.addThReading || local.section != null);
     if (clear && !ai.onDeviceReady) return local;
@@ -266,7 +280,9 @@ class AssistantService {
 
     final fast = rules.fastModeCommand(trimmed);
     if (fast != null) {
-      pending = PendingAction(fast ? PendingKind.fastModeOn : PendingKind.fastModeOff);
+      pending = PendingAction(
+        fast ? PendingKind.fastModeOn : PendingKind.fastModeOff,
+      );
       return AssistantReply(
         en: fast
             ? 'Turn on fast mode? Normal readings will save without asking. Red values, settings and deletes will still ask. Say yes or no.'
@@ -297,8 +313,11 @@ class AssistantService {
       case IntentType.dailySummary:
         return dailySummary(intent);
       case IntentType.addPackingEntry:
-        return _startPacking(trimmed,
-            base: PackingDraft(sectionId: intent.section), source: intent.source);
+        return _startPacking(
+          trimmed,
+          base: PackingDraft(sectionId: intent.section),
+          source: intent.source,
+        );
       case IntentType.unknown:
         return _generalAnswer(trimmed, intent);
     }
@@ -308,7 +327,10 @@ class AssistantService {
   /// When a model is reachable (Nano, or the cloud while online) it answers in
   /// two short lines, English and Urdu. Nothing is saved from this path; the
   /// model is told to name the phrase to say instead.
-  Future<AssistantReply> _generalAnswer(String text, AssistantIntent intent) async {
+  Future<AssistantReply> _generalAnswer(
+    String text,
+    AssistantIntent intent,
+  ) async {
     final canAsk = ai.onDeviceReady || await isOnline();
     if (canAsk) {
       final question = text.replaceAll('"', "'");
@@ -324,7 +346,13 @@ class AssistantService {
         'Operator said: "${question.length > 500 ? question.substring(0, 500) : question}"',
       );
       final lines = twoLines(answer?.text);
-      if (lines != null) return AssistantReply(en: lines.$1, ur: lines.$2, source: answer!.source);
+      if (lines != null) {
+        return AssistantReply(
+          en: lines.$1,
+          ur: lines.$2,
+          source: answer!.source,
+        );
+      }
     }
     return AssistantReply(
       en: 'Sorry, I did not understand. You can say: "Peri Peri humidity 45", "how many entries today", or "any missed entries today".',
@@ -339,10 +367,22 @@ class AssistantService {
     if (text == null) return null;
     final lines = text
         .split(RegExp(r'[\r\n]+'))
-        .map((l) => l.replaceFirst(RegExp(r'^\s*(line\s*\d\s*[:.-]|\d[.)])\s*', caseSensitive: false), '').trim())
+        .map(
+          (l) => l
+              .replaceFirst(
+                RegExp(
+                  r'^\s*(line\s*\d\s*[:.-]|\d[.)])\s*',
+                  caseSensitive: false,
+                ),
+                '',
+              )
+              .trim(),
+        )
         .where((l) => l.isNotEmpty)
         .toList();
-    if (lines.length < 2 || lines[0].length >= 400 || lines[1].length >= 400) return null;
+    if (lines.length < 2 || lines[0].length >= 400 || lines[1].length >= 400) {
+      return null;
+    }
     return (lines[0], lines[1]);
   }
 
@@ -350,10 +390,12 @@ class AssistantService {
 
   AssistantReply countEntries(AssistantIntent intent) {
     final range = _range(intent.period);
-    final mine = store.packingEntries().where((e) =>
-        _inRange(e.createdAt, range) &&
-        (e.operatorId == store.userId || e.operatorName == store.userName) &&
-        (intent.section == null || e.section == intent.section));
+    final mine = store.packingEntries().where(
+      (e) =>
+          _inRange(e.createdAt, range) &&
+          (e.operatorId == store.userId || e.operatorName == store.userName) &&
+          (intent.section == null || e.section == intent.section),
+    );
     var readings = 0;
     for (final r in store.thReports()) {
       if (intent.section != null && r.sectionId != intent.section) continue;
@@ -368,8 +410,12 @@ class AssistantService {
     final packing = mine.length;
     final when = _periodEn(intent.period);
     final whenUr = _periodUr(intent.period);
-    final scope = intent.section == null ? '' : ' in ${_nameEn(intent.section!)}';
-    final scopeUr = intent.section == null ? '' : ' ${_nameUr(intent.section!)} میں';
+    final scope = intent.section == null
+        ? ''
+        : ' in ${_nameEn(intent.section!)}';
+    final scopeUr = intent.section == null
+        ? ''
+        : ' ${_nameUr(intent.section!)} میں';
     return AssistantReply(
       en: '$when you made $packing packing ${packing == 1 ? 'entry' : 'entries'} and $readings temperature/humidity ${readings == 1 ? 'reading' : 'readings'}$scope.',
       ur: '$whenUr آپ نے$scopeUr $packing پیکنگ انٹریاں اور $readings ٹمپریچر/ہیومیڈیٹی ریڈنگز کیں۔',
@@ -394,8 +440,10 @@ class AssistantService {
       final th = store.thresholdFor(r.sectionId);
       for (final row in r.rows) {
         if (!_sameDay(row.enteredAt ?? r.date, today)) continue;
-        if ((row.temperature != null && th.classifyTemp(row.temperature!) == 'red') ||
-            (row.humidity != null && th.classifyHumidity(row.humidity!) == 'red')) {
+        if ((row.temperature != null &&
+                th.classifyTemp(row.temperature!) == 'red') ||
+            (row.humidity != null &&
+                th.classifyHumidity(row.humidity!) == 'red')) {
           red++;
         }
       }
@@ -403,25 +451,33 @@ class AssistantService {
     final readings = m.readingsOn(today);
     final checks = m.entriesOn(today);
     final missing = missingReadings(now).length;
-    final factsEn = 'Today: $readings temperature/humidity readings ($red above the red limit), '
+    final factsEn =
+        'Today: $readings temperature/humidity readings ($red above the red limit), '
         '$checks packing checks, $missing scheduled readings still missing.';
-    final factsUr = 'آج: $readings ٹمپریچر/ہیومیڈیٹی ریڈنگز ($red سرخ حد سے اوپر)، '
+    final factsUr =
+        'آج: $readings ٹمپریچر/ہیومیڈیٹی ریڈنگز ($red سرخ حد سے اوپر)، '
         '$checks پیکنگ چیکس، $missing شیڈول ریڈنگز باقی۔';
     final canAsk = ai.onDeviceReady || await isOnline();
-    final answer = !canAsk ? null : await ai.generate(
-      'You brief a snack factory shift supervisor. Using ONLY these facts, write two lines. '
-      'Line 1: one or two short English sentences. Line 2: the same in Urdu script. '
-      'No other text. Facts: $factsEn',
-    );
+    final answer = !canAsk
+        ? null
+        : await ai.generate(
+            'You brief a snack factory shift supervisor. Using ONLY these facts, write two lines. '
+            'Line 1: one or two short English sentences. Line 2: the same in Urdu script. '
+            'No other text. Facts: $factsEn',
+          );
     final lines = twoLines(answer?.text);
-    if (lines != null) return AssistantReply(en: lines.$1, ur: lines.$2, source: answer!.source);
+    if (lines != null) {
+      return AssistantReply(en: lines.$1, ur: lines.$2, source: answer!.source);
+    }
     return AssistantReply(en: factsEn, ur: factsUr, source: AnswerSource.rules);
   }
 
   /// Scheduled readings (per section, per started shift) that are missing or
   /// incomplete. Computed only from local storage, so it works offline.
   List<({String sectionId, String shift, String missing})> missingReadings(
-      DateTime day, {String? sectionId}) {
+    DateTime day, {
+    String? sectionId,
+  }) {
     final now = _clock();
     final isToday = _sameDay(day, now);
     final activeDay = shiftDay(now, _shiftTimes);
@@ -432,11 +488,20 @@ class AssistantService {
       if (sectionId != null && sec != sectionId) continue;
       for (final shift in sched.shifts) {
         final activeNight = overnight && shift == 'night';
-        if (isToday && !activeNight && !ThSchedule.started(shift, now, _shiftTimes)) continue;
+        if (isToday &&
+            !activeNight &&
+            !ThSchedule.started(shift, now, _shiftTimes)) {
+          continue;
+        }
         final reportDay = activeNight ? activeDay : day;
         final rows = store
             .thReports()
-            .where((r) => r.sectionId == sec && r.shift == shift && _sameDay(r.date, reportDay))
+            .where(
+              (r) =>
+                  r.sectionId == sec &&
+                  r.shift == shift &&
+                  _sameDay(r.date, reportDay),
+            )
             .expand((r) => r.rows);
         final hasT = rows.any((r) => r.temperature != null);
         final hasH = rows.any((r) => r.humidity != null);
@@ -471,13 +536,19 @@ class AssistantService {
     String whatUr(String m) => m == 'both'
         ? 'ٹمپریچر اور ہیومیڈیٹی'
         : m == 'temperature'
-            ? 'ٹمپریچر'
-            : 'ہیومیڈیٹی';
+        ? 'ٹمپریچر'
+        : 'ہیومیڈیٹی';
     final en = miss
-        .map((m) => '${_nameEn(m.sectionId)} ${_shiftEn(m.shift)} (${what(m.missing)})')
+        .map(
+          (m) =>
+              '${_nameEn(m.sectionId)} ${_shiftEn(m.shift)} (${what(m.missing)})',
+        )
         .join('; ');
     final ur = miss
-        .map((m) => '${_nameUr(m.sectionId)} ${_shiftUr(m.shift)} (${whatUr(m.missing)})')
+        .map(
+          (m) =>
+              '${_nameUr(m.sectionId)} ${_shiftUr(m.shift)} (${whatUr(m.missing)})',
+        )
         .join('، ');
     return AssistantReply(
       en: '$when ${miss.length} scheduled ${miss.length == 1 ? 'reading is' : 'readings are'} missing: $en.',
@@ -510,14 +581,16 @@ class AssistantService {
         pending: pending,
       );
     }
-    return _review(ThDraft(
-      sectionId: section,
-      shift: shift,
-      source: intent.source,
-      confidence: intent.confidence,
-      temperature: intent.temperature,
-      humidity: intent.humidity,
-    ));
+    return _review(
+      ThDraft(
+        sectionId: section,
+        shift: shift,
+        source: intent.source,
+        confidence: intent.confidence,
+        temperature: intent.temperature,
+        humidity: intent.humidity,
+      ),
+    );
   }
 
   /// Validates a draft and either asks for confirmation or (fast mode, safe
@@ -531,7 +604,8 @@ class AssistantService {
     final statuses = _statuses(d);
     // Fast mode skips the read-back only for all-green values; yellow and red
     // readings are always confirmed.
-    final risky = forceConfirm ||
+    final risky =
+        forceConfirm ||
         statuses.isEmpty ||
         statuses.values.any((s) => s != 'green') ||
         d.confidence < 0.75;
@@ -550,7 +624,9 @@ class AssistantService {
     final warnEn = statuses.values.contains('red')
         ? ' Warning: this is above the red limit.'
         : '';
-    final warnUr = statuses.values.contains('red') ? ' خبردار: یہ سرخ حد سے زیادہ ہے۔' : '';
+    final warnUr = statuses.values.contains('red')
+        ? ' خبردار: یہ سرخ حد سے زیادہ ہے۔'
+        : '';
     return AssistantReply(
       en: '${_readbackEn(d, statuses)}.$warnEn Save it? Say yes or no.',
       ur: '${_readbackUr(d, statuses)}۔$warnUr محفوظ کروں؟ ہاں یا نہیں بولیں۔',
@@ -632,7 +708,9 @@ class AssistantService {
       en.write('${i + 1}. ${_readbackEn(items[i], st)}. ');
       ur.write('${i + 1}۔ ${_readbackUr(items[i], st)}۔ ');
     }
-    final warnEn = red == 0 ? '' : '$red ${red == 1 ? 'item is' : 'items are'} above the red limit. ';
+    final warnEn = red == 0
+        ? ''
+        : '$red ${red == 1 ? 'item is' : 'items are'} above the red limit. ';
     final warnUr = red == 0 ? '' : '$red سرخ حد سے اوپر ہیں۔ ';
     return AssistantReply(
       en: '${items.length} readings: $en${warnEn}Save all? Say yes, no, "number 3 humidity 48" to correct, or "number 3 hatao" to remove.',
@@ -677,7 +755,12 @@ class AssistantService {
         final fixed = d.copyWith(temperature: t, humidity: h);
         final error = _rangeError(fixed);
         if (error != null) {
-          return AssistantReply(en: error.$1, ur: error.$2, source: AnswerSource.rules, pending: p);
+          return AssistantReply(
+            en: error.$1,
+            ur: error.$2,
+            source: AnswerSource.rules,
+            pending: p,
+          );
         }
         items[i] = fixed;
       }
@@ -699,17 +782,26 @@ class AssistantService {
   Future<AssistantReply> _answerPending(String text) async {
     final p = pending!;
     if (p.kind == PendingKind.batchReview) return _answerBatch(p, text);
-    if (p.kind == PendingKind.packingNeedInfo || p.kind == PendingKind.packingReview) {
+    if (p.kind == PendingKind.packingNeedInfo ||
+        p.kind == PendingKind.packingReview) {
       final kind = rules.confirmReply(text).kind;
       if (kind == ConfirmKind.no) return _cancelled();
-      if (kind == ConfirmKind.yes && p.kind == PendingKind.packingReview) return _confirm(p);
+      if (kind == ConfirmKind.yes && p.kind == PendingKind.packingReview) {
+        return _confirm(p);
+      }
       // Anything else adds or corrects details; a change is always read back.
-      return _startPacking(text, base: p.packing, forceConfirm: p.kind == PendingKind.packingReview);
+      return _startPacking(
+        text,
+        base: p.packing,
+        forceConfirm: p.kind == PendingKind.packingReview,
+      );
     }
     if (p.kind == PendingKind.needSection) {
       final sec = AssistantIntent.normalizeSection(RulesParser.normalize(text));
       if (sec == null) {
-        if (rules.confirmReply(text).kind == ConfirmKind.no) return _cancelled();
+        if (rules.confirmReply(text).kind == ConfirmKind.no) {
+          return _cancelled();
+        }
         return const AssistantReply(
           en: 'Please say the section name: Chips, Peri Peri, Nimko, Wafer or Chocolate.',
           ur: 'سیکشن کا نام بولیں: چپس، پیری پیری، نمکو، ویفر یا چاکلیٹ۔',
@@ -745,7 +837,10 @@ class AssistantService {
           }
         }
         // A correction is always read back again before saving.
-        return _review(d.copyWith(temperature: t, humidity: h), forceConfirm: true);
+        return _review(
+          d.copyWith(temperature: t, humidity: h),
+          forceConfirm: true,
+        );
       case ConfirmKind.unclear:
         return _repeat(p);
     }
@@ -795,8 +890,12 @@ class AssistantService {
         final on = p.kind == PendingKind.fastModeOn;
         await store.setMeta(fastModeKey, on ? '1' : '0');
         return AssistantReply(
-          en: on ? 'Fast mode is on.' : 'Fast mode is off. I will read back every reading.',
-          ur: on ? 'فاسٹ موڈ آن ہو گیا۔' : 'فاسٹ موڈ بند۔ ہر ریڈنگ پہلے سناؤں گا۔',
+          en: on
+              ? 'Fast mode is on.'
+              : 'Fast mode is off. I will read back every reading.',
+          ur: on
+              ? 'فاسٹ موڈ آن ہو گیا۔'
+              : 'فاسٹ موڈ بند۔ ہر ریڈنگ پہلے سناؤں گا۔',
           source: AnswerSource.rules,
         );
       case PendingKind.undo:
@@ -860,10 +959,10 @@ class AssistantService {
   }
 
   AssistantReply _nothingToUndo() => const AssistantReply(
-        en: 'There is nothing to undo.',
-        ur: 'واپس لینے کے لیے کچھ نہیں ہے۔',
-        source: AnswerSource.rules,
-      );
+    en: 'There is nothing to undo.',
+    ur: 'واپس لینے کے لیے کچھ نہیں ہے۔',
+    source: AnswerSource.rules,
+  );
 
   AssistantReply _cancelled() {
     final saved = pending?.savedBefore ?? 0;
@@ -910,14 +1009,23 @@ class AssistantService {
   Future<void> _save(ThDraft d, {required String confirmedBy}) async {
     _lastPackingId = null;
     final now = _clock();
-    final day = d.shift == 'night' ? shiftDay(now, _shiftTimes) : TempHumidityReport.dayOf(now);
-    final existing = store.thReports().where((r) =>
-        r.sectionId == d.sectionId && r.shift == d.shift && _sameDay(r.date, day));
+    final day = d.shift == 'night'
+        ? shiftDay(now, _shiftTimes)
+        : TempHumidityReport.dayOf(now);
+    final existing = store.thReports().where(
+      (r) =>
+          r.sectionId == d.sectionId &&
+          r.shift == d.shift &&
+          _sameDay(r.date, day),
+    );
     // A full report (server limit) gets a new one instead of another row.
-    final open = existing.where((r) => r.rows.length < TempHumidityReport.maxRows);
+    final open = existing.where(
+      (r) => r.rows.length < TempHumidityReport.maxRows,
+    );
     final before = open.isEmpty ? null : open.first;
     final row = TempHumidityRow(
-      time: '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+      time:
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
       temperature: d.temperature,
       humidity: d.humidity,
       section: _nameEn(d.sectionId),
@@ -939,7 +1047,11 @@ class AssistantService {
             updatedAt: now,
             ownerUid: store.userId.isEmpty ? null : store.userId,
           )
-        : before.copyWith(rows: [...before.rows, row], updatedAt: now, isSynced: false);
+        : before.copyWith(
+            rows: [...before.rows, row],
+            updatedAt: now,
+            isSynced: false,
+          );
     await store.saveThReport(report);
     _lastSave = (reportId: report.id, before: before);
   }
@@ -980,17 +1092,25 @@ class AssistantService {
 
   String _readbackEn(ThDraft d, Map<String, String> st) {
     final parts = <String>[
-      if (d.temperature != null) 'temperature ${_fmt(d.temperature!)}°C (${st['temperature']})',
-      if (d.humidity != null) 'humidity ${_fmt(d.humidity!)}% (${st['humidity']})',
+      if (d.temperature != null)
+        'temperature ${_fmt(d.temperature!)}°C (${st['temperature']})',
+      if (d.humidity != null)
+        'humidity ${_fmt(d.humidity!)}% (${st['humidity']})',
     ];
     return '${_nameEn(d.sectionId)}, ${_shiftEn(d.shift)} shift: ${parts.join(', ')}';
   }
 
   String _readbackUr(ThDraft d, Map<String, String> st) {
-    String c(String? s) => s == 'green' ? 'سبز' : s == 'yellow' ? 'پیلا' : 'سرخ';
+    String c(String? s) => s == 'green'
+        ? 'سبز'
+        : s == 'yellow'
+        ? 'پیلا'
+        : 'سرخ';
     final parts = <String>[
-      if (d.temperature != null) 'ٹمپریچر ${_fmt(d.temperature!)} ڈگری (${c(st['temperature'])})',
-      if (d.humidity != null) 'ہیومیڈیٹی ${_fmt(d.humidity!)} فیصد (${c(st['humidity'])})',
+      if (d.temperature != null)
+        'ٹمپریچر ${_fmt(d.temperature!)} ڈگری (${c(st['temperature'])})',
+      if (d.humidity != null)
+        'ہیومیڈیٹی ${_fmt(d.humidity!)} فیصد (${c(st['humidity'])})',
     ];
     return '${_nameUr(d.sectionId)}، ${_shiftUr(d.shift)} شفٹ: ${parts.join('، ')}';
   }
@@ -1003,7 +1123,10 @@ class AssistantService {
     final sec = intent.section;
     final needsSection = screen == 'entries' || screen == 'temp_humidity';
     final label = switch (screen) {
-      'temp_humidity' => ('temperature & humidity sheet', 'ٹمپریچر اور ہیومیڈیٹی شیٹ'),
+      'temp_humidity' => (
+        'temperature & humidity sheet',
+        'ٹمپریچر اور ہیومیڈیٹی شیٹ',
+      ),
       'settings' => ('settings', 'سیٹنگز'),
       'automations' => ('automations', 'آٹومیشنز'),
       'extraction' => ('paper form scanner', 'کاغذی فارم اسکینر'),
@@ -1031,7 +1154,10 @@ class AssistantService {
     final today = DateTime(now.year, now.month, now.day);
     return switch (period) {
       'yesterday' => (today.subtract(const Duration(days: 1)), today),
-      'week' => (today.subtract(const Duration(days: 6)), today.add(const Duration(days: 1))),
+      'week' => (
+        today.subtract(const Duration(days: 6)),
+        today.add(const Duration(days: 1)),
+      ),
       _ => (today, today.add(const Duration(days: 1))),
     };
   }
@@ -1042,19 +1168,39 @@ class AssistantService {
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  static String _periodEn(String p) =>
-      p == 'yesterday' ? 'Yesterday' : p == 'week' ? 'In the last 7 days' : 'Today';
-  static String _periodUr(String p) =>
-      p == 'yesterday' ? 'کل' : p == 'week' ? 'پچھلے 7 دنوں میں' : 'آج';
+  static String _periodEn(String p) => p == 'yesterday'
+      ? 'Yesterday'
+      : p == 'week'
+      ? 'In the last 7 days'
+      : 'Today';
+  static String _periodUr(String p) => p == 'yesterday'
+      ? 'کل'
+      : p == 'week'
+      ? 'پچھلے 7 دنوں میں'
+      : 'آج';
 
   static const _lastEntryWords = [
-    'last entry', 'aakhri entry', 'akhri entry', 'pichli entry', 'latest entry',
-    'آخری انٹری', 'پچھلی انٹری',
+    'last entry',
+    'aakhri entry',
+    'akhri entry',
+    'pichli entry',
+    'latest entry',
+    'آخری انٹری',
+    'پچھلی انٹری',
   ];
   static const _listWords = [
-    'kaun si products', 'konsi products', 'kon si products', 'which products',
-    'list products', 'products batao', 'kitni machines', 'which machines',
-    'machines batao', 'kaun si machines', 'پروڈکٹس', 'مشینیں',
+    'kaun si products',
+    'konsi products',
+    'kon si products',
+    'which products',
+    'list products',
+    'products batao',
+    'kitni machines',
+    'which machines',
+    'machines batao',
+    'kaun si machines',
+    'پروڈکٹس',
+    'مشینیں',
   ];
 
   /// "Aakhri entry kya thi?": the newest packing check and reading.
@@ -1069,7 +1215,8 @@ class AssistantService {
       );
     }
     final e = entries.first;
-    final when = '${e.createdAt.day}/${e.createdAt.month} ${e.createdAt.hour.toString().padLeft(2, '0')}:${e.createdAt.minute.toString().padLeft(2, '0')}';
+    final when =
+        '${e.createdAt.day}/${e.createdAt.month} ${e.createdAt.hour.toString().padLeft(2, '0')}:${e.createdAt.minute.toString().padLeft(2, '0')}';
     return AssistantReply(
       en: 'Last entry: ${_nameEn(e.section)}, machine ${e.machineNumber}, ${e.productName}, by ${e.operatorName} at $when. Weight ${e.weightStatus}, leakage ${e.leakageStatus}.',
       ur: 'آخری انٹری: ${_nameUr(e.section)}، مشین ${e.machineNumber}، ${e.productName}، ${e.operatorName} نے $when پر کی۔',
@@ -1082,20 +1229,30 @@ class AssistantService {
   AssistantReply _listCatalogue(String norm) {
     final section = AssistantIntent.normalizeSection(norm);
     if (norm.contains('machine') || norm.contains('مشین')) {
-      final ms = store.machines().where((m) => m.isActive && (section == null || m.section == section)).toList();
+      final ms = store
+          .machines()
+          .where((m) => m.isActive && (section == null || m.section == section))
+          .toList();
       final by = <String, int>{};
       for (final m in ms) {
         by[m.section] = (by[m.section] ?? 0) + 1;
       }
-      final en = by.entries.map((e) => '${_nameEn(e.key)} ${e.value}').join(', ');
-      final ur = by.entries.map((e) => '${_nameUr(e.key)} ${e.value}').join('، ');
+      final en = by.entries
+          .map((e) => '${_nameEn(e.key)} ${e.value}')
+          .join(', ');
+      final ur = by.entries
+          .map((e) => '${_nameUr(e.key)} ${e.value}')
+          .join('، ');
       return AssistantReply(
         en: '${ms.length} machines: $en.',
         ur: '${ms.length} مشینیں: $ur۔',
         source: AnswerSource.rules,
       );
     }
-    final ps = store.products().where((p) => p.isActive && (section == null || p.section == section)).toList();
+    final ps = store
+        .products()
+        .where((p) => p.isActive && (section == null || p.section == section))
+        .toList();
     final names = ps.take(8).map((p) => p.name).join(', ');
     final more = ps.length > 8 ? ' and ${ps.length - 8} more' : '';
     return AssistantReply(
@@ -1116,13 +1273,23 @@ class AssistantService {
     AnswerSource source = AnswerSource.rules,
     bool forceConfirm = false,
   }) async {
-    final hintSection = base?.sectionId ??
+    final hintSection =
+        base?.sectionId ??
         AssistantIntent.normalizeSection(RulesParser.normalize(text));
-    final heard = packingVoice.parse(text, products: store.products(), sectionId: hintSection);
+    final heard = packingVoice.parse(
+      text,
+      products: store.products(),
+      sectionId: hintSection,
+    );
     var d = (base ?? const PackingDraft()).merge(heard);
     if (d.product == null && d.sectionId != null) {
-      final pool = store.products().where((p) => p.isActive && p.section == d.sectionId).toList();
-      d = d.withProduct(PackingVoice.matchProduct(RulesParser.normalize(text), pool));
+      final pool = store
+          .products()
+          .where((p) => p.isActive && p.section == d.sectionId)
+          .toList();
+      d = d.withProduct(
+        PackingVoice.matchProduct(RulesParser.normalize(text), pool),
+      );
     }
     final missing = packingVoice.missing(d).toList();
     if (d.machineNumber != null &&
@@ -1160,41 +1327,48 @@ class AssistantService {
     );
   }
 
-  AssistantReply _askPacking(PackingDraft d, String missing, AnswerSource source) {
+  AssistantReply _askPacking(
+    PackingDraft d,
+    String missing,
+    AnswerSource source,
+  ) {
     final products = store
         .products()
-        .where((p) => p.isActive && (d.sectionId == null || p.section == d.sectionId))
+        .where(
+          (p) =>
+              p.isActive && (d.sectionId == null || p.section == d.sectionId),
+        )
         .take(4)
         .map((p) => p.name)
         .join(', ');
     final section = d.sectionId;
     final (String en, String ur) = switch (missing) {
       'section' => (
-          'Which section is this packing check for? Chips, Peri Peri, Nimko, Wafer or Chocolate.',
-          'یہ پیکنگ چیک کس سیکشن کا ہے؟ چپس، پیری پیری، نمکو، ویفر یا چاکلیٹ۔'
-        ),
+        'Which section is this packing check for? Chips, Peri Peri, Nimko, Wafer or Chocolate.',
+        'یہ پیکنگ چیک کس سیکشن کا ہے؟ چپس، پیری پیری، نمکو، ویفر یا چاکلیٹ۔',
+      ),
       'product' => (
-          'Which product? For example: $products.',
-          'کون سی پروڈکٹ؟ مثلاً: $products۔'
-        ),
+        'Which product? For example: $products.',
+        'کون سی پروڈکٹ؟ مثلاً: $products۔',
+      ),
       'machine' => (
-          'Which machine number${section == null ? '' : ' in ${_nameEn(section)}'}?',
-          '${section == null ? '' : '${_nameUr(section)} میں '}کون سی مشین نمبر؟'
-        ),
+        'Which machine number${section == null ? '' : ' in ${_nameEn(section)}'}?',
+        '${section == null ? '' : '${_nameUr(section)} میں '}کون سی مشین نمبر؟',
+      ),
       _ => (
-          'Say the pouch weights in grams, up to four, for example "weight 52 53 51 52".',
-          'پاؤچ کا وزن گرام میں بولیں، چار تک، مثلاً "وزن 52 53 51 52"۔'
-        ),
+        'Say the pouch weights in grams, up to four, for example "weight 52 53 51 52".',
+        'پاؤچ کا وزن گرام میں بولیں، چار تک، مثلاً "وزن 52 53 51 52"۔',
+      ),
     };
     return AssistantReply(en: en, ur: ur, source: source, pending: pending);
   }
 
   Map<String, String> _packingStatuses(PackingDraft d) => {
-        'weight': d.weightStatus(),
-        if (d.moistureStatus() != 'na') 'moisture': d.moistureStatus(),
-        'leakage': d.leakageOk == false ? 'red' : 'green',
-        'printing': d.printingOk == false ? 'red' : 'green',
-      };
+    'weight': d.weightStatus(),
+    if (d.moistureStatus() != 'na') 'moisture': d.moistureStatus(),
+    'leakage': d.leakageOk == false ? 'red' : 'green',
+    'printing': d.printingOk == false ? 'red' : 'green',
+  };
 
   static String _num(double v) =>
       v == v.roundToDouble() ? v.toInt().toString() : v.toString();
@@ -1255,7 +1429,8 @@ class AssistantService {
   }
 
   static String _nameEn(String id) => Sections.byId(id).name;
-  static String _nameUr(String id) => const {
+  static String _nameUr(String id) =>
+      const {
         'chips': 'چپس',
         'peri_peri': 'پیری پیری',
         'nimko': 'نمکو',

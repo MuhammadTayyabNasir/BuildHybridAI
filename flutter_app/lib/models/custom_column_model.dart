@@ -54,7 +54,7 @@ class CustomColumn {
   factory CustomColumn.fromJson(Map<String, dynamic> j) {
     final typeStr = j['type'] as String? ?? 'text';
     final type = CustomColumnType.values.firstWhere(
-          (t) => t.name == typeStr,
+      (t) => t.name == typeStr,
       orElse: () => CustomColumnType.text,
     );
     return CustomColumn(
@@ -71,7 +71,7 @@ class CustomColumn {
       id: map['id'] ?? '',
       heading: map['heading'] ?? '',
       type: CustomColumnType.values.firstWhere(
-            (e) => e.name == map['type'],
+        (e) => e.name == map['type'],
         orElse: () => CustomColumnType.text,
       ),
       options: List<String>.from(map['options'] ?? []),
@@ -95,14 +95,13 @@ class CustomColumn {
     CustomColumnType? type,
     List<String>? options,
     bool? isRequired,
-  }) =>
-      CustomColumn(
-        id: id,
-        heading: heading ?? this.heading,
-        type: type ?? this.type,
-        options: options ?? this.options,
-        isRequired: isRequired ?? this.isRequired,
-      );
+  }) => CustomColumn(
+    id: id,
+    heading: heading ?? this.heading,
+    type: type ?? this.type,
+    options: options ?? this.options,
+    isRequired: isRequired ?? this.isRequired,
+  );
 }
 
 class CustomColumnsService {
@@ -114,13 +113,12 @@ class CustomColumnsService {
     final raw = prefs.getStringList(_kKey) ?? [];
     return raw
         .map((s) {
-      try {
-        return CustomColumn.fromJson(
-            jsonDecode(s) as Map<String, dynamic>);
-      } catch (_) {
-        return null;
-      }
-    })
+          try {
+            return CustomColumn.fromJson(jsonDecode(s) as Map<String, dynamic>);
+          } catch (_) {
+            return null;
+          }
+        })
         .whereType<CustomColumn>()
         .toList();
   }

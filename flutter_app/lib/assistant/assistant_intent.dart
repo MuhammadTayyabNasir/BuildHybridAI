@@ -27,9 +27,9 @@ enum IntentType {
   final String wire;
 
   static IntentType fromWire(String? s) => IntentType.values.firstWhere(
-        (t) => t.wire == s,
-        orElse: () => IntentType.unknown,
-      );
+    (t) => t.wire == s,
+    orElse: () => IntentType.unknown,
+  );
 }
 
 /// Structured result of understanding one operator command.
@@ -113,7 +113,9 @@ class AssistantIntent {
     if (l.startsWith('morn') || l.contains('subah') || l.contains('din')) {
       return 'morning';
     }
-    if (l.startsWith('night') || l.startsWith('even') || l.contains('raat') ||
+    if (l.startsWith('night') ||
+        l.startsWith('even') ||
+        l.contains('raat') ||
         l.contains('shaam')) {
       return 'night';
     }

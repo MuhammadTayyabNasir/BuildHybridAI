@@ -35,11 +35,19 @@ Future<void> _onCreate(Database db, int version) async {
     )
   ''');
   await db.execute('CREATE INDEX idx_entries_section ON entries(section)');
-  await db.execute('CREATE INDEX idx_entries_created_at ON entries(created_at)');
+  await db.execute(
+    'CREATE INDEX idx_entries_created_at ON entries(created_at)',
+  );
   await db.execute('CREATE INDEX idx_entries_is_synced ON entries(is_synced)');
-  await db.execute('CREATE TABLE products (id TEXT PRIMARY KEY, data TEXT NOT NULL)');
-  await db.execute('CREATE TABLE machines (id TEXT PRIMARY KEY, data TEXT NOT NULL)');
-  await db.execute('CREATE TABLE kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  await db.execute(
+    'CREATE TABLE products (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
+  );
+  await db.execute(
+    'CREATE TABLE machines (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
+  );
+  await db.execute(
+    'CREATE TABLE kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  );
   await db.execute('CREATE TABLE pending_deletes (id TEXT PRIMARY KEY)');
   await _createTempHumidityTable(db);
 }
@@ -55,8 +63,12 @@ Future<void> _createTempHumidityTable(Database db) async {
       data TEXT NOT NULL
     )
   ''');
-  await db.execute('CREATE INDEX IF NOT EXISTS idx_th_section ON temp_humidity(section_id)');
-  await db.execute('CREATE INDEX IF NOT EXISTS idx_th_date ON temp_humidity(date)');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_th_section ON temp_humidity(section_id)',
+  );
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_th_date ON temp_humidity(date)',
+  );
 }
 
 class SqliteLocalDb implements LocalDb {
@@ -77,7 +89,11 @@ class SqliteLocalDb implements LocalDb {
       _db.transaction((txn) async {
         await txn.delete(table);
         for (final r in rows) {
-          await txn.insert(table, r, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert(
+            table,
+            r,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
         }
       });
 

@@ -29,11 +29,14 @@ class Dabba extends StatefulWidget {
 }
 
 class _DabbaState extends State<Dabba> with TickerProviderStateMixin {
-  late final AnimationController _loop =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
-        ..repeat();
-  late final AnimationController _blink =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+  );
   final _rand = math.Random();
 
   @override
@@ -43,13 +46,16 @@ class _DabbaState extends State<Dabba> with TickerProviderStateMixin {
   }
 
   void _scheduleBlink() {
-    Future<void>.delayed(Duration(milliseconds: 1800 + _rand.nextInt(2600)), () async {
-      if (!mounted) return;
-      await _blink.forward();
-      if (!mounted) return;
-      await _blink.reverse();
-      _scheduleBlink();
-    });
+    Future<void>.delayed(
+      Duration(milliseconds: 1800 + _rand.nextInt(2600)),
+      () async {
+        if (!mounted) return;
+        await _blink.forward();
+        if (!mounted) return;
+        await _blink.reverse();
+        _scheduleBlink();
+      },
+    );
   }
 
   @override
@@ -61,23 +67,23 @@ class _DabbaState extends State<Dabba> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Dabba, the PMA assistant, ${widget.mood.name}',
-        child: RepaintBoundary(
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_loop, _blink]),
-              builder: (_, _) => CustomPaint(
-                painter: _DabbaPainter(
-                  t: _loop.value,
-                  blink: _blink.value,
-                  mood: widget.mood,
-                ),
-              ),
+    label: 'Dabba, the PMA assistant, ${widget.mood.name}',
+    child: RepaintBoundary(
+      child: SizedBox.square(
+        dimension: widget.size,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_loop, _blink]),
+          builder: (_, _) => CustomPaint(
+            painter: _DabbaPainter(
+              t: _loop.value,
+              blink: _blink.value,
+              mood: widget.mood,
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _DabbaPainter extends CustomPainter {
@@ -124,8 +130,8 @@ class _DabbaPainter extends CustomPainter {
     final armSwing = mood == DabbaMood.speaking
         ? 8 * math.sin(t * 6 * math.pi)
         : mood == DabbaMood.happy
-            ? -18.0
-            : 3 * wave;
+        ? -18.0
+        : 3 * wave;
     final arm = Paint()
       ..color = _dark
       ..strokeWidth = 4
@@ -138,8 +144,20 @@ class _DabbaPainter extends CustomPainter {
 
     // Feet
     final foot = Paint()..color = _dark;
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(33, 82, 12, 6), const Radius.circular(3)), foot);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(55, 82, 12, 6), const Radius.circular(3)), foot);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(33, 82, 12, 6),
+        const Radius.circular(3),
+      ),
+      foot,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(55, 82, 12, 6),
+        const Radius.circular(3),
+      ),
+      foot,
+    );
 
     // Body: front face + right side + top
     final outline = Paint()
@@ -156,7 +174,10 @@ class _DabbaPainter extends CustomPainter {
     canvas.drawPath(sidePath, Paint()..color = side);
     canvas.drawPath(sidePath, outline);
 
-    final frontRect = RRect.fromRectAndRadius(const Rect.fromLTWH(24, 40, 48, 44), const Radius.circular(5));
+    final frontRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(24, 40, 48, 44),
+      const Radius.circular(5),
+    );
     canvas.drawRRect(
       frontRect,
       Paint()
@@ -173,8 +194,18 @@ class _DabbaPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.55)
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
-    canvas.drawPath(Path()..moveTo(75, 48)..lineTo(75, 58)..lineTo(78, 61), circuit);
-    canvas.drawCircle(const Offset(78, 61), 1.3, Paint()..color = Colors.white70);
+    canvas.drawPath(
+      Path()
+        ..moveTo(75, 48)
+        ..lineTo(75, 58)
+        ..lineTo(78, 61),
+      circuit,
+    );
+    canvas.drawCircle(
+      const Offset(78, 61),
+      1.3,
+      Paint()..color = Colors.white70,
+    );
 
     // Lid flaps: lift when listening / happy
     final lift = switch (mood) {
@@ -183,8 +214,22 @@ class _DabbaPainter extends CustomPainter {
       DabbaMood.sleeping => 0.0,
       _ => 4 + 1.5 * wave,
     };
-    _flap(canvas, const Offset(24, 40), const Offset(48, 40), -lift, top, outline);
-    _flap(canvas, const Offset(48, 40), const Offset(72, 40), lift, top, outline);
+    _flap(
+      canvas,
+      const Offset(24, 40),
+      const Offset(48, 40),
+      -lift,
+      top,
+      outline,
+    );
+    _flap(
+      canvas,
+      const Offset(48, 40),
+      const Offset(72, 40),
+      lift,
+      top,
+      outline,
+    );
     // back lid edge to the side
     canvas.drawPath(
       Path()
@@ -204,32 +249,57 @@ class _DabbaPainter extends CustomPainter {
       DabbaMood.sleeping => 0.15,
       _ => 0.5,
     };
-    canvas.drawCircle(antennaTop, 7 * glow + 2,
-        Paint()..color = (worried ? Pma.bad : Pma.sun).withValues(alpha: 0.25 * glow));
-    canvas.drawCircle(antennaTop, 4, Paint()..color = worried ? Pma.bad : Pma.flame);
-    canvas.drawCircle(antennaTop.translate(-1.2, -1.2), 1.2, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      antennaTop,
+      7 * glow + 2,
+      Paint()
+        ..color = (worried ? Pma.bad : Pma.sun).withValues(alpha: 0.25 * glow),
+    );
+    canvas.drawCircle(
+      antennaTop,
+      4,
+      Paint()..color = worried ? Pma.bad : Pma.flame,
+    );
+    canvas.drawCircle(
+      antennaTop.translate(-1.2, -1.2),
+      1.2,
+      Paint()..color = Colors.white,
+    );
 
     // Face plate
-    final face = RRect.fromRectAndRadius(const Rect.fromLTWH(31, 50, 34, 24), const Radius.circular(8));
+    final face = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(31, 50, 34, 24),
+      const Radius.circular(8),
+    );
     canvas.drawRRect(face, Paint()..color = _dark);
 
     // Eyes
-    final look = mood == DabbaMood.thinking ? const Offset(1.5, -2.5) : Offset(1.2 * wave, 0);
+    final look = mood == DabbaMood.thinking
+        ? const Offset(1.5, -2.5)
+        : Offset(1.2 * wave, 0);
     final closed = mood == DabbaMood.sleeping ? 1.0 : blink;
     final eyePaint = Paint()..color = const Color(0xFF7CF5D6);
     for (final cx in [41.0, 55.0]) {
       final c = Offset(cx, 59) + look;
       if (mood == DabbaMood.happy) {
-        canvas.drawArc(Rect.fromCenter(center: c.translate(0, 1.5), width: 7, height: 6), math.pi, math.pi, false,
-            Paint()
-              ..color = eyePaint.color
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..strokeCap = StrokeCap.round);
+        canvas.drawArc(
+          Rect.fromCenter(center: c.translate(0, 1.5), width: 7, height: 6),
+          math.pi,
+          math.pi,
+          false,
+          Paint()
+            ..color = eyePaint.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round,
+        );
       } else {
         final h = 6.5 * (1 - closed) + 0.8;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 5.5, height: h), const Radius.circular(3)),
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c, width: 5.5, height: h),
+            const Radius.circular(3),
+          ),
           eyePaint,
         );
       }
@@ -252,24 +322,45 @@ class _DabbaPainter extends CustomPainter {
     switch (mood) {
       case DabbaMood.speaking:
         final open = 1 + 3.5 * math.sin(t * 10 * math.pi).abs();
-        canvas.drawOval(Rect.fromCenter(center: const Offset(48, 68.5), width: 7, height: open),
-            Paint()..color = eyePaint.color);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: const Offset(48, 68.5),
+            width: 7,
+            height: open,
+          ),
+          Paint()..color = eyePaint.color,
+        );
       case DabbaMood.worried:
-        canvas.drawArc(Rect.fromCenter(center: const Offset(48, 71), width: 8, height: 4), math.pi, math.pi, false, mouth);
+        canvas.drawArc(
+          Rect.fromCenter(center: const Offset(48, 71), width: 8, height: 4),
+          math.pi,
+          math.pi,
+          false,
+          mouth,
+        );
       case DabbaMood.thinking:
         canvas.drawLine(const Offset(45, 68.5), const Offset(51, 68.5), mouth);
       case DabbaMood.sleeping:
         canvas.drawLine(const Offset(46, 68.5), const Offset(50, 68.5), mouth);
       default:
-        canvas.drawArc(Rect.fromCenter(center: const Offset(48, 66.5), width: 9, height: 5), 0.15, math.pi - 0.3, false, mouth);
+        canvas.drawArc(
+          Rect.fromCenter(center: const Offset(48, 66.5), width: 9, height: 5),
+          0.15,
+          math.pi - 0.3,
+          false,
+          mouth,
+        );
     }
 
     // Mood extras
     if (mood == DabbaMood.thinking) {
       for (var i = 0; i < 3; i++) {
         final a = t * 2 * math.pi + i * 2 * math.pi / 3;
-        canvas.drawCircle(antennaTop + Offset(9 * math.cos(a), 5 * math.sin(a)), 1.8,
-            Paint()..color = Pma.flame.withValues(alpha: 0.4 + 0.2 * i));
+        canvas.drawCircle(
+          antennaTop + Offset(9 * math.cos(a), 5 * math.sin(a)),
+          1.8,
+          Paint()..color = Pma.flame.withValues(alpha: 0.4 + 0.2 * i),
+        );
       }
     }
     if (mood == DabbaMood.speaking || mood == DabbaMood.listening) {
@@ -282,16 +373,28 @@ class _DabbaPainter extends CustomPainter {
         final p = (t * 2 + i * 0.5) % 1;
         final r = 6 + 8 * p;
         w.color = Pma.flame.withValues(alpha: 0.7 * (1 - p));
-        final c = mood == DabbaMood.speaking ? const Offset(88, 50) : const Offset(10, 50);
+        final c = mood == DabbaMood.speaking
+            ? const Offset(88, 50)
+            : const Offset(10, 50);
         final start = mood == DabbaMood.speaking ? -0.6 : math.pi - 0.6;
-        canvas.drawArc(Rect.fromCircle(center: c, radius: r), start, 1.2, false, w);
+        canvas.drawArc(
+          Rect.fromCircle(center: c, radius: r),
+          start,
+          1.2,
+          false,
+          w,
+        );
       }
     }
     if (mood == DabbaMood.sleeping) {
       final z = TextPainter(
         text: TextSpan(
           text: 'z',
-          style: TextStyle(fontSize: 9 + 3 * t, color: Pma.inkSoft.withValues(alpha: 1 - t), fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: 9 + 3 * t,
+            color: Pma.inkSoft.withValues(alpha: 1 - t),
+            fontWeight: FontWeight.w800,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -301,13 +404,24 @@ class _DabbaPainter extends CustomPainter {
       final sp = Paint()..color = Pma.sun;
       for (var i = 0; i < 4; i++) {
         final a = i * math.pi / 2 + t * math.pi;
-        canvas.drawCircle(const Offset(48, 30) + Offset(30 * math.cos(a), 14 * math.sin(a)), 1.6, sp);
+        canvas.drawCircle(
+          const Offset(48, 30) + Offset(30 * math.cos(a), 14 * math.sin(a)),
+          1.6,
+          sp,
+        );
       }
     }
     canvas.restore();
   }
 
-  void _flap(Canvas c, Offset a, Offset b, double lift, Color color, Paint outline) {
+  void _flap(
+    Canvas c,
+    Offset a,
+    Offset b,
+    double lift,
+    Color color,
+    Paint outline,
+  ) {
     final mid = Offset((a.dx + b.dx) / 2, a.dy);
     final tip = mid.translate(lift * 0.35, -8 - lift.abs() * 0.6);
     final p = Path()
@@ -340,30 +454,37 @@ class DabbaSays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Dabba(mood: mood, size: size),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Container(
-              margin: EdgeInsets.only(bottom: size * 0.45),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(18),
-                  topRight: Radius.circular(18),
-                  bottomRight: Radius.circular(18),
-                  bottomLeft: Radius.circular(4),
-                ),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4)),
-                ],
-              ),
-              child: Text(message, style: const TextStyle(color: Pma.ink, height: 1.3)),
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Dabba(mood: mood, size: size),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Container(
+          margin: EdgeInsets.only(bottom: size * 0.45),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(18),
+              bottomRight: Radius.circular(18),
+              bottomLeft: Radius.circular(4),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      );
+          child: Text(
+            message,
+            style: const TextStyle(color: Pma.ink, height: 1.3),
+          ),
+        ),
+      ),
+    ],
+  );
 }

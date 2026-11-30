@@ -34,10 +34,13 @@ class ReviewGridScreen extends StatefulWidget {
 }
 
 class _ReviewGridScreenState extends State<ReviewGridScreen> {
-  late String _section = widget.initialSection ??
+  late String _section =
+      widget.initialSection ??
       AssistantIntent.normalizeSection(widget.pages.firstOrNull?.product) ??
       Sections.ids.first;
-  late String _shift = RowToEntry.normShift(widget.pages.firstOrNull?.shift ?? '');
+  late String _shift = RowToEntry.normShift(
+    widget.pages.firstOrNull?.shift ?? '',
+  );
   late final List<({ExtractedPage page, ExtractedRow row})> _rows = [
     for (final p in widget.pages)
       for (final r in p.rows) (page: p, row: r),
@@ -54,12 +57,20 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          keyboardType: c.numeric ? const TextInputType.numberWithOptions(decimal: true) : null,
+          keyboardType: c.numeric
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : null,
           onSubmitted: (s) => Navigator.pop(ctx, s),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('OK')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('OK'),
+          ),
         ],
       ),
     );
@@ -72,8 +83,14 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
     return RowToEntry(
       sectionId: _section,
       shift: _shift,
-      products: Provider.of<ProductsProvider>(context, listen: watch).allProducts,
-      machines: Provider.of<MachinesProvider>(context, listen: watch).allMachines,
+      products: Provider.of<ProductsProvider>(
+        context,
+        listen: watch,
+      ).allProducts,
+      machines: Provider.of<MachinesProvider>(
+        context,
+        listen: watch,
+      ).allMachines,
       operatorId: user?.id ?? '',
       operatorName: user?.username ?? '',
       sourceLabel: widget.sourceLabel,
@@ -104,7 +121,9 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
     final n = await context.read<EntriesProvider>().addEntries(entries);
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Saved $n packing entries.')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Saved $n packing entries.')));
     Navigator.of(context).pop(true);
   }
 
@@ -112,14 +131,15 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
   Widget build(BuildContext context) {
     final issues = _issues(_converter(context, watch: true));
     final dittos = _rows.fold<int>(
-        0, (n, r) => n + r.row.origin.values.where((o) => o == CellOrigin.ditto).length);
+      0,
+      (n, r) =>
+          n + r.row.origin.values.where((o) => o == CellOrigin.ditto).length,
+    );
     final keep = _rows.length - _skip.length;
 
     return Scaffold(
       backgroundColor: Pma.canvas,
-      appBar: PmaAppBar(
-        title: const Text('Review extracted rows'),
-      ),
+      appBar: PmaAppBar(title: const Text('Review extracted rows')),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -132,11 +152,19 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
             onPressed: _saving || keep == 0 || issues.isNotEmpty ? null : _save,
             icon: _saving
                 ? const SizedBox(
-                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
                 : const Icon(Icons.save_alt),
-            label: Text(issues.isEmpty
-                ? 'Save $keep entries'
-                : 'Fix or skip ${issues.length} rows to save'),
+            label: Text(
+              issues.isEmpty
+                  ? 'Save $keep entries'
+                  : 'Fix or skip ${issues.length} rows to save',
+            ),
           ),
         ),
       ),
@@ -144,38 +172,57 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Row(children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _section,
-                  decoration: const InputDecoration(labelText: 'Section'),
-                  items: [
-                    for (final s in Sections.all) DropdownMenuItem(value: s.id, child: Text(s.name)),
-                  ],
-                  onChanged: (v) => setState(() => _section = v ?? _section),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _section,
+                    decoration: const InputDecoration(labelText: 'Section'),
+                    items: [
+                      for (final s in Sections.all)
+                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                    ],
+                    onChanged: (v) => setState(() => _section = v ?? _section),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _shift,
-                  decoration: const InputDecoration(labelText: 'Shift'),
-                  items: const [
-                    DropdownMenuItem(value: 'morning', child: Text('Morning (A)')),
-                    DropdownMenuItem(value: 'night', child: Text('Night (B)')),
-                  ],
-                  onChanged: (v) => setState(() => _shift = v ?? _shift),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _shift,
+                    decoration: const InputDecoration(labelText: 'Shift'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'morning',
+                        child: Text('Morning (A)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'night',
+                        child: Text('Night (B)'),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _shift = v ?? _shift),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(spacing: 8, runSpacing: 6, children: [
-              TrendPill(label: '${_rows.length} rows · ${widget.pages.length} pages', color: Pma.ink),
-              TrendPill(label: '$dittos ditto cells filled', color: Pma.warn),
-              const Text('Tap a cell to fix it.', style: TextStyle(color: Pma.inkSoft, fontSize: 12)),
-            ]),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                TrendPill(
+                  label: '${_rows.length} rows · ${widget.pages.length} pages',
+                  color: Pma.ink,
+                ),
+                TrendPill(label: '$dittos ditto cells filled', color: Pma.warn),
+                const Text(
+                  'Tap a cell to fix it.',
+                  style: TextStyle(color: Pma.inkSoft, fontSize: 12),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -188,34 +235,49 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
                   dataRowMinHeight: 40,
                   dataRowMaxHeight: issues.isEmpty ? 48 : double.infinity,
                   columnSpacing: 14,
-                  headingRowColor: WidgetStatePropertyAll(Pma.flame.withValues(alpha: 0.10)),
+                  headingRowColor: WidgetStatePropertyAll(
+                    Pma.flame.withValues(alpha: 0.10),
+                  ),
                   columns: [
                     const DataColumn(label: Text('Use')),
                     const DataColumn(label: Text('Pg')),
-                    if (issues.isNotEmpty) const DataColumn(label: Text('Validation')),
-                    for (final c in FormColumn.values) DataColumn(label: Text(c.label)),
+                    if (issues.isNotEmpty)
+                      const DataColumn(label: Text('Validation')),
+                    for (final c in FormColumn.values)
+                      DataColumn(label: Text(c.label)),
                   ],
                   rows: [
                     for (var i = 0; i < _rows.length; i++)
                       DataRow(
-                        color: WidgetStatePropertyAll(issues.containsKey(i)
-                            ? Pma.bad.withValues(alpha: 0.06)
-                            : _skip.contains(i)
-                                ? Colors.black.withValues(alpha: 0.04)
-                                : null),
+                        color: WidgetStatePropertyAll(
+                          issues.containsKey(i)
+                              ? Pma.bad.withValues(alpha: 0.06)
+                              : _skip.contains(i)
+                              ? Colors.black.withValues(alpha: 0.04)
+                              : null,
+                        ),
                         cells: [
-                          DataCell(Checkbox(
-                            value: !_skip.contains(i),
-                            onChanged: (v) => setState(() => v == true ? _skip.remove(i) : _skip.add(i)),
-                          )),
+                          DataCell(
+                            Checkbox(
+                              value: !_skip.contains(i),
+                              onChanged: (v) => setState(
+                                () =>
+                                    v == true ? _skip.remove(i) : _skip.add(i),
+                              ),
+                            ),
+                          ),
                           DataCell(Text('${_rows[i].page.page}')),
                           if (issues.isNotEmpty)
-                            DataCell(SizedBox(
-                              width: 220,
-                              child: Text(
-                                issues[i] == null ? '' : 'Row ${i + 1}: ${issues[i]!.join(' ')}',
+                            DataCell(
+                              SizedBox(
+                                width: 220,
+                                child: Text(
+                                  issues[i] == null
+                                      ? ''
+                                      : 'Row ${i + 1}: ${issues[i]!.join(' ')}',
+                                ),
                               ),
-                            )),
+                            ),
                           for (final c in FormColumn.values) _cell(i, c),
                         ],
                       ),
@@ -241,17 +303,19 @@ class _ReviewGridScreenState extends State<ReviewGridScreen> {
           color: bad
               ? Pma.bad.withValues(alpha: 0.15)
               : origin == CellOrigin.ditto
-                  ? Pma.warn.withValues(alpha: 0.18)
-                  : origin == CellOrigin.edited
-                      ? Pma.good.withValues(alpha: 0.15)
-                      : null,
+              ? Pma.warn.withValues(alpha: 0.18)
+              : origin == CellOrigin.edited
+              ? Pma.good.withValues(alpha: 0.15)
+              : null,
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Text(v.isEmpty ? '—' : v,
-            style: TextStyle(
-              color: v.isEmpty ? Pma.inkSoft : Pma.ink,
-              fontStyle: origin == CellOrigin.ditto ? FontStyle.italic : null,
-            )),
+        child: Text(
+          v.isEmpty ? '—' : v,
+          style: TextStyle(
+            color: v.isEmpty ? Pma.inkSoft : Pma.ink,
+            fontStyle: origin == CellOrigin.ditto ? FontStyle.italic : null,
+          ),
+        ),
       ),
       onTap: () => _editCell(i, c),
     );

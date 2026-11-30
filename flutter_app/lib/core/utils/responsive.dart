@@ -19,8 +19,12 @@ class R {
       MediaQuery.of(ctx).size.width >= _desktop;
 
   /// Pick a value based on screen tier.
-  static T v<T>(BuildContext ctx,
-      {required T mobile, required T tablet, required T desktop}) {
+  static T v<T>(
+    BuildContext ctx, {
+    required T mobile,
+    required T tablet,
+    required T desktop,
+  }) {
     if (isDesktop(ctx)) return desktop;
     if (isTablet(ctx)) return tablet;
     return mobile;
@@ -32,9 +36,9 @@ class R {
 
   /// Symmetric page padding.
   static EdgeInsets pagePad(BuildContext ctx) => EdgeInsets.symmetric(
-        horizontal: hPad(ctx),
-        vertical: v<double>(ctx, mobile: 12, tablet: 16, desktop: 20),
-      );
+    horizontal: hPad(ctx),
+    vertical: v<double>(ctx, mobile: 12, tablet: 16, desktop: 20),
+  );
 
   /// Max width for centered content areas.
   static double maxWidth(BuildContext ctx) =>

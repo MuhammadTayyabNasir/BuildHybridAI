@@ -11,10 +11,13 @@ class ThThresholdService {
   static const _collection = 'th_thresholds';
   static const _cacheKeyPrefix = 'th_threshold_cache_';
 
-  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId);
+  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: FirebaseConfig.databaseId,
+  );
 
   final ValueNotifier<Map<String, ThThreshold>> current =
-  ValueNotifier<Map<String, ThThreshold>>({});
+      ValueNotifier<Map<String, ThThreshold>>({});
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
@@ -22,16 +25,22 @@ class ThThresholdService {
     await _loadFromCache();
 
     // Native gRPC real-time listener (works seamlessly on Mobile & Windows)
-    _sub ??= _db.collection(_collection).snapshots().listen((snap) {
-      final map = Map<String, ThThreshold>.from(current.value);
-      for (final doc in snap.docs) {
-        map[doc.id] = ThThreshold.fromMap(doc.id, doc.data());
-      }
-      current.value = map;
-      _saveToCache(map);
-    }, onError: (e) {
-      debugPrint('[ThThresholdService] Offline or permission error: $e');
-    });
+    _sub ??= _db
+        .collection(_collection)
+        .snapshots()
+        .listen(
+          (snap) {
+            final map = Map<String, ThThreshold>.from(current.value);
+            for (final doc in snap.docs) {
+              map[doc.id] = ThThreshold.fromMap(doc.id, doc.data());
+            }
+            current.value = map;
+            _saveToCache(map);
+          },
+          onError: (e) {
+            debugPrint('[ThThresholdService] Offline or permission error: $e');
+          },
+        );
   }
 
   void dispose() {
@@ -63,8 +72,10 @@ class ThThresholdService {
       final raw = prefs.getString(key);
       if (raw == null) continue;
       try {
-        map[sectionId] =
-            ThThreshold.fromMap(sectionId, jsonDecode(raw) as Map<String, dynamic>);
+        map[sectionId] = ThThreshold.fromMap(
+          sectionId,
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
       } catch (_) {}
     }
     current.value = map;

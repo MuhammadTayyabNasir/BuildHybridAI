@@ -17,7 +17,8 @@ import 'automation_rule.dart';
 ///   scheduled Cloud Function `shiftEndCheck` can check missed readings even
 ///   when nobody opens the app.
 class AutomationCloud {
-  AutomationCloud({FirebaseFirestore? db}) : _db = db ?? FirebaseFirestore.instance;
+  AutomationCloud({FirebaseFirestore? db})
+    : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
   static const legacyManagersTopic = 'managers';
@@ -44,7 +45,10 @@ class AutomationCloud {
   /// Cloud Function checks that user's role on the server before sending, so
   /// a client cannot opt itself into manager alerts. Other roles remove the
   /// token, so a shared phone stops getting alerts after a manager signs out.
-  static Future<void> configurePush({required bool manager, required String uid}) async {
+  static Future<void> configurePush({
+    required bool manager,
+    required String uid,
+  }) async {
     if (kIsWeb) return; // Web push needs a service worker; not set up yet.
     // Each call (and stopPush) starts a new generation; a call that is still
     // awaiting when a newer one or stopPush runs never installs a listener.
@@ -65,7 +69,8 @@ class AutomationCloud {
         _refresh = fcm.onTokenRefresh.listen((t) {
           if (gen != _generation) return;
           _register(db, t, manager: true, uid: uid).catchError(
-              (Object e) => debugPrint('FCM token refresh not saved: $e'));
+            (Object e) => debugPrint('FCM token refresh not saved: $e'),
+          );
         });
       }
       // getToken() still works; the register() stream API is newer than our FCM plugin baseline.
@@ -89,8 +94,12 @@ class AutomationCloud {
     await sub?.cancel();
   }
 
-  static Future<void> _register(FirebaseFirestore db, String token,
-      {required bool manager, required String uid}) async {
+  static Future<void> _register(
+    FirebaseFirestore db,
+    String token, {
+    required bool manager,
+    required String uid,
+  }) async {
     final doc = db.collection('push_tokens').doc(token);
     if (manager) {
       await doc.set({'uid': uid, 'updatedAt': FieldValue.serverTimestamp()});

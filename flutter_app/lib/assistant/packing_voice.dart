@@ -35,26 +35,26 @@ class PackingDraft {
   final bool? printingOk;
 
   PackingDraft merge(PackingDraft o) => PackingDraft(
-        sectionId: o.sectionId ?? sectionId,
-        machineNumber: o.machineNumber ?? machineNumber,
-        productQuery: o.productQuery ?? productQuery,
-        product: o.product ?? product,
-        weights: o.weights.isNotEmpty ? o.weights : weights,
-        moisture: o.moisture ?? moisture,
-        leakageOk: o.leakageOk ?? leakageOk,
-        printingOk: o.printingOk ?? printingOk,
-      );
+    sectionId: o.sectionId ?? sectionId,
+    machineNumber: o.machineNumber ?? machineNumber,
+    productQuery: o.productQuery ?? productQuery,
+    product: o.product ?? product,
+    weights: o.weights.isNotEmpty ? o.weights : weights,
+    moisture: o.moisture ?? moisture,
+    leakageOk: o.leakageOk ?? leakageOk,
+    printingOk: o.printingOk ?? printingOk,
+  );
 
   PackingDraft withProduct(ProductModel? p) => PackingDraft(
-        sectionId: sectionId ?? p?.section,
-        machineNumber: machineNumber,
-        productQuery: productQuery,
-        product: p,
-        weights: weights,
-        moisture: moisture,
-        leakageOk: leakageOk,
-        printingOk: printingOk,
-      );
+    sectionId: sectionId ?? p?.section,
+    machineNumber: machineNumber,
+    productQuery: productQuery,
+    product: p,
+    weights: weights,
+    moisture: moisture,
+    leakageOk: leakageOk,
+    printingOk: printingOk,
+  );
 
   String weightStatus() => product == null
       ? 'green'
@@ -68,16 +68,33 @@ class PackingDraft {
   String moistureStatus() => product == null || moisture == null
       ? 'na'
       : StatusUtils.moistureStatus(
-          moisture!, product!.moistureMax, product!.moistureYellowMax);
+          moisture!,
+          product!.moistureMax,
+          product!.moistureYellowMax,
+        );
 }
 
 class PackingVoice {
   const PackingVoice();
 
   static const _packingWords = [
-    'machine', 'mashin', 'masheen', 'مشین', 'pouch', 'pouches', 'wazan',
-    'weight', 'وزن', 'leakage', 'leak', 'printing', 'print', 'packing',
-    'پیکنگ', 'لیکج', 'پرنٹنگ',
+    'machine',
+    'mashin',
+    'masheen',
+    'مشین',
+    'pouch',
+    'pouches',
+    'wazan',
+    'weight',
+    'وزن',
+    'leakage',
+    'leak',
+    'printing',
+    'print',
+    'packing',
+    'پیکنگ',
+    'لیکج',
+    'پرنٹنگ',
   ];
 
   /// True when the sentence is about a packing check rather than a
@@ -98,8 +115,9 @@ class PackingVoice {
     final t = RulesParser.normalize(input);
     const num = r'(\d+(?:\.\d+)?)';
 
-    final machine = RegExp('(machine|mashin|masheen|مشین)\\s*(no|number|#)?\\s*(\\d{1,3})')
-        .firstMatch(t);
+    final machine = RegExp(
+      '(machine|mashin|masheen|مشین)\\s*(no|number|#)?\\s*(\\d{1,3})',
+    ).firstMatch(t);
 
     // Weights: every number after the weight keyword, up to four pouches,
     // stopping at the next keyword ("moisture 1.6" is not a pouch).
@@ -107,7 +125,9 @@ class PackingVoice {
     final w = RegExp(r'(weight|wazan|وزن|pouch\w*)').firstMatch(t);
     if (w != null) {
       var rest = t.substring(w.end);
-      final stop = RegExp(r'(moisture|nami|نمی|leak|print|machine|mashin)').firstMatch(rest);
+      final stop = RegExp(
+        r'(moisture|nami|نمی|leak|print|machine|mashin)',
+      ).firstMatch(rest);
       if (stop != null) rest = rest.substring(0, stop.start);
       for (final m in RegExp(num).allMatches(rest)) {
         final v = double.parse(m[1]!);
@@ -142,10 +162,14 @@ class PackingVoice {
     final m = RegExp(r'(leak\w*|لیکج)\s+(\w+)(\s+\w+)?').firstMatch(t);
     if (m == null) return null;
     final words = '${m[2]} ${m[3] ?? ''}';
-    if (RegExp(r'\b(nahi|nahin|no|none|theek|thik|ok|okay|green|clear)\b').hasMatch(words)) {
+    if (RegExp(
+      r'\b(nahi|nahin|no|none|theek|thik|ok|okay|green|clear)\b',
+    ).hasMatch(words)) {
       return true;
     }
-    if (RegExp(r'\b(hai|ha|yes|found|red|issue)\b').hasMatch(words)) return false;
+    if (RegExp(r'\b(hai|ha|yes|found|red|issue)\b').hasMatch(words)) {
+      return false;
+    }
     return null;
   }
 
@@ -154,25 +178,45 @@ class PackingVoice {
     final m = RegExp(r'(print\w*|پرنٹنگ)\s+(\w+)(\s+\w+)?').firstMatch(t);
     if (m == null) return null;
     final words = '${m[2]} ${m[3] ?? ''}';
-    if (RegExp(r'(nahi|nahin|not|kharab|kharaab|kam|faded|issue|red)').hasMatch(words)) {
+    if (RegExp(
+      r'(nahi|nahin|not|kharab|kharaab|kam|faded|issue|red)',
+    ).hasMatch(words)) {
       return false;
     }
-    if (RegExp(r'(theek|thik|ok|okay|sahi|green|clear|fine|good)').hasMatch(words)) {
+    if (RegExp(
+      r'(theek|thik|ok|okay|sahi|green|clear|fine|good)',
+    ).hasMatch(words)) {
       return true;
     }
     return null;
   }
 
   static const _generic = {
-    'the', 'and', 'pack', 'chips', 'chip', 'peri', 'nimko', 'wafer',
-    'wafers', 'chocolate', 'choco', 'bar',
+    'the',
+    'and',
+    'pack',
+    'chips',
+    'chip',
+    'peri',
+    'nimko',
+    'wafer',
+    'wafers',
+    'chocolate',
+    'choco',
+    'bar',
   };
 
   /// Best product whose name shares the most words with the sentence.
-  static ProductModel? matchProduct(String normalized, List<ProductModel> pool) {
+  static ProductModel? matchProduct(
+    String normalized,
+    List<ProductModel> pool,
+  ) {
     ProductModel? best;
     var bestScore = 0;
-    final said = normalized.split(RegExp(r'\s+')).where((w) => w.length > 2).toSet();
+    final said = normalized
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length > 2)
+        .toSet();
     for (final p in pool) {
       final words = p.name
           .toLowerCase()
@@ -191,15 +235,16 @@ class PackingVoice {
 
   /// What still has to be said before reading the entry back.
   List<String> missing(PackingDraft d) => [
-        if (d.sectionId == null) 'section',
-        if (d.product == null) 'product',
-        if (d.machineNumber == null) 'machine',
-        if (d.weights.isEmpty) 'weight',
-      ];
+    if (d.sectionId == null) 'section',
+    if (d.product == null) 'product',
+    if (d.machineNumber == null) 'machine',
+    if (d.weights.isEmpty) 'weight',
+  ];
 
   MachineModel? machineFor(PackingDraft d, List<MachineModel> machines) {
     for (final m in machines) {
-      if (m.number == d.machineNumber && (d.sectionId == null || m.section == d.sectionId)) {
+      if (m.number == d.machineNumber &&
+          (d.sectionId == null || m.section == d.sectionId)) {
         return m;
       }
     }

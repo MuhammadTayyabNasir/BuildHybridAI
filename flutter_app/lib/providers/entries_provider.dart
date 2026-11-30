@@ -25,11 +25,11 @@ class EntriesProvider extends ChangeNotifier {
   StreamSubscription<QuerySnapshot>? _snapshotSub;
 
   EntriesProvider(
-      this._firestore,
-      this._local,
-      this._connectivity,
-      this._sync,
-      ) {
+    this._firestore,
+    this._local,
+    this._connectivity,
+    this._sync,
+  ) {
     // When connectivity returns, flush any local offline edits to Firestore
     _connSub = _connectivity.onChanged.listen((online) {
       if (online) _flushPending();
@@ -48,47 +48,61 @@ class EntriesProvider extends ChangeNotifier {
     _snapshotSub?.cancel();
 
     // Listen to all packing entries in real-time (gRPC)
-    _snapshotSub = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId)
-        .collection('packing_entries')
-        .snapshots()
-        .listen((snap) async {
+    _snapshotSub =
+        FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: FirebaseConfig.databaseId,
+            )
+            .collection('packing_entries')
+            .snapshots()
+            .listen(
+              (snap) async {
+                final pendingDeletes = _local.getPendingDeletes();
+                final unsynced = _local
+                    .getUnsyncedEntries()
+                    .map((e) => e.id)
+                    .toSet();
 
-      final pendingDeletes = _local.getPendingDeletes();
-      final unsynced = _local.getUnsyncedEntries().map((e) => e.id).toSet();
+                final newCache = <String, List<PackingEntryModel>>{};
 
-      final newCache = <String, List<PackingEntryModel>>{};
+                for (final doc in snap.docs) {
+                  final entry = PackingEntryModel.fromMap(doc.data(), doc.id);
+                  // Protect local edits: Don't overwrite local data that hasn't synced to the cloud yet
+                  if (pendingDeletes.contains(entry.id) ||
+                      unsynced.contains(entry.id)) {
+                    continue;
+                  }
 
-      for (final doc in snap.docs) {
-        final entry = PackingEntryModel.fromMap(doc.data(), doc.id);
-        // Protect local edits: Don't overwrite local data that hasn't synced to the cloud yet
-        if (pendingDeletes.contains(entry.id) || unsynced.contains(entry.id)) {
-          continue;
-        }
+                  // Keep SQLite up to date for instant offline loading
+                  await _local.saveEntry(entry.copyWith(isSynced: true));
 
-        // Keep SQLite up to date for instant offline loading
-        await _local.saveEntry(entry.copyWith(isSynced: true));
+                  newCache.putIfAbsent(entry.section, () => []).add(entry);
+                }
 
-        newCache.putIfAbsent(entry.section, () => []).add(entry);
-      }
+                // Add back the unsynced local entries so they stay visible in the UI
+                for (final localEntry in _local.getUnsyncedEntries()) {
+                  newCache
+                      .putIfAbsent(localEntry.section, () => [])
+                      .add(localEntry);
+                }
 
-      // Add back the unsynced local entries so they stay visible in the UI
-      for (final localEntry in _local.getUnsyncedEntries()) {
-        newCache.putIfAbsent(localEntry.section, () => []).add(localEntry);
-      }
+                // Sort all sections
+                for (final section in newCache.keys) {
+                  newCache[section]!.sort(
+                    (a, b) => b.createdAt.compareTo(a.createdAt),
+                  );
+                }
 
-      // Sort all sections
-      for (final section in newCache.keys) {
-        newCache[section]!.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      }
+                _cache.clear();
+                _cache.addAll(newCache);
 
-      _cache.clear();
-      _cache.addAll(newCache);
-
-      _loading = false;
-      notifyListeners();
-    }, onError: (e) {
-      debugPrint('[EntriesProvider] Snapshot listener error: $e');
-    });
+                _loading = false;
+                notifyListeners();
+              },
+              onError: (e) {
+                debugPrint('[EntriesProvider] Snapshot listener error: $e');
+              },
+            );
   }
 
   void stopListening() {
@@ -114,13 +128,19 @@ class EntriesProvider extends ChangeNotifier {
   int get pendingCount => _local.getUnsyncedEntries().length;
   LocalStorageService get localStorageService => _local;
 
-  Future<void> loadSection(String section, {DateTime? from, DateTime? to}) async {
+  Future<void> loadSection(
+    String section, {
+    DateTime? from,
+    DateTime? to,
+  }) async {
     _error = null;
     final pendingDeletes = _local.getPendingDeletes();
-    final cached = _local.getEntries(section: section)
-        .where((e) => !pendingDeletes.contains(e.id))
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final cached =
+        _local
+            .getEntries(section: section)
+            .where((e) => !pendingDeletes.contains(e.id))
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     _cache[section] = cached;
 
@@ -130,7 +150,11 @@ class EntriesProvider extends ChangeNotifier {
     _loading = false;
     notifyListeners();
   }
-  Future<List<PackingEntryModel>> loadAll({DateTime? from, DateTime? to}) async {
+
+  Future<List<PackingEntryModel>> loadAll({
+    DateTime? from,
+    DateTime? to,
+  }) async {
     if (from != null || to != null) {
       return _local.getEntriesByDateRange(
         from: from ?? DateTime(2000),
@@ -255,11 +279,12 @@ class EntriesProvider extends ChangeNotifier {
   void refreshFromLocal() {
     final pendingDeletes = _local.getPendingDeletes();
     for (final section in _cache.keys.toList()) {
-      _cache[section] = _local
-          .getEntries(section: section)
-          .where((e) => !pendingDeletes.contains(e.id))
-          .toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      _cache[section] =
+          _local
+              .getEntries(section: section)
+              .where((e) => !pendingDeletes.contains(e.id))
+              .toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     }
     _loading = false;
     notifyListeners();

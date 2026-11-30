@@ -69,7 +69,8 @@ class AutomationService extends ChangeNotifier {
   List<AutomationRule> get rules => _rules.where((r) => r.approved).toList();
 
   /// AI suggestions waiting for approval.
-  List<AutomationRule> get suggestions => _rules.where((r) => !r.approved).toList();
+  List<AutomationRule> get suggestions =>
+      _rules.where((r) => !r.approved).toList();
   List<AutomationEvent> get inbox => List.unmodifiable(_inbox);
   int get pendingAlerts => _outbox.length;
 
@@ -91,9 +92,9 @@ class AutomationService extends ChangeNotifier {
   }
 
   static List<AutomationEvent> _events(String? raw) => [
-        for (final e in _decodeList(raw))
-          if (e is Map) ?AutomationEvent.fromMap(Map<String, Object?>.from(e)),
-      ];
+    for (final e in _decodeList(raw))
+      if (e is Map) ?AutomationEvent.fromMap(Map<String, Object?>.from(e)),
+  ];
 
   Future<void> _saveRules({bool publish = true}) async {
     await writeMeta(rulesKey, AutomationRule.listToJson(_rules));
@@ -150,9 +151,14 @@ class AutomationService extends ChangeNotifier {
 
   /// Asks Gemini (or heuristics) for new rules and stores them as unapproved
   /// suggestions. Returns how many were added and which engine produced them.
-  Future<({int added, AnswerSource source})> suggest(RuleSuggester suggester, PmaMetrics metrics) async {
+  Future<({int added, AnswerSource source})> suggest(
+    RuleSuggester suggester,
+    PmaMetrics metrics,
+  ) async {
     final res = await suggester.suggest(metrics, _rules);
-    final fresh = res.rules.where((s) => !_rules.any((r) => r.id == s.id)).toList();
+    final fresh = res.rules
+        .where((s) => !_rules.any((r) => r.id == s.id))
+        .toList();
     if (fresh.isNotEmpty) {
       _rules = [..._rules, ...fresh];
       await _saveRules(publish: false);
@@ -190,12 +196,17 @@ class AutomationService extends ChangeNotifier {
     );
     if (events.isNotEmpty) {
       _fired = [..._fired, ...events.map((e) => e.key)];
-      if (_fired.length > maxFired) _fired = _fired.sublist(_fired.length - maxFired);
+      if (_fired.length > maxFired) {
+        _fired = _fired.sublist(_fired.length - maxFired);
+      }
       _inbox = [...events.reversed, ..._inbox];
       if (_inbox.length > maxInbox) _inbox = _inbox.sublist(0, maxInbox);
       _outbox = [..._outbox, ...events.where((e) => e.notifyManager)];
       await writeMeta(firedKey, jsonEncode(_fired));
-      await writeMeta(inboxKey, jsonEncode([for (final e in _inbox) e.toMap()]));
+      await writeMeta(
+        inboxKey,
+        jsonEncode([for (final e in _inbox) e.toMap()]),
+      );
       await _saveOutbox();
       for (final e in events) {
         onEvent?.call(e);

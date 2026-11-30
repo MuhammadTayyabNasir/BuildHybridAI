@@ -32,13 +32,16 @@ class DemoData {
   static const _seededKey = 'pma_demo_seeded';
   static const idPrefix = 'demo-';
 
-  static bool isActive(LocalStorageService local) => local.getMeta(_seededKey) == '1';
+  static bool isActive(LocalStorageService local) =>
+      local.getMeta(_seededKey) == '1';
   static bool isDemoId(String id) => id.startsWith(idPrefix);
 
   // Manual forms and older assistant sessions can assign ordinary IDs.
   static bool isDemoEntry(PackingEntryModel entry) =>
-      isDemoId(entry.id) || entry.operatorId == user.id ||
-      isDemoId(entry.machineId) || isDemoId(entry.productId);
+      isDemoId(entry.id) ||
+      entry.operatorId == user.id ||
+      isDemoId(entry.machineId) ||
+      isDemoId(entry.productId);
 
   static bool isDemoReport(TempHumidityReport report) =>
       isDemoId(report.id) || report.preparedBy == user.username;
@@ -55,13 +58,19 @@ class DemoData {
   static Future<void> clear(LocalStorageService local) async {
     if (!isActive(local)) return;
     // Settings can generate test rows against a retained catalogue during demo.
-    for (final e in local.getEntries().where((e) => isDemoEntry(e) || e.operatorId == 'seed')) {
+    for (final e in local.getEntries().where(
+      (e) => isDemoEntry(e) || e.operatorId == 'seed',
+    )) {
       await local.deleteEntry(e.id);
     }
     // Older demo builds used 'demo' as the report author. Only treat it as a
     // demo marker while clearing the local demo session.
-    for (final r in local.getTempHumidityReports().where((r) =>
-        isDemoReport(r) || r.preparedBy == 'demo' || r.id.startsWith(TestDataService.readingPrefix))) {
+    for (final r in local.getTempHumidityReports().where(
+      (r) =>
+          isDemoReport(r) ||
+          r.preparedBy == 'demo' ||
+          r.id.startsWith(TestDataService.readingPrefix),
+    )) {
       await local.deleteTempHumidityReport(r.id);
     }
     for (final id in local.getPendingDeletes().where(isDemoId).toList()) {
@@ -103,7 +112,9 @@ class DemoData {
       maxPerDayPerSection: 3,
       sink: (slice) async {
         for (final e in slice) {
-          await _local.saveEntry(e.copyWith(id: 'demo-e${n++}', isSynced: true));
+          await _local.saveEntry(
+            e.copyWith(id: 'demo-e${n++}', isSynced: true),
+          );
         }
       },
     );
@@ -116,30 +127,40 @@ class DemoData {
     final now = DateTime.now();
     for (final section in Sections.all) {
       for (var d = days; d >= 0; d--) {
-        final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: d));
+        final day = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(Duration(days: d));
         for (final shift in const ['morning', 'night']) {
           // Today: only the morning reading is in, so one is "missing".
           if (d == 0 && shift == 'night') continue;
           final hot = rng.nextDouble() < 0.12;
           final row = TempHumidityRow(
             time: shift == 'morning' ? '10:00' : '22:00',
-            temperature: double.parse((28 + rng.nextDouble() * 6 + (hot ? 7 : 0)).toStringAsFixed(1)),
-            humidity: double.parse((40 + rng.nextDouble() * 10 + (hot ? 8 : 0)).toStringAsFixed(1)),
+            temperature: double.parse(
+              (28 + rng.nextDouble() * 6 + (hot ? 7 : 0)).toStringAsFixed(1),
+            ),
+            humidity: double.parse(
+              (40 + rng.nextDouble() * 10 + (hot ? 8 : 0)).toStringAsFixed(1),
+            ),
             section: section.id,
             enteredBy: 'demo',
             source: 'demo',
           );
-          await _local.saveTempHumidityReport(TempHumidityReport(
-            id: 'demo-th-${section.id}-${day.millisecondsSinceEpoch}-$shift',
-            sectionId: section.id,
-            date: day,
-            shift: shift,
-            rows: [row],
-            preparedBy: 'demo',
-            isSynced: true,
-            createdAt: day,
-            updatedAt: day,
-          ));
+          await _local.saveTempHumidityReport(
+            TempHumidityReport(
+              id: 'demo-th-${section.id}-${day.millisecondsSinceEpoch}-$shift',
+              sectionId: section.id,
+              date: day,
+              shift: shift,
+              rows: [row],
+              preparedBy: 'demo',
+              isSynced: true,
+              createdAt: day,
+              updatedAt: day,
+            ),
+          );
         }
       }
     }

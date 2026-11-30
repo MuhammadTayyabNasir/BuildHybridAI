@@ -113,9 +113,13 @@ class AutomationRule {
         }
       case RuleKind.shiftEndCheck:
         if (clock == null) return 'time must be HH:mm';
-        if (shift != 'morning' && shift != 'night') return 'shift must be morning or night';
+        if (shift != 'morning' && shift != 'night') {
+          return 'shift must be morning or night';
+        }
       case RuleKind.conditionAlert:
-        if (!metrics.contains(metric)) return 'metric must be temperature or humidity';
+        if (!metrics.contains(metric)) {
+          return 'metric must be temperature or humidity';
+        }
         if (!ops.contains(op)) return 'condition must be above, below or red';
         if (op != 'red') {
           final v = value;
@@ -124,27 +128,33 @@ class AutomationRule {
           if (v < 0 || v > max) return 'limit must be between 0 and $max';
         }
     }
-    if (sectionId != null && !Sections.ids.contains(sectionId)) return 'unknown section';
+    if (sectionId != null && !Sections.ids.contains(sectionId)) {
+      return 'unknown section';
+    }
     return null;
   }
 
   /// Human description for lists and read-backs.
   String describeEn() {
-    final where = sectionId == null ? 'all sections' : Sections.byId(sectionId!).name;
+    final where = sectionId == null
+        ? 'all sections'
+        : Sections.byId(sectionId!).name;
     return switch (kind) {
-      RuleKind.reminder => 'Every day at $time: "${messageEn.isEmpty ? messageUr : messageEn}"',
+      RuleKind.reminder =>
+        'Every day at $time: "${messageEn.isEmpty ? messageUr : messageEn}"',
       RuleKind.shiftEndCheck =>
         'At $time check $where for missed ${shift == 'morning' ? 'morning' : 'night'} readings',
       RuleKind.conditionAlert => switch (op) {
-          'red' => 'Alert when $where $metric goes above the red limit',
-          'lt' => 'Alert when $where $metric is below ${_fmt(value)}',
-          _ => 'Alert when $where $metric is above ${_fmt(value)}',
-        },
+        'red' => 'Alert when $where $metric goes above the red limit',
+        'lt' => 'Alert when $where $metric is below ${_fmt(value)}',
+        _ => 'Alert when $where $metric is above ${_fmt(value)}',
+      },
     };
   }
 
-  static String _fmt(double? v) =>
-      v == null ? '?' : (v == v.roundToDouble() ? v.toInt().toString() : v.toString());
+  static String _fmt(double? v) => v == null
+      ? '?'
+      : (v == v.roundToDouble() ? v.toInt().toString() : v.toString());
 
   AutomationRule copyWith({
     bool? enabled,
@@ -159,46 +169,48 @@ class AutomationRule {
     String? messageEn,
     String? messageUr,
     bool? notifyManager,
-  }) =>
-      AutomationRule(
-        id: id,
-        kind: kind,
-        enabled: enabled ?? this.enabled,
-        origin: origin,
-        approved: approved ?? this.approved,
-        time: time ?? this.time,
-        shift: shift ?? this.shift,
-        sectionId: clearSection ? null : (sectionId ?? this.sectionId),
-        metric: metric ?? this.metric,
-        op: op ?? this.op,
-        value: value ?? this.value,
-        messageEn: messageEn ?? this.messageEn,
-        messageUr: messageUr ?? this.messageUr,
-        notifyManager: notifyManager ?? this.notifyManager,
-        reason: reason,
-      );
+  }) => AutomationRule(
+    id: id,
+    kind: kind,
+    enabled: enabled ?? this.enabled,
+    origin: origin,
+    approved: approved ?? this.approved,
+    time: time ?? this.time,
+    shift: shift ?? this.shift,
+    sectionId: clearSection ? null : (sectionId ?? this.sectionId),
+    metric: metric ?? this.metric,
+    op: op ?? this.op,
+    value: value ?? this.value,
+    messageEn: messageEn ?? this.messageEn,
+    messageUr: messageUr ?? this.messageUr,
+    notifyManager: notifyManager ?? this.notifyManager,
+    reason: reason,
+  );
 
   Map<String, Object?> toMap() => {
-        'id': id,
-        'kind': kind.wire,
-        'enabled': enabled,
-        'origin': origin,
-        'approved': approved,
-        if (time != null) 'time': time,
-        if (shift != null) 'shift': shift,
-        if (sectionId != null) 'sectionId': sectionId,
-        if (metric != null) 'metric': metric,
-        if (op != null) 'op': op,
-        if (value != null) 'value': value,
-        if (messageEn.isNotEmpty) 'messageEn': messageEn,
-        if (messageUr.isNotEmpty) 'messageUr': messageUr,
-        'notifyManager': notifyManager,
-        if (reason.isNotEmpty) 'reason': reason,
-      };
+    'id': id,
+    'kind': kind.wire,
+    'enabled': enabled,
+    'origin': origin,
+    'approved': approved,
+    if (time != null) 'time': time,
+    if (shift != null) 'shift': shift,
+    if (sectionId != null) 'sectionId': sectionId,
+    if (metric != null) 'metric': metric,
+    if (op != null) 'op': op,
+    if (value != null) 'value': value,
+    if (messageEn.isNotEmpty) 'messageEn': messageEn,
+    if (messageUr.isNotEmpty) 'messageUr': messageUr,
+    'notifyManager': notifyManager,
+    if (reason.isNotEmpty) 'reason': reason,
+  };
 
   /// Strict reader: unknown kinds / fields are dropped, invalid rules → null.
   /// Used for storage and for AI suggestions alike.
-  static AutomationRule? fromMap(Map<String, Object?> m, {String? forceOrigin}) {
+  static AutomationRule? fromMap(
+    Map<String, Object?> m, {
+    String? forceOrigin,
+  }) {
     final kind = RuleKind.fromWire(m['kind'] as String?);
     if (kind == null) return null;
     String? s(String k) {
@@ -222,7 +234,9 @@ class AutomationRule {
       sectionId: s('sectionId'),
       metric: s('metric'),
       op: s('op'),
-      value: rawValue is num ? rawValue.toDouble() : parseFinite('${rawValue ?? ''}'),
+      value: rawValue is num
+          ? rawValue.toDouble()
+          : parseFinite('${rawValue ?? ''}'),
       messageEn: (s('messageEn') ?? '').trim(),
       messageUr: (s('messageUr') ?? '').trim(),
       notifyManager: m['notifyManager'] == true,
@@ -250,33 +264,33 @@ class AutomationRule {
   /// Shipped defaults: shift-end missed-entry checks for both shifts and a red
   /// humidity alert, all pushed to the manager.
   static List<AutomationRule> defaults() => const [
-        AutomationRule(
-          id: 'default-morning-check',
-          kind: RuleKind.shiftEndCheck,
-          time: '19:30',
-          shift: 'morning',
-          notifyManager: true,
-        ),
-        AutomationRule(
-          id: 'default-night-check',
-          kind: RuleKind.shiftEndCheck,
-          time: '07:30',
-          shift: 'night',
-          notifyManager: true,
-        ),
-        AutomationRule(
-          id: 'default-red-humidity',
-          kind: RuleKind.conditionAlert,
-          metric: 'humidity',
-          op: 'red',
-          notifyManager: true,
-        ),
-        AutomationRule(
-          id: 'default-red-temperature',
-          kind: RuleKind.conditionAlert,
-          metric: 'temperature',
-          op: 'red',
-          notifyManager: true,
-        ),
-      ];
+    AutomationRule(
+      id: 'default-morning-check',
+      kind: RuleKind.shiftEndCheck,
+      time: '19:30',
+      shift: 'morning',
+      notifyManager: true,
+    ),
+    AutomationRule(
+      id: 'default-night-check',
+      kind: RuleKind.shiftEndCheck,
+      time: '07:30',
+      shift: 'night',
+      notifyManager: true,
+    ),
+    AutomationRule(
+      id: 'default-red-humidity',
+      kind: RuleKind.conditionAlert,
+      metric: 'humidity',
+      op: 'red',
+      notifyManager: true,
+    ),
+    AutomationRule(
+      id: 'default-red-temperature',
+      kind: RuleKind.conditionAlert,
+      metric: 'temperature',
+      op: 'red',
+      notifyManager: true,
+    ),
+  ];
 }

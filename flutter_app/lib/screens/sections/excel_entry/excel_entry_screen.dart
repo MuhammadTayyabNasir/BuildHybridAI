@@ -103,6 +103,7 @@ class _Row {
       product!.moistureYellowMax,
     );
   }
+
   List<String> get invalidMeasurements {
     return [
       for (final (label, controller) in [
@@ -967,7 +968,10 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
                 // Apply Red border if error
-                border: Border.all(color: borderColor, width: isError ? 1.5 : 1.0),
+                border: Border.all(
+                  color: borderColor,
+                  width: isError ? 1.5 : 1.0,
+                ),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -985,11 +989,11 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
     }
 
     final border = OutlineInputBorder(
-        borderSide: BorderSide(
-          // Apply Red border if error
-            color: isError ? AppColors.red : Colors.grey.shade400,
-            width: isError ? 1.5 : 1.0
-        )
+      borderSide: BorderSide(
+        // Apply Red border if error
+        color: isError ? AppColors.red : Colors.grey.shade400,
+        width: isError ? 1.5 : 1.0,
+      ),
     );
 
     return SizedBox(
@@ -1005,16 +1009,22 @@ class _ExcelEntryScreenState extends State<ExcelEntryScreen> {
           style: const TextStyle(fontSize: 12),
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 8,
+              horizontal: 6,
+            ),
             border: border,
             enabledBorder: border,
-            focusedBorder: border.copyWith(borderSide: border.borderSide.copyWith(width: 2.0)),
+            focusedBorder: border.copyWith(
+              borderSide: border.borderSide.copyWith(width: 2.0),
+            ),
           ),
           onChanged: (_) => setState(() {}),
         ),
       ),
     );
   }
+
   String _printLabel(_Row r) {
     if (r.printStatus == 'okay') return 'OK';
     return r.printStatus[0].toUpperCase() + r.printStatus.substring(1);

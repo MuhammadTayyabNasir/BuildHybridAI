@@ -25,7 +25,8 @@ class ProductModel {
     required this.expiryDays,
     this.imagePath,
     this.isActive = true,
-  }) : moistureYellowMax = moistureYellowMax ?? (moistureMax > 0 ? moistureMax + 0.2 : 0);
+  }) : moistureYellowMax =
+           moistureYellowMax ?? (moistureMax > 0 ? moistureMax + 0.2 : 0);
 
   String get displayName => '$name (Rs.${price.toStringAsFixed(0)})';
 
@@ -37,10 +38,13 @@ class ProductModel {
       section: map['section'] as String? ?? '',
       price: (map['price'] as num?)?.toDouble() ?? 0,
       weightGrams: (map['weightGrams'] as num?)?.toDouble() ?? 0,
-      weightToleranceGreen: (map['weightToleranceGreen'] as num?)?.toDouble() ?? 2.0,
-      weightToleranceYellow: (map['weightToleranceYellow'] as num?)?.toDouble() ?? 4.0,
+      weightToleranceGreen:
+          (map['weightToleranceGreen'] as num?)?.toDouble() ?? 2.0,
+      weightToleranceYellow:
+          (map['weightToleranceYellow'] as num?)?.toDouble() ?? 4.0,
       moistureMax: moistureMax,
-      moistureYellowMax: (map['moistureYellowMax'] as num?)?.toDouble() ??
+      moistureYellowMax:
+          (map['moistureYellowMax'] as num?)?.toDouble() ??
           (moistureMax > 0 ? moistureMax + 0.2 : 0),
       expiryDays: map['expiryDays'] as int? ?? 30,
       imagePath: map['imagePath'] as String?,
@@ -49,18 +53,18 @@ class ProductModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'section': section,
-        'price': price,
-        'weightGrams': weightGrams,
-        'weightToleranceGreen': weightToleranceGreen,
-        'weightToleranceYellow': weightToleranceYellow,
-        'moistureMax': moistureMax,
-        'moistureYellowMax': moistureYellowMax,
-        'expiryDays': expiryDays,
-        'imagePath': imagePath,
-        'isActive': isActive,
-      };
+    'name': name,
+    'section': section,
+    'price': price,
+    'weightGrams': weightGrams,
+    'weightToleranceGreen': weightToleranceGreen,
+    'weightToleranceYellow': weightToleranceYellow,
+    'moistureMax': moistureMax,
+    'moistureYellowMax': moistureYellowMax,
+    'expiryDays': expiryDays,
+    'imagePath': imagePath,
+    'isActive': isActive,
+  };
 
   ProductModel copyWith({
     String? name,
@@ -82,7 +86,8 @@ class ProductModel {
       price: price ?? this.price,
       weightGrams: weightGrams ?? this.weightGrams,
       weightToleranceGreen: weightToleranceGreen ?? this.weightToleranceGreen,
-      weightToleranceYellow: weightToleranceYellow ?? this.weightToleranceYellow,
+      weightToleranceYellow:
+          weightToleranceYellow ?? this.weightToleranceYellow,
       moistureMax: moistureMax ?? this.moistureMax,
       moistureYellowMax: moistureYellowMax ?? this.moistureYellowMax,
       expiryDays: expiryDays ?? this.expiryDays,

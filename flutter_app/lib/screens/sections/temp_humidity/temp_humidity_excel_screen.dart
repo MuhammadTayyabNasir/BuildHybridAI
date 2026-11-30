@@ -39,7 +39,8 @@ class TempHumidityExcelScreen extends StatefulWidget {
   });
 
   @override
-  State<TempHumidityExcelScreen> createState() => _TempHumidityExcelScreenState();
+  State<TempHumidityExcelScreen> createState() =>
+      _TempHumidityExcelScreenState();
 }
 
 class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
@@ -119,11 +120,20 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
   Future<void> _save() async {
     final auth = context.read<AuthProvider>();
     final qcName = auth.user?.username ?? '';
-    final validRows = _rows.where((r) => r.temperature.text.trim().isNotEmpty || r.humidity.text.trim().isNotEmpty).toList();
+    final validRows = _rows
+        .where(
+          (r) =>
+              r.temperature.text.trim().isNotEmpty ||
+              r.humidity.text.trim().isNotEmpty,
+        )
+        .toList();
 
     if (validRows.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter at least one reading'), backgroundColor: AppColors.red),
+        const SnackBar(
+          content: Text('Enter at least one reading'),
+          backgroundColor: AppColors.red,
+        ),
       );
       return;
     }
@@ -131,8 +141,10 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
     if (validRows.length > TempHumidityReport.maxRows) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('One report holds at most ${TempHumidityReport.maxRows} readings. '
-              'Save these as two reports.'),
+          content: Text(
+            'One report holds at most ${TempHumidityReport.maxRows} readings. '
+            'Save these as two reports.',
+          ),
           backgroundColor: AppColors.red,
         ),
       );
@@ -148,7 +160,9 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
         date: TempHumidityReport.dayOf(_date),
         shift: _shift,
         // Only filled rows are stored; blank spreadsheet rows are not data.
-        rows: validRows.map((r) => r.toRow(widget.section.name, qcName)).toList(),
+        rows: validRows
+            .map((r) => r.toRow(widget.section.name, qcName))
+            .toList(),
         preparedBy: qcName,
         isSynced: false,
         createdAt: widget.existing?.createdAt ?? DateTime.now(),
@@ -169,7 +183,10 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
         title: const Text('Delete Report?'),
         content: const Text('This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.red),
@@ -183,7 +200,16 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
     if (mounted) Navigator.pop(context);
   }
 
-  double get _tableWidth => _thWNum + _thWTime + _thWTemp + _thWHum + _thWSection + _thWQc + _thWRemarks + _thWDel + 16;
+  double get _tableWidth =>
+      _thWNum +
+      _thWTime +
+      _thWTemp +
+      _thWHum +
+      _thWSection +
+      _thWQc +
+      _thWRemarks +
+      _thWDel +
+      16;
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +219,7 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
 
     if (!_ready) {
       return Scaffold(
-        appBar: PmaAppBar( title: Text('${widget.section.name} — T&H Report')),
+        appBar: PmaAppBar(title: Text('${widget.section.name} — T&H Report')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -208,24 +234,53 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             title: Text('${widget.section.name} — T&H Report'),
             actions: [
               TextButton.icon(
-                icon: const Icon(Icons.calendar_today, color: Colors.white, size: 16),
-                label: Text(DateFormat('dd/MM/yy').format(_date), style: const TextStyle(color: Colors.white, fontSize: 13)),
+                icon: const Icon(
+                  Icons.calendar_today,
+                  color: Colors.white,
+                  size: 16,
+                ),
+                label: Text(
+                  DateFormat('dd/MM/yy').format(_date),
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
                 onPressed: _pickDate,
               ),
               TextButton.icon(
-                icon: Icon(_shift == 'morning' ? Icons.wb_sunny : Icons.nights_stay, color: Colors.white, size: 16),
-                label: Text(_shift == 'morning' ? 'Morning' : 'Night', style: const TextStyle(color: Colors.white, fontSize: 13)),
-                onPressed: () => setState(() => _shift = _shift == 'morning' ? 'night' : 'morning'),
+                icon: Icon(
+                  _shift == 'morning' ? Icons.wb_sunny : Icons.nights_stay,
+                  color: Colors.white,
+                  size: 16,
+                ),
+                label: Text(
+                  _shift == 'morning' ? 'Morning' : 'Night',
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+                onPressed: () => setState(
+                  () => _shift = _shift == 'morning' ? 'night' : 'morning',
+                ),
               ),
-              if (isEdit) IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Delete', onPressed: _delete),
+              if (isEdit)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Delete',
+                  onPressed: _delete,
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                  icon: _saving ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_alt, size: 18),
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save_alt, size: 18),
                   label: Text(_saving ? 'Saving…' : 'Save All'),
                   onPressed: _saving ? null : _save,
                 ),
@@ -236,16 +291,39 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             children: [
               Container(
                 color: color.withValues(alpha: 0.07),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_outline, size: 14, color: AppColors.textSecondary),
+                    const Icon(
+                      Icons.person_outline,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     const SizedBox(width: 4),
-                    Text('QC: $qcName', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    Text(
+                      'QC: $qcName',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                     const SizedBox(width: 16),
-                    const Icon(Icons.factory_outlined, size: 14, color: AppColors.textSecondary),
+                    const Icon(
+                      Icons.factory_outlined,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     const SizedBox(width: 4),
-                    Text('Section: ${widget.section.name}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    Text(
+                      'Section: ${widget.section.name}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -261,7 +339,13 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
                         Expanded(
                           child: ListView.builder(
                             itemCount: _rows.length,
-                            itemBuilder: (_, i) => _buildDataRow(i, _rows[i], color, qcName, threshold),
+                            itemBuilder: (_, i) => _buildDataRow(
+                              i,
+                              _rows[i],
+                              color,
+                              qcName,
+                              threshold,
+                            ),
                           ),
                         ),
                       ],
@@ -300,20 +384,45 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
     width: width,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+        overflow: TextOverflow.ellipsis,
+      ),
     ),
   );
 
-  Widget _buildDataRow(int i, THRowController row, Color accent, String qcName, ThThreshold threshold) {
+  Widget _buildDataRow(
+    int i,
+    THRowController row,
+    Color accent,
+    String qcName,
+    ThThreshold threshold,
+  ) {
     final odd = i.isOdd;
-    final bg = odd ? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35) : null;
+    final bg = odd
+        ? Theme.of(
+            context,
+          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
+        : null;
 
     return Container(
       height: _thRowH,
       color: bg,
       child: Row(
         children: [
-          SizedBox(width: _thWNum, child: Center(child: Text('${i + 1}', style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)))),
+          SizedBox(
+            width: _thWNum,
+            child: Center(
+              child: Text(
+                '${i + 1}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
           _editableCell(row.time, _thWTime, hint: 'HH:MM'),
           _numCell(
             row.temperature,
@@ -341,7 +450,11 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
           SizedBox(
             width: _thWDel,
             child: IconButton(
-              icon: Icon(Icons.remove_circle_outline, size: 18, color: AppColors.red.withValues(alpha: 0.7)),
+              icon: Icon(
+                Icons.remove_circle_outline,
+                size: 18,
+                color: AppColors.red.withValues(alpha: 0.7),
+              ),
               onPressed: _rows.length > 1 ? () => _removeRow(i) : null,
             ),
           ),
@@ -351,12 +464,12 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
   }
 
   Widget _numCell(
-      TextEditingController ctrl,
-      double width, {
-        String hint = '',
-        TextInputFormatter? formatter,
-        String? Function(String)? classify,
-      }) {
+    TextEditingController ctrl,
+    double width, {
+    String hint = '',
+    TextInputFormatter? formatter,
+    String? Function(String)? classify,
+  }) {
     return SizedBox(
       width: width,
       child: Padding(
@@ -379,25 +492,44 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             }
             return TextField(
               controller: ctrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              inputFormatters: [formatter ?? FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              inputFormatters: [
+                formatter ??
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
               style: const TextStyle(fontSize: 12),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: hint,
                 hintStyle: const TextStyle(fontSize: 11),
-                contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 6,
+                ),
                 border: const OutlineInputBorder(),
                 enabledBorder: borderColor != null
-                    ? OutlineInputBorder(borderSide: BorderSide(color: borderColor, width: 1.4))
+                    ? OutlineInputBorder(
+                        borderSide: BorderSide(color: borderColor, width: 1.4),
+                      )
                     : const OutlineInputBorder(),
                 focusedBorder: borderColor != null
-                    ? OutlineInputBorder(borderSide: BorderSide(color: borderColor, width: 2))
+                    ? OutlineInputBorder(
+                        borderSide: BorderSide(color: borderColor, width: 2),
+                      )
                     : null,
                 suffixIcon: icon != null
-                    ? Tooltip(message: tooltip, child: Icon(icon, size: 16, color: borderColor))
+                    ? Tooltip(
+                        message: tooltip,
+                        child: Icon(icon, size: 16, color: borderColor),
+                      )
                     : null,
-                suffixIconConstraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 22,
+                  minHeight: 22,
+                ),
               ),
             );
           },
@@ -406,7 +538,11 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
     );
   }
 
-  Widget _editableCell(TextEditingController ctrl, double width, {String hint = ''}) {
+  Widget _editableCell(
+    TextEditingController ctrl,
+    double width, {
+    String hint = '',
+  }) {
     return SizedBox(
       width: width,
       child: Padding(
@@ -418,7 +554,10 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             isDense: true,
             hintText: hint,
             hintStyle: const TextStyle(fontSize: 11),
-            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 8,
+              horizontal: 6,
+            ),
             border: const OutlineInputBorder(),
           ),
         ),
@@ -431,7 +570,11 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
       width: width,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Text(text, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary), overflow: TextOverflow.ellipsis),
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     );
   }
@@ -459,16 +602,19 @@ class _TempHumidityExcelScreenState extends State<TempHumidityExcelScreen> {
             onPressed: _rows.isEmpty
                 ? null
                 : () {
-              final last = _rows.last;
-              final dup = THRowController();
-              dup.time.text = DateFormat('HH:mm').format(DateTime.now());
-              dup.temperature.text = last.temperature.text;
-              dup.humidity.text = last.humidity.text;
-              dup.remarks.text = last.remarks.text;
-              setState(() => _rows.add(dup));
-            },
+                    final last = _rows.last;
+                    final dup = THRowController();
+                    dup.time.text = DateFormat('HH:mm').format(DateTime.now());
+                    dup.temperature.text = last.temperature.text;
+                    dup.humidity.text = last.humidity.text;
+                    dup.remarks.text = last.remarks.text;
+                    setState(() => _rows.add(dup));
+                  },
           ),
-          const Text('Time, Section & QC are auto-filled', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          const Text(
+            'Time, Section & QC are auto-filled',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_provider.dart';
 import '../services/settings_service.dart';
+
 class ShiftMonitor extends StatefulWidget {
   final Widget child;
   const ShiftMonitor({super.key, required this.child});
@@ -13,7 +14,8 @@ class ShiftMonitor extends StatefulWidget {
 }
 
 // 1. Added WidgetsBindingObserver to catch background-to-foreground transitions instantly
-class _ShiftMonitorState extends State<ShiftMonitor> with WidgetsBindingObserver {
+class _ShiftMonitorState extends State<ShiftMonitor>
+    with WidgetsBindingObserver {
   Timer? _timer;
 
   @override
@@ -58,7 +60,8 @@ class _ShiftMonitorState extends State<ShiftMonitor> with WidgetsBindingObserver
 
     // The tablet's exact last active time remains in local prefs
     // because it is specific to this physical device.
-    final lastActiveMs = prefs.getInt('last_active_time') ?? now.millisecondsSinceEpoch;
+    final lastActiveMs =
+        prefs.getInt('last_active_time') ?? now.millisecondsSinceEpoch;
     final lastActive = DateTime.fromMillisecondsSinceEpoch(lastActiveMs);
 
     final todayMorning = DateTime(now.year, now.month, now.day, mH, mM);
@@ -78,7 +81,9 @@ class _ShiftMonitorState extends State<ShiftMonitor> with WidgetsBindingObserver
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Shift ended. You have been automatically logged out.'),
+            content: Text(
+              'Shift ended. You have been automatically logged out.',
+            ),
             backgroundColor: Colors.orange,
             duration: Duration(seconds: 5),
           ),
@@ -89,6 +94,7 @@ class _ShiftMonitorState extends State<ShiftMonitor> with WidgetsBindingObserver
       await prefs.setInt('last_active_time', now.millisecondsSinceEpoch);
     }
   }
+
   @override
   Widget build(BuildContext context) => widget.child;
 }

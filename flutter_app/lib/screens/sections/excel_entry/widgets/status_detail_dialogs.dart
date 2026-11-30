@@ -11,10 +11,8 @@ Widget previewPrintDetailDialog() => const PrintDetailDialog(
 );
 
 @ThemePreview(name: 'Leakage Detail Dialog')
-Widget previewLeakageDetailDialog() => const LeakageDetailDialog(
-  status: 'minor',
-  remarks: 'Small seal leak',
-);
+Widget previewLeakageDetailDialog() =>
+    const LeakageDetailDialog(status: 'minor', remarks: 'Small seal leak');
 Color _statusColor(String o) {
   switch (o) {
     case 'green':
@@ -29,11 +27,18 @@ Color _statusColor(String o) {
 }
 
 Widget _statusChoiceRow(
-    String label, List<String> opts, String current, void Function(String) onTap) {
+  String label,
+  List<String> opts,
+  String current,
+  void Function(String) onTap,
+) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      Text(
+        label,
+        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+      ),
       const SizedBox(height: 6),
       Wrap(
         spacing: 8,
@@ -41,8 +46,10 @@ Widget _statusChoiceRow(
         children: opts.map((o) {
           final color = _statusColor(o);
           return ChoiceChip(
-            label: Text(o[0].toUpperCase() + o.substring(1),
-                style: const TextStyle(fontSize: 12)),
+            label: Text(
+              o[0].toUpperCase() + o.substring(1),
+              style: const TextStyle(fontSize: 12),
+            ),
             selected: o == current,
             selectedColor: color.withValues(alpha: 0.2),
             onSelected: (_) => onTap(o),
@@ -73,8 +80,9 @@ class PrintDetailDialog extends StatefulWidget {
 class _PrintDetailDialogState extends State<PrintDetailDialog> {
   late String _status = widget.status;
   late String _color = widget.color;
-  late final TextEditingController _remarkCtrl =
-  TextEditingController(text: widget.remarks);
+  late final TextEditingController _remarkCtrl = TextEditingController(
+    text: widget.remarks,
+  );
 
   @override
   void dispose() {
@@ -95,12 +103,16 @@ class _PrintDetailDialogState extends State<PrintDetailDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _statusChoiceRow('Status', const ['okay', 'minor', 'major'], _status,
-                      (v) => setState(() {
-                    _status = v;
-                    if (v == 'minor') _color = 'yellow';
-                    if (v == 'major') _color = 'red';
-                  })),
+              _statusChoiceRow(
+                'Status',
+                const ['okay', 'minor', 'major'],
+                _status,
+                (v) => setState(() {
+                  _status = v;
+                  if (v == 'minor') _color = 'yellow';
+                  if (v == 'major') _color = 'red';
+                }),
+              ),
               const SizedBox(height: 14),
               AnimatedOpacity(
                 opacity: _status == 'okay' ? 0.3 : 1.0,
@@ -108,8 +120,12 @@ class _PrintDetailDialogState extends State<PrintDetailDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _statusChoiceRow('Color', const ['green', 'yellow', 'red'],
-                        _color, (v) => setState(() => _color = v)),
+                    _statusChoiceRow(
+                      'Color',
+                      const ['green', 'yellow', 'red'],
+                      _color,
+                      (v) => setState(() => _color = v),
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _remarkCtrl,
@@ -130,12 +146,14 @@ class _PrintDetailDialogState extends State<PrintDetailDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           onPressed: () => Navigator.pop(context, (
-          _status,
-          _status == 'okay' ? null : _color,
-          _remarkCtrl.text.trim(),
+            _status,
+            _status == 'okay' ? null : _color,
+            _remarkCtrl.text.trim(),
           )),
           child: const Text('OK'),
         ),
@@ -149,7 +167,11 @@ class LeakageDetailDialog extends StatefulWidget {
   final String status;
   final String remarks;
 
-  const LeakageDetailDialog({super.key, required this.status, required this.remarks});
+  const LeakageDetailDialog({
+    super.key,
+    required this.status,
+    required this.remarks,
+  });
 
   @override
   State<LeakageDetailDialog> createState() => _LeakageDetailDialogState();
@@ -157,8 +179,9 @@ class LeakageDetailDialog extends StatefulWidget {
 
 class _LeakageDetailDialogState extends State<LeakageDetailDialog> {
   late String _status = widget.status;
-  late final TextEditingController _remarkCtrl =
-  TextEditingController(text: widget.remarks);
+  late final TextEditingController _remarkCtrl = TextEditingController(
+    text: widget.remarks,
+  );
 
   @override
   void dispose() {
@@ -179,8 +202,12 @@ class _LeakageDetailDialogState extends State<LeakageDetailDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _statusChoiceRow('Status', const ['green', 'minor', 'major'],
-                  _status, (v) => setState(() => _status = v)),
+              _statusChoiceRow(
+                'Status',
+                const ['green', 'minor', 'major'],
+                _status,
+                (v) => setState(() => _status = v),
+              ),
               const SizedBox(height: 14),
               AnimatedOpacity(
                 opacity: _status == 'green' ? 0.3 : 1.0,
@@ -202,7 +229,9 @@ class _LeakageDetailDialogState extends State<LeakageDetailDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
           onPressed: () =>
               Navigator.pop(context, (_status, _remarkCtrl.text.trim())),

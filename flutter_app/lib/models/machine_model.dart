@@ -24,10 +24,10 @@ class MachineModel {
   }
 
   Map<String, dynamic> toMap() => {
-        'number': number,
-        'section': section,
-        'isActive': isActive,
-      };
+    'number': number,
+    'section': section,
+    'isActive': isActive,
+  };
 
   MachineModel copyWith({int? number, String? section, bool? isActive}) {
     return MachineModel(

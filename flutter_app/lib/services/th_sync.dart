@@ -7,8 +7,9 @@ import 'firestore_service.dart';
 import 'local_storage_service.dart';
 
 Future<void> saveTempHumidityLocalFirst(
-    BuildContext context, TempHumidityReport report) async {
-
+  BuildContext context,
+  TempHumidityReport report,
+) async {
   final local = context.read<LocalStorageService>();
   final online = context.read<ConnectivityProvider>().isOnline;
   final firestore = context.read<FirestoreService>();
@@ -16,18 +17,21 @@ Future<void> saveTempHumidityLocalFirst(
   await local.saveTempHumidityReport(report.copyWith(isSynced: false));
 
   if (online) {
-    unawaited((() async {
-      try {
-        await firestore.saveTempHumidityReport(report);
-        await local.markTempReportSynced(report.id);
-      } catch (_) {}
-    })());
+    unawaited(
+      (() async {
+        try {
+          await firestore.saveTempHumidityReport(report);
+          await local.markTempReportSynced(report.id);
+        } catch (_) {}
+      })(),
+    );
   }
 }
 
 Future<void> deleteTempHumidityLocalFirst(
-    BuildContext context, String id) async {
-
+  BuildContext context,
+  String id,
+) async {
   final local = context.read<LocalStorageService>();
   final online = context.read<ConnectivityProvider>().isOnline;
   final firestore = context.read<FirestoreService>();
@@ -35,10 +39,12 @@ Future<void> deleteTempHumidityLocalFirst(
   await local.deleteTempHumidityReport(id);
 
   if (online) {
-    unawaited((() async {
-      try {
-        await firestore.deleteTempHumidityReport(id);
-      } catch (_) {}
-    })());
+    unawaited(
+      (() async {
+        try {
+          await firestore.deleteTempHumidityReport(id);
+        } catch (_) {}
+      })(),
+    );
   }
 }

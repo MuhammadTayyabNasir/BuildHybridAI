@@ -56,11 +56,11 @@ class ReportService {
   final RealtimeFirestoreService? _realtime;
 
   ReportService(
-      this._firestore,
-      this._local,
-      this._thresholds, [
-        this._realtime,
-      ]);
+    this._firestore,
+    this._local,
+    this._thresholds, [
+    this._realtime,
+  ]);
 
   Future<void> _ensureRangeLocal(DateTime from, DateTime to) async {
     final rt = _realtime;
@@ -152,17 +152,35 @@ class ReportService {
         final day = prefs.getInt(_kEntriesDay) ?? 0;
         final triggerToday = day == 0 || today.weekday == day;
         if (triggerToday) {
-          final yesterday = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 1));
+          final yesterday = DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(const Duration(days: 1));
           final coveredStr = prefs.getString('auto_entries_covered_through');
-          final covered = coveredStr == null ? null : DateTime.tryParse(coveredStr);
-          final from = covered == null ? yesterday : DateTime(covered.year, covered.month, covered.day).add(const Duration(days: 1));
+          final covered = coveredStr == null
+              ? null
+              : DateTime.tryParse(coveredStr);
+          final from = covered == null
+              ? yesterday
+              : DateTime(
+                  covered.year,
+                  covered.month,
+                  covered.day,
+                ).add(const Duration(days: 1));
           if (!from.isAfter(yesterday)) {
             final gapDays = yesterday.difference(from).inDays + 1;
             if (gapDays > _kBigGapDays) {
               pending = PendingBackup(from, yesterday);
             } else {
-              final path = await generateEntriesReport(from: from, to: yesterday);
-              await prefs.setString('auto_entries_covered_through', yesterday.toIso8601String());
+              final path = await generateEntriesReport(
+                from: from,
+                to: yesterday,
+              );
+              await prefs.setString(
+                'auto_entries_covered_through',
+                yesterday.toIso8601String(),
+              );
               saved.add(AutoBackupResult('Entries Log', path));
             }
           }
@@ -174,8 +192,14 @@ class ReportService {
         if (today.weekday == day) {
           if (!_alreadyRanToday(prefs, 'last_auto_analysis')) {
             final weeks = prefs.getInt(_kAnalysisWeeks) ?? 4;
-            final path = await generateAnalysisReport(from: today.subtract(Duration(days: weeks * 7)), to: today);
-            await prefs.setString('last_auto_analysis', today.toIso8601String());
+            final path = await generateAnalysisReport(
+              from: today.subtract(Duration(days: weeks * 7)),
+              to: today,
+            );
+            await prefs.setString(
+              'last_auto_analysis',
+              today.toIso8601String(),
+            );
             saved.add(AutoBackupResult('QC Analysis', path));
           }
         }
@@ -187,7 +211,10 @@ class ReportService {
   Future<AutoBackupResult> downloadPendingEntries(PendingBackup p) async {
     final path = await generateEntriesReport(from: p.from, to: p.to);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auto_entries_covered_through', DateTime(p.to.year, p.to.month, p.to.day).toIso8601String());
+    await prefs.setString(
+      'auto_entries_covered_through',
+      DateTime(p.to.year, p.to.month, p.to.day).toIso8601String(),
+    );
     return AutoBackupResult('Entries Log', path);
   }
 
@@ -197,7 +224,9 @@ class ReportService {
     final last = DateTime.tryParse(s);
     if (last == null) return false;
     final today = DateTime.now();
-    return last.year == today.year && last.month == today.month && last.day == today.day;
+    return last.year == today.year &&
+        last.month == today.month &&
+        last.day == today.day;
   }
 
   Future<String> _getDownloadsDir() async {

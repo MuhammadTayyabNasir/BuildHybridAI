@@ -14,21 +14,28 @@ class CloudFormReader {
   CloudFormReader({
     GenerativeModel Function(String model)? modelFactory,
     CloudModelFallback? fallback,
-  })  : _factory = modelFactory ?? _firebaseModel,
-        _fallback = fallback ?? CloudModelFallback.shared;
+  }) : _factory = modelFactory ?? _firebaseModel,
+       _fallback = fallback ?? CloudModelFallback.shared;
 
   final GenerativeModel Function(String model) _factory;
   final CloudModelFallback _fallback;
   final _models = <String, GenerativeModel>{};
 
-  static GenerativeModel _firebaseModel(String model) => FirebaseAI.googleAI().generativeModel(
+  static GenerativeModel _firebaseModel(String model) =>
+      FirebaseAI.googleAI().generativeModel(
         model: model,
-        generationConfig: GenerationConfig(responseMimeType: 'application/json', temperature: 0),
+        generationConfig: GenerationConfig(
+          responseMimeType: 'application/json',
+          temperature: 0,
+        ),
       );
 
   Future<String> read(Uint8List bytes, String mimeType) async {
     final content = [
-      Content.multi([TextPart(formExtractionInstructions), InlineDataPart(mimeType, bytes)]),
+      Content.multi([
+        TextPart(formExtractionInstructions),
+        InlineDataPart(mimeType, bytes),
+      ]),
     ];
     final res = await _fallback.run(
       (m) => _models.putIfAbsent(m, () => _factory(m)).generateContent(content),
@@ -48,7 +55,9 @@ class OcrTextStructurer {
   const OcrTextStructurer(this.ai);
   final HybridAi ai;
 
-  Future<({ExtractedPage? page, AnswerSource source})> structure(String ocrText) async {
+  Future<({ExtractedPage? page, AnswerSource source})> structure(
+    String ocrText,
+  ) async {
     final answer = await ai.generate(
       '$formExtractionInstructions\n'
       'The page was read by OCR; columns may be out of order and a ditto mark may appear as '

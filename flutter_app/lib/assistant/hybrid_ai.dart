@@ -34,7 +34,7 @@ abstract class HybridAi {
 
 class ChannelHybridAi implements HybridAi {
   ChannelHybridAi({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel('pma/hybrid_ai') {
+    : _channel = channel ?? const MethodChannel('pma/hybrid_ai') {
     // Kotlin reports when Gemini Nano 4 finishes downloading or the app
     // resumes, so routing switches to on-device without a restart.
     if (available) {
@@ -78,16 +78,23 @@ class ChannelHybridAi implements HybridAi {
   }
 
   @override
-  Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async {
+  Future<HybridAnswer?> parseIntent(
+    String text, {
+    required DateTime now,
+  }) async {
     if (!available) return null;
     try {
       final r = await _channel.invokeMapMethod<String, Object?>('parseIntent', {
         'text': text,
-        'today': '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}',
+        'today':
+            '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}',
       });
       final json = r?['json'];
       if (json is! String || json.isEmpty) return null;
-      return HybridAnswer(json, AnswerSource.fromChannel(r?['source'] as String?));
+      return HybridAnswer(
+        json,
+        AnswerSource.fromChannel(r?['source'] as String?),
+      );
     } catch (e) {
       debugPrint('Hybrid intent failed: $e');
       return null;
@@ -95,7 +102,10 @@ class ChannelHybridAi implements HybridAi {
   }
 
   @override
-  Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async {
+  Future<HybridAnswer?> generate(
+    String prompt, {
+    bool cloudOnly = false,
+  }) async {
     if (!available) return null;
     try {
       final r = await _channel.invokeMapMethod<String, Object?>('generate', {
@@ -104,7 +114,10 @@ class ChannelHybridAi implements HybridAi {
       });
       final text = r?['text'];
       if (text is! String || text.isEmpty) return null;
-      return HybridAnswer(text, AnswerSource.fromChannel(r?['source'] as String?));
+      return HybridAnswer(
+        text,
+        AnswerSource.fromChannel(r?['source'] as String?),
+      );
     } catch (e) {
       debugPrint('Hybrid generate failed: $e');
       return null;

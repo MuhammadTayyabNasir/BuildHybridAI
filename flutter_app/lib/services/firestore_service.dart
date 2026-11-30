@@ -8,7 +8,10 @@ import '../models/product_model.dart';
 import '../models/temp_humidity_model.dart';
 
 class FirestoreService {
-  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId);
+  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: FirebaseConfig.databaseId,
+  );
 
   FirestoreService();
 
@@ -32,7 +35,10 @@ class FirestoreService {
       final docRef = await _db.collection('products').add(product.toMap());
       return docRef.id;
     } else {
-      await _db.collection('products').doc(product.id).set(product.toMap(), SetOptions(merge: true));
+      await _db
+          .collection('products')
+          .doc(product.id)
+          .set(product.toMap(), SetOptions(merge: true));
       return product.id;
     }
   }
@@ -61,7 +67,10 @@ class FirestoreService {
       final docRef = await _db.collection('machines').add(machine.toMap());
       return docRef.id;
     } else {
-      await _db.collection('machines').doc(machine.id).set(machine.toMap(), SetOptions(merge: true));
+      await _db
+          .collection('machines')
+          .doc(machine.id)
+          .set(machine.toMap(), SetOptions(merge: true));
       return machine.id;
     }
   }
@@ -77,7 +86,8 @@ class FirestoreService {
     DateTime? to,
     String? shift,
   }) async {
-    Query<Map<String, dynamic>> query = _db.collection('packing_entries')
+    Query<Map<String, dynamic>> query = _db
+        .collection('packing_entries')
         .where('section', isEqualTo: section);
 
     if (shift != null) {
@@ -90,10 +100,10 @@ class FirestoreService {
     return snap.docs
         .map((d) => PackingEntryModel.fromMap(d.data(), d.id))
         .where((e) {
-      if (from != null && e.createdAt.isBefore(from)) return false;
-      if (to != null && e.createdAt.isAfter(to)) return false;
-      return true;
-    })
+          if (from != null && e.createdAt.isBefore(from)) return false;
+          if (to != null && e.createdAt.isAfter(to)) return false;
+          return true;
+        })
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
@@ -107,10 +117,10 @@ class FirestoreService {
     return snap.docs
         .map((d) => PackingEntryModel.fromMap(d.data(), d.id))
         .where((e) {
-      if (from != null && e.createdAt.isBefore(from)) return false;
-      if (to != null && e.createdAt.isAfter(to)) return false;
-      return true;
-    })
+          if (from != null && e.createdAt.isBefore(from)) return false;
+          if (to != null && e.createdAt.isAfter(to)) return false;
+          return true;
+        })
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
@@ -121,7 +131,10 @@ class FirestoreService {
       final docRef = await _db.collection('packing_entries').add(data);
       return docRef.id;
     } else {
-      await _db.collection('packing_entries').doc(entry.id).set(data, SetOptions(merge: true));
+      await _db
+          .collection('packing_entries')
+          .doc(entry.id)
+          .set(data, SetOptions(merge: true));
       return entry.id;
     }
   }
@@ -154,28 +167,96 @@ class FirestoreService {
   }
 
   // Peri Peri: moisture green≤1.8, yellow≤2.2
-  ProductModel _pp(String name, double price, double wg, int exp, {String? img}) =>
-      ProductModel(id: '', name: name, section: 'peri_peri', price: price,
-          weightGrams: wg, moistureMax: 1.8, moistureYellowMax: 2.2, expiryDays: exp, imagePath: img);
+  ProductModel _pp(
+    String name,
+    double price,
+    double wg,
+    int exp, {
+    String? img,
+  }) => ProductModel(
+    id: '',
+    name: name,
+    section: 'peri_peri',
+    price: price,
+    weightGrams: wg,
+    moistureMax: 1.8,
+    moistureYellowMax: 2.2,
+    expiryDays: exp,
+    imagePath: img,
+  );
 
   // Chips: moisture green≤1.7, yellow≤2.0
-  ProductModel _ch(String name, double price, double wg, int exp, {String? img}) =>
-      ProductModel(id: '', name: name, section: 'chips', price: price,
-          weightGrams: wg, moistureMax: 1.7, moistureYellowMax: 2.0, expiryDays: exp, imagePath: img);
+  ProductModel _ch(
+    String name,
+    double price,
+    double wg,
+    int exp, {
+    String? img,
+  }) => ProductModel(
+    id: '',
+    name: name,
+    section: 'chips',
+    price: price,
+    weightGrams: wg,
+    moistureMax: 1.7,
+    moistureYellowMax: 2.0,
+    expiryDays: exp,
+    imagePath: img,
+  );
 
   // Nimko: yellow = moistureMax+0.2 (handled by model default)
-  ProductModel _nk(String name, double price, double wg, double mmax, int exp, {String? img}) =>
-      ProductModel(id: '', name: name, section: 'nimko', price: price,
-          weightGrams: wg, moistureMax: mmax, expiryDays: exp, imagePath: img);
+  ProductModel _nk(
+    String name,
+    double price,
+    double wg,
+    double mmax,
+    int exp, {
+    String? img,
+  }) => ProductModel(
+    id: '',
+    name: name,
+    section: 'nimko',
+    price: price,
+    weightGrams: wg,
+    moistureMax: mmax,
+    expiryDays: exp,
+    imagePath: img,
+  );
 
   // Wafer / Chocolate: moisture N/A (moistureMax=0)
-  ProductModel _wf(String name, double price, double wg, int exp, {String? img}) =>
-      ProductModel(id: '', name: name, section: 'wafer', price: price,
-          weightGrams: wg, moistureMax: 0, expiryDays: exp, imagePath: img);
+  ProductModel _wf(
+    String name,
+    double price,
+    double wg,
+    int exp, {
+    String? img,
+  }) => ProductModel(
+    id: '',
+    name: name,
+    section: 'wafer',
+    price: price,
+    weightGrams: wg,
+    moistureMax: 0,
+    expiryDays: exp,
+    imagePath: img,
+  );
 
-  ProductModel _coc(String name, double price, double wg, int exp, {String? img}) =>
-      ProductModel(id: '', name: name, section: 'chocolate', price: price,
-          weightGrams: wg, moistureMax: 0, expiryDays: exp, imagePath: img);
+  ProductModel _coc(
+    String name,
+    double price,
+    double wg,
+    int exp, {
+    String? img,
+  }) => ProductModel(
+    id: '',
+    name: name,
+    section: 'chocolate',
+    price: price,
+    weightGrams: wg,
+    moistureMax: 0,
+    expiryDays: exp,
+    imagePath: img,
+  );
 
   /// Default catalogue, also used to seed demo mode.
   List<ProductModel> defaultProducts() => _defaultProducts();
@@ -183,21 +264,21 @@ class FirestoreService {
 
   List<ProductModel> _defaultProducts() => [
     // Peri Peri
-    _pp("Peri Peri Flamin' Hot",   20, 18,  30),
-    _pp("Peri Peri Flamin' Hot",   50, 45,  30),
-    _pp("Peri Peri Flamin' Hot",  100, 100, 30),
-    _pp('Peri Peri Chutney Chaska', 20, 18,  30),
-    _pp('Peri Peri Chutney Chaska', 50, 45,  30),
-    _pp('Peri Peri Chutney Chaska',100, 100, 30),
-    _pp('Peri Peri Toofani Mirch',  20, 18,  30),
-    _pp('Peri Peri Toofani Mirch',  50, 45,  30),
+    _pp("Peri Peri Flamin' Hot", 20, 18, 30),
+    _pp("Peri Peri Flamin' Hot", 50, 45, 30),
+    _pp("Peri Peri Flamin' Hot", 100, 100, 30),
+    _pp('Peri Peri Chutney Chaska', 20, 18, 30),
+    _pp('Peri Peri Chutney Chaska', 50, 45, 30),
+    _pp('Peri Peri Chutney Chaska', 100, 100, 30),
+    _pp('Peri Peri Toofani Mirch', 20, 18, 30),
+    _pp('Peri Peri Toofani Mirch', 50, 45, 30),
     _pp('Peri Peri Toofani Mirch', 100, 100, 30),
-    _pp('Peri Peri Cheese',  20, 18,  30),
-    _pp('Peri Peri Cheese',  50, 45,  30),
+    _pp('Peri Peri Cheese', 20, 18, 30),
+    _pp('Peri Peri Cheese', 50, 45, 30),
     _pp('Peri Peri Cheese', 100, 100, 30),
-    _pp('Barbeta',  20, 10, 30),
-    _pp('Barbeta',  30, 16, 30),
-    _pp('Barbeta',  50, 30, 30),
+    _pp('Barbeta', 20, 10, 30),
+    _pp('Barbeta', 30, 16, 30),
+    _pp('Barbeta', 50, 30, 30),
     _pp('Barbeta', 100, 75, 30),
     _pp('Corn Sticks Cheese', 10, 12, 30),
     _pp('Corn Sticks Cheese', 20, 18, 30),
@@ -210,41 +291,41 @@ class FirestoreService {
     _pp('Magic Puff Masala', 10, 12, 30),
     _pp('Magic Puff Masala', 20, 18, 30),
     // Chips
-    _ch('Chips Masala',      20, 12, 30),
-    _ch('Chips Masala',      30, 21, 30),
-    _ch('Chips Masala',      50, 35, 30),
-    _ch('Chips Masala',     100, 75, 30),
+    _ch('Chips Masala', 20, 12, 30),
+    _ch('Chips Masala', 30, 21, 30),
+    _ch('Chips Masala', 50, 35, 30),
+    _ch('Chips Masala', 100, 75, 30),
     _ch('Chips Yogurt & Herb', 20, 12, 30),
     _ch('Chips Yogurt & Herb', 30, 21, 30),
     _ch('Chips Yogurt & Herb', 50, 35, 30),
-    _ch('Chips Yogurt & Herb',100, 75, 30),
-    _ch('Chips Cheese',  20, 12, 30),
-    _ch('Chips Cheese',  30, 21, 30),
-    _ch('Chips Cheese',  50, 35, 30),
+    _ch('Chips Yogurt & Herb', 100, 75, 30),
+    _ch('Chips Cheese', 20, 12, 30),
+    _ch('Chips Cheese', 30, 21, 30),
+    _ch('Chips Cheese', 50, 35, 30),
     _ch('Chips Cheese', 100, 75, 30),
-    _ch('Chips Saltish',  20, 12, 30),
-    _ch('Chips Saltish',  30, 21, 30),
-    _ch('Chips Saltish',  50, 35, 30),
+    _ch('Chips Saltish', 20, 12, 30),
+    _ch('Chips Saltish', 30, 21, 30),
+    _ch('Chips Saltish', 50, 35, 30),
     _ch('Chips Saltish', 100, 75, 30),
-    _ch('Liners BBQ',  20, 12, 30),
-    _ch('Liners BBQ',  30, 21, 30),
-    _ch('Liners BBQ',  50, 35, 30),
+    _ch('Liners BBQ', 20, 12, 30),
+    _ch('Liners BBQ', 30, 21, 30),
+    _ch('Liners BBQ', 50, 35, 30),
     _ch('Liners BBQ', 100, 75, 30),
     _ch('Potato Stick', 30, 12, 30),
     _ch('Potato Stick', 50, 42, 30),
     // Nimko (moistureYellowMax = moistureMax + 0.2 by default)
-    _nk('Nimko Mix',  20,  20, 1.8, 90),
-    _nk('Nimko Mix',  30,  28, 1.8, 90),
-    _nk('Nimko Mix',  50,  45, 1.8, 90),
+    _nk('Nimko Mix', 20, 20, 1.8, 90),
+    _nk('Nimko Mix', 30, 28, 1.8, 90),
+    _nk('Nimko Mix', 50, 45, 1.8, 90),
     _nk('Nimko Mix', 100, 113, 1.8, 90),
-    _nk('Peanut',  30, 14, 1.8, 90),
-    _nk('Peanut',  50, 23, 1.8, 90),
+    _nk('Peanut', 30, 14, 1.8, 90),
+    _nk('Peanut', 50, 23, 1.8, 90),
     _nk('Peanut', 100, 50, 1.6, 90),
-    _nk('Peanut', 200,100, 1.6, 90),
-    _nk('Dal Chana',  10, 14, 2.8, 90),
-    _nk('Dal Chana',  20, 28, 2.8, 90),
-    _nk('Dal Moong',  20, 19, 1.8, 90),
-    _nk('Dal Moong',  50, 50, 1.8, 90),
+    _nk('Peanut', 200, 100, 1.6, 90),
+    _nk('Dal Chana', 10, 14, 2.8, 90),
+    _nk('Dal Chana', 20, 28, 2.8, 90),
+    _nk('Dal Moong', 20, 19, 1.8, 90),
+    _nk('Dal Moong', 50, 50, 1.8, 90),
     _nk('Dal Bhujiya', 10, 10, 2.8, 90),
     _nk('Unique Nimko', 20, 30, 2.8, 90),
     _nk('Unique Nimko', 30, 40, 2.8, 90),
@@ -257,27 +338,35 @@ class FirestoreService {
     _nk('Vegi', 50, 35, 2.7, 60),
     _nk('Tikonay', 20, 10, 2.8, 90),
     // Wafer
-    _wf('Wafer Banana',     10, 12, 90),
-    _wf('Wafer Banana',     20, 26, 90),
-    _wf('Wafer Chocolate',  10, 12, 90),
-    _wf('Wafer Chocolate',  20, 26, 90),
+    _wf('Wafer Banana', 10, 12, 90),
+    _wf('Wafer Banana', 20, 26, 90),
+    _wf('Wafer Chocolate', 10, 12, 90),
+    _wf('Wafer Chocolate', 20, 26, 90),
     _wf('Wafer Strawberry', 10, 12, 90),
     _wf('Wafer Strawberry', 20, 26, 90),
-    _wf('Wafer Orange',     10, 12, 90),
-    _wf('Wafer Orange',     20, 26, 90),
+    _wf('Wafer Orange', 10, 12, 90),
+    _wf('Wafer Orange', 20, 26, 90),
     // Chocolate
     _coc('Unique Chocolate Liquid', 10, 10, 180),
-    _coc('Chocobar Brown',           5,  6, 180),
-    _coc('Chocobar White',           5,  6, 180),
+    _coc('Chocobar Brown', 5, 6, 180),
+    _coc('Chocobar White', 5, 6, 180),
   ];
 
   List<MachineModel> _defaultMachines() {
     final m = <MachineModel>[];
-    for (int i = 1; i <= 5; i++) { m.add(MachineModel(id: '', number: i, section: 'chips')); }
-    for (final i in [1, 2, 3, 4, 6, 7, 8]) { m.add(MachineModel(id: '', number: i, section: 'peri_peri')); }
-    for (int i = 1; i <= 18; i++) { m.add(MachineModel(id: '', number: i, section: 'nimko')); }
+    for (int i = 1; i <= 5; i++) {
+      m.add(MachineModel(id: '', number: i, section: 'chips'));
+    }
+    for (final i in [1, 2, 3, 4, 6, 7, 8]) {
+      m.add(MachineModel(id: '', number: i, section: 'peri_peri'));
+    }
+    for (int i = 1; i <= 18; i++) {
+      m.add(MachineModel(id: '', number: i, section: 'nimko'));
+    }
     m.add(const MachineModel(id: '', number: 1, section: 'wafer'));
-    for (int i = 1; i <= 10; i++) { m.add(MachineModel(id: '', number: i, section: 'chocolate')); }
+    for (int i = 1; i <= 10; i++) {
+      m.add(MachineModel(id: '', number: i, section: 'chocolate'));
+    }
     return m;
   }
 
@@ -303,7 +392,10 @@ class FirestoreService {
       final docRef = await _db.collection('temp_humidity').add(data);
       return docRef.id;
     } else {
-      await _db.collection('temp_humidity').doc(report.id).set(data, SetOptions(merge: true));
+      await _db
+          .collection('temp_humidity')
+          .doc(report.id)
+          .set(data, SetOptions(merge: true));
       return report.id;
     }
   }

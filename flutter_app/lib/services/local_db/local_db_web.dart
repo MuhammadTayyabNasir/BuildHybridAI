@@ -21,13 +21,15 @@ class WebLocalDb implements LocalDb {
   String _storeKey(String table) => '${_name}__$table';
   String _key(String table) => LocalDb.tables[table]!;
 
-  Map<String, Map<String, Object?>> _table(String table) => _cache.putIfAbsent(table, () {
+  Map<String, Map<String, Object?>> _table(String table) =>
+      _cache.putIfAbsent(table, () {
         final raw = _prefs.getString(_storeKey(table));
         if (raw == null || raw.isEmpty) return {};
         try {
           final m = jsonDecode(raw) as Map<String, dynamic>;
           return {
-            for (final e in m.entries) e.key: Map<String, Object?>.from(e.value as Map),
+            for (final e in m.entries)
+              e.key: Map<String, Object?>.from(e.value as Map),
           };
         } catch (_) {
           return {};
@@ -49,7 +51,9 @@ class WebLocalDb implements LocalDb {
 
   @override
   Future<void> replaceAll(String table, List<Map<String, Object?>> rows) {
-    _cache[table] = {for (final r in rows) '${r[_key(table)]}': Map<String, Object?>.from(r)};
+    _cache[table] = {
+      for (final r in rows) '${r[_key(table)]}': Map<String, Object?>.from(r),
+    };
     return _flush(table);
   }
 

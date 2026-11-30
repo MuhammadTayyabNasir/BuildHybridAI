@@ -13,6 +13,7 @@ import 'offline_password_hash.dart';
 class LocalStorageService {
   static const _dbName = 'pma_db';
   static const String _kOfflineUser = 'offline_user_data';
+
   /// Legacy plaintext password key, removed on the next sign-in.
   static const String _kOfflinePass = 'offline_user_pass';
   static const String _kOfflineVerifier = 'offline_user_verifier';
@@ -32,12 +33,16 @@ class LocalStorageService {
     _db = await LocalDb.open(_dbName);
     await _loadAll();
   }
+
   /// Remembers the last signed-in user for offline sign-in. Only a salted,
   /// slow PBKDF2 hash of the password is stored, never the password itself.
   Future<void> saveOfflineSession(UserModel user, String password) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kOfflineUser, jsonEncode(user.toJson()));
-    await prefs.setString(_kOfflineVerifier, OfflinePasswordHash.create(password));
+    await prefs.setString(
+      _kOfflineVerifier,
+      OfflinePasswordHash.create(password),
+    );
     await prefs.remove(_kOfflinePass);
   }
 
@@ -58,7 +63,10 @@ class LocalStorageService {
     // it with a hash.
     final legacy = prefs.getString(_kOfflinePass);
     if (legacy == null || legacy != password) return false;
-    await prefs.setString(_kOfflineVerifier, OfflinePasswordHash.create(password));
+    await prefs.setString(
+      _kOfflineVerifier,
+      OfflinePasswordHash.create(password),
+    );
     await prefs.remove(_kOfflinePass);
     return true;
   }
@@ -78,11 +86,11 @@ class LocalStorageService {
 
       // Pass BOTH arguments expected by your UserModel
       return UserModel.fromMap(map, userId);
-
     } catch (e) {
       return null;
     }
   }
+
   Future<void> _loadAll() async {
     final db = _db!;
 
@@ -118,25 +126,24 @@ class LocalStorageService {
       _tempReports[id] = TempHumidityReport.fromMap(map, id);
     }
 
-    debugPrint('[DB] loaded ${_entries.length} entries, '
-        '${_products.length} products, ${_machines.length} machines, '
-        '${_tempReports.length} temp-humidity reports');
+    debugPrint(
+      '[DB] loaded ${_entries.length} entries, '
+      '${_products.length} products, ${_machines.length} machines, '
+      '${_tempReports.length} temp-humidity reports',
+    );
   }
 
   // ── Entries ──────────────────────────────────────────────
 
   Future<void> saveEntry(PackingEntryModel entry) async {
     _entries[entry.id] = entry;
-    await _db!.put(
-      'entries',
-      {
-        'id': entry.id,
-        'section': entry.section,
-        'created_at': entry.createdAt.millisecondsSinceEpoch,
-        'is_synced': entry.isSynced ? 1 : 0,
-        'data': jsonEncode(entry.toMap()),
-      },
-    );
+    await _db!.put('entries', {
+      'id': entry.id,
+      'section': entry.section,
+      'created_at': entry.createdAt.millisecondsSinceEpoch,
+      'is_synced': entry.isSynced ? 1 : 0,
+      'data': jsonEncode(entry.toMap()),
+    });
   }
 
   Future<void> deleteEntry(String id) async {
@@ -175,7 +182,10 @@ class LocalStorageService {
   }
 
   Future<void> clearEntries(String section) async {
-    final ids = _entries.values.where((e) => e.section == section).map((e) => e.id).toList();
+    final ids = _entries.values
+        .where((e) => e.section == section)
+        .map((e) => e.id)
+        .toList();
     _entries.removeWhere((_, e) => e.section == section);
     await _db!.deleteMany('entries', ids);
   }
@@ -198,7 +208,8 @@ class LocalStorageService {
 
   static const tempHumidityDeletePrefix = 'th:';
 
-  static String tempHumidityDeleteKey(String id) => '$tempHumidityDeletePrefix$id';
+  static String tempHumidityDeleteKey(String id) =>
+      '$tempHumidityDeletePrefix$id';
 
   Set<String> getPendingDeletes() => Set.unmodifiable(_pendingDeletes);
 
@@ -255,9 +266,14 @@ class LocalStorageService {
   // ── Auth Cache ───────────────────────────────────────────
 
   Future<void> saveAuthCache(
-      String uid, String username, String role, String passwordHash) async {
-    final expiryMs =
-        DateTime.now().add(const Duration(days: 30)).millisecondsSinceEpoch;
+    String uid,
+    String username,
+    String role,
+    String passwordHash,
+  ) async {
+    final expiryMs = DateTime.now()
+        .add(const Duration(days: 30))
+        .millisecondsSinceEpoch;
     await _setKv('auth_uid', uid);
     await _setKv('auth_username', username);
     await _setKv('auth_role', role);
@@ -279,7 +295,11 @@ class LocalStorageService {
 
   Future<void> clearAuthCache() async {
     const keys = [
-      'auth_uid', 'auth_username', 'auth_role', 'auth_passwordHash', 'auth_expiry'
+      'auth_uid',
+      'auth_username',
+      'auth_role',
+      'auth_passwordHash',
+      'auth_expiry',
     ];
     for (final k in keys) {
       _kv.remove(k);
@@ -344,17 +364,14 @@ class LocalStorageService {
 
   Future<void> saveTempHumidityReport(TempHumidityReport report) async {
     _tempReports[report.id] = report;
-    await _db!.put(
-      'temp_humidity',
-      {
-        'id': report.id,
-        'section_id': report.sectionId,
-        'date': TempHumidityReport.dayOf(report.date).millisecondsSinceEpoch,
-        'shift': report.shift,
-        'is_synced': report.isSynced ? 1 : 0,
-        'data': jsonEncode(report.toMap()),
-      },
-    );
+    await _db!.put('temp_humidity', {
+      'id': report.id,
+      'section_id': report.sectionId,
+      'date': TempHumidityReport.dayOf(report.date).millisecondsSinceEpoch,
+      'shift': report.shift,
+      'is_synced': report.isSynced ? 1 : 0,
+      'data': jsonEncode(report.toMap()),
+    });
   }
 
   Future<void> deleteTempHumidityReport(String id) async {
@@ -364,7 +381,9 @@ class LocalStorageService {
 
   List<TempHumidityReport> getTempHumidityReports({String? sectionId}) {
     final all = _tempReports.values.toList();
-    if (sectionId != null) return all.where((r) => r.sectionId == sectionId).toList();
+    if (sectionId != null) {
+      return all.where((r) => r.sectionId == sectionId).toList();
+    }
     return all;
   }
 

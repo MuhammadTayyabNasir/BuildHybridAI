@@ -88,17 +88,25 @@ class _HomeShellState extends State<HomeShell> {
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SideNav(items: _items, index: _index, onTap: _go, expanded: width >= 1200),
+            _SideNav(
+              items: _items,
+              index: _index,
+              onTap: _go,
+              expanded: width >= 1200,
+            ),
             Expanded(
               child: ClipRect(
                 // System Back (tablets) closes pages in the content area first.
                 child: NavigatorPopHandler(
-                  onPopWithResult: (_) => PmaNav.contentKey.currentState?.maybePop(),
+                  onPopWithResult: (_) =>
+                      PmaNav.contentKey.currentState?.maybePop(),
                   child: Navigator(
                     key: PmaNav.contentKey,
                     observers: [PmaNav.contentObserver],
-                    onGenerateRoute: (_) =>
-                        PageRouteBuilder<void>(pageBuilder: (_, _, _) => PmaFrame(maxWidth: 1240, child: stack)),
+                    onGenerateRoute: (_) => PageRouteBuilder<void>(
+                      pageBuilder: (_, _, _) =>
+                          PmaFrame(maxWidth: 1240, child: stack),
+                    ),
                   ),
                 ),
               ),
@@ -139,7 +147,12 @@ class _TabStack extends StatelessWidget {
 /// card and the signed-in user at the bottom. Collapses to icons with small
 /// labels on narrower windows.
 class _SideNav extends StatelessWidget {
-  const _SideNav({required this.items, required this.index, required this.onTap, required this.expanded});
+  const _SideNav({
+    required this.items,
+    required this.index,
+    required this.onTap,
+    required this.expanded,
+  });
 
   final List<PillNavItem> items;
   final int index;
@@ -156,7 +169,9 @@ class _SideNav extends StatelessWidget {
       width: expanded ? 248 : 92,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(right: BorderSide(color: Pma.ink.withValues(alpha: 0.07))),
+        border: Border(
+          right: BorderSide(color: Pma.ink.withValues(alpha: 0.07)),
+        ),
       ),
       child: SafeArea(
         right: false,
@@ -165,13 +180,25 @@ class _SideNav extends StatelessWidget {
           children: [
             // Brand.
             Padding(
-              padding: EdgeInsets.fromLTRB(expanded ? 20 : 0, 22, expanded ? 16 : 0, 18),
+              padding: EdgeInsets.fromLTRB(
+                expanded ? 20 : 0,
+                22,
+                expanded ? 16 : 0,
+                18,
+              ),
               child: Row(
-                mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                mainAxisAlignment: expanded
+                    ? MainAxisAlignment.start
+                    : MainAxisAlignment.center,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: Image.asset('assets/images/pma_mark.png', width: 44, height: 44, semanticLabel: 'PMA'),
+                    child: Image.asset(
+                      'assets/images/pma_mark.png',
+                      width: 44,
+                      height: 44,
+                      semanticLabel: 'PMA',
+                    ),
                   ),
                   if (expanded) ...[
                     const SizedBox(width: 10),
@@ -188,7 +215,13 @@ class _SideNav extends StatelessWidget {
                               letterSpacing: 1,
                             ),
                           ),
-                          Text('Packing & Monitoring', style: TextStyle(fontSize: 11.5, color: Pma.inkSoft)),
+                          Text(
+                            'Packing & Monitoring',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Pma.inkSoft,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -201,7 +234,12 @@ class _SideNav extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(24, 4, 16, 8),
                 child: Text(
                   'MENU',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Pma.inkSoft, letterSpacing: 1.4),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Pma.inkSoft,
+                    letterSpacing: 1.4,
+                  ),
                 ),
               ),
             for (var i = 0; i < items.length; i++) _item(items[i], i),
@@ -219,7 +257,10 @@ class _SideNav extends StatelessWidget {
                     onTap: () => PmaNav.explain?.call(),
                     child: Ink(
                       padding: EdgeInsets.all(expanded ? 12 : 8),
-                      decoration: BoxDecoration(gradient: Pma.heroGradient, borderRadius: BorderRadius.circular(20)),
+                      decoration: BoxDecoration(
+                        gradient: Pma.heroGradient,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: expanded
                           ? const Row(
                               children: [
@@ -227,22 +268,31 @@ class _SideNav extends StatelessWidget {
                                 SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Need help?',
-                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                       Text(
                                         'Dabba explains this page',
-                                        style: TextStyle(color: Colors.white, fontSize: 11.5),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11.5,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ],
                             )
-                          : const Center(child: Dabba(mood: DabbaMood.happy, size: 44)),
+                          : const Center(
+                              child: Dabba(mood: DabbaMood.happy, size: 44),
+                            ),
                     ),
                   ),
                 ),
@@ -256,24 +306,37 @@ class _SideNav extends StatelessWidget {
               position: PopupMenuPosition.over,
               onSelected: (v) {
                 if (v == 'settings') {
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
                 }
                 if (v == 'logout') context.read<AuthProvider>().logout();
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(
                   value: 'settings',
-                  child: ListTile(leading: Icon(Icons.settings_outlined), title: Text('Settings')),
+                  child: ListTile(
+                    leading: Icon(Icons.settings_outlined),
+                    title: Text('Settings'),
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'logout',
-                  child: ListTile(leading: Icon(Icons.logout_rounded), title: Text('Sign out')),
+                  child: ListTile(
+                    leading: Icon(Icons.logout_rounded),
+                    title: Text('Sign out'),
+                  ),
                 ),
               ],
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: expanded ? 16 : 0, vertical: 14),
+                padding: EdgeInsets.symmetric(
+                  horizontal: expanded ? 16 : 0,
+                  vertical: 14,
+                ),
                 child: Row(
-                  mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                  mainAxisAlignment: expanded
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
                   children: [
                     Stack(
                       clipBehavior: Clip.none,
@@ -283,7 +346,10 @@ class _SideNav extends StatelessWidget {
                           backgroundColor: Pma.flame.withValues(alpha: 0.15),
                           child: Text(
                             name.isEmpty ? 'P' : name[0].toUpperCase(),
-                            style: const TextStyle(color: Pma.ember, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              color: Pma.ember,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         Positioned(
@@ -310,17 +376,27 @@ class _SideNav extends StatelessWidget {
                             Text(
                               name,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Pma.ink,
+                              ),
                             ),
                             Text(
                               '${user?.role ?? ''} · ${online ? 'Online' : 'Offline'}',
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11.5, color: Pma.inkSoft),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: Pma.inkSoft,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.unfold_more_rounded, size: 18, color: Pma.inkSoft),
+                      const Icon(
+                        Icons.unfold_more_rounded,
+                        size: 18,
+                        color: Pma.inkSoft,
+                      ),
                     ],
                   ],
                 ),
@@ -336,7 +412,10 @@ class _SideNav extends StatelessWidget {
     final active = i == index;
     final fg = active ? Pma.ember : Pma.inkSoft;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 10, vertical: 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: expanded ? 12 : 10,
+        vertical: 3,
+      ),
       child: Semantics(
         button: true,
         selected: active,
@@ -351,7 +430,9 @@ class _SideNav extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             height: expanded ? 46 : 60,
             decoration: BoxDecoration(
-              color: active ? Pma.flame.withValues(alpha: 0.11) : Colors.transparent,
+              color: active
+                  ? Pma.flame.withValues(alpha: 0.11)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
             child: expanded
@@ -363,7 +444,10 @@ class _SideNav extends StatelessWidget {
                         width: 4,
                         height: active ? 22 : 0,
                         margin: const EdgeInsets.only(left: 2, right: 10),
-                        decoration: BoxDecoration(color: Pma.ember, borderRadius: BorderRadius.circular(2)),
+                        decoration: BoxDecoration(
+                          color: Pma.ember,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                       Icon(item.icon, color: fg, size: 22),
                       const SizedBox(width: 12),
@@ -371,7 +455,9 @@ class _SideNav extends StatelessWidget {
                         item.label,
                         style: TextStyle(
                           color: active ? Pma.ink : Pma.inkSoft,
-                          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                          fontWeight: active
+                              ? FontWeight.w800
+                              : FontWeight.w600,
                         ),
                       ),
                     ],
@@ -386,7 +472,9 @@ class _SideNav extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           color: fg,
-                          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                          fontWeight: active
+                              ? FontWeight.w800
+                              : FontWeight.w600,
                         ),
                       ),
                     ],

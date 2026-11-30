@@ -20,14 +20,12 @@ import 'services/sync_service.dart';
 import 'services/report_service.dart';
 import 'services/th_threshold_service.dart';
 import 'services/settings_service.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-
   // 1. Initialize Firebase natively on all platforms
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Firebase AI Logic requires App Check. Debug builds use the debug provider:
   // register the debug token printed in logcat in the Firebase console.
@@ -38,10 +36,14 @@ Future<void> main() async {
   try {
     await FirebaseAppCheck.instance.activate(
       providerAndroid: kDebugMode || judgeToken.isNotEmpty
-          ? AndroidDebugProvider(debugToken: judgeToken.isEmpty ? null : judgeToken)
+          ? AndroidDebugProvider(
+              debugToken: judgeToken.isEmpty ? null : judgeToken,
+            )
           : const AndroidPlayIntegrityProvider(),
       providerApple: kDebugMode || judgeToken.isNotEmpty
-          ? AppleDebugProvider(debugToken: judgeToken.isEmpty ? null : judgeToken)
+          ? AppleDebugProvider(
+              debugToken: judgeToken.isEmpty ? null : judgeToken,
+            )
           : const AppleAppAttestWithDeviceCheckFallbackProvider(),
       providerWeb: kDebugMode
           ? WebDebugProvider()
@@ -68,7 +70,11 @@ Future<void> main() async {
   final thresholdService = ThThresholdService();
   thresholdService.init(); // Instantly attaches the gRPC listener
 
-  final syncService = SyncService(firestoreService, localStorage, connectivityService);
+  final syncService = SyncService(
+    firestoreService,
+    localStorage,
+    connectivityService,
+  );
   final settingsService = SettingsService();
   final entriesProvider = EntriesProvider(
     firestoreService,
@@ -103,16 +109,22 @@ Future<void> main() async {
         Provider<FirestoreService>.value(value: firestoreService),
         Provider<DeviceService>.value(value: deviceService),
         Provider<ReportService>(
-          create: (_) => ReportService(firestoreService, localStorage, thresholdService),
+          create: (_) =>
+              ReportService(firestoreService, localStorage, thresholdService),
         ),
         Provider<ConnectivityService>.value(value: connectivityService),
         Provider<SyncService>.value(value: syncService),
         Provider<ThThresholdService>.value(value: thresholdService),
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(authService, firestoreService: firestoreService, localStorageService: localStorage),
+          create: (_) => AuthProvider(
+            authService,
+            firestoreService: firestoreService,
+            localStorageService: localStorage,
+          ),
         ),
         ChangeNotifierProvider(
-          create: (_) => ConnectivityProvider(connectivityService, syncService)..init(),
+          create: (_) =>
+              ConnectivityProvider(connectivityService, syncService)..init(),
         ),
         ChangeNotifierProvider.value(value: productsProvider),
         ChangeNotifierProvider.value(value: machinesProvider),

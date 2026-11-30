@@ -135,7 +135,9 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
           ]),
         ],
       );
-      final session = await model.connect().timeout(const Duration(seconds: 15));
+      final session = await model.connect().timeout(
+        const Duration(seconds: 15),
+      );
       if (stale()) {
         // Stopped while connecting: close the late connection, do not use it.
         unawaited(session.close().catchError((_) {}));
@@ -148,16 +150,20 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
       _waitForQuestionTurnEnd = false;
       _toolBusy = false;
       _sub = session.receive().listen(
-            (r) => _onMessage(r).catchError(
-              (Object e) => _failIf(gen, 'Live voice stopped: $e'),
-            ),
-            onError: (Object e) => _failIf(gen, 'Live connection error: $e'),
-            onDone: () {
-              if (gen == _generation && active) _fail('The live connection closed.');
-            },
-          );
+        (r) => _onMessage(
+          r,
+        ).catchError((Object e) => _failIf(gen, 'Live voice stopped: $e')),
+        onError: (Object e) => _failIf(gen, 'Live connection error: $e'),
+        onDone: () {
+          if (gen == _generation && active) {
+            _fail('The live connection closed.');
+          }
+        },
+      );
       await _audio.startMic(
-        (chunk) => _session?.sendAudioRealtime(InlineDataPart(LiveAudio.inputMime, chunk)),
+        (chunk) => _session?.sendAudioRealtime(
+          InlineDataPart(LiveAudio.inputMime, chunk),
+        ),
         onError: (e) => _failIf(gen, 'Microphone stopped: $e'),
       );
       if (stale()) {
@@ -269,7 +275,11 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
     }
   }
 
-  LiveLine? _append(LiveLine? line, Transcription? t, {required bool fromUser}) {
+  LiveLine? _append(
+    LiveLine? line,
+    Transcription? t, {
+    required bool fromUser,
+  }) {
     final text = t?.text;
     if ((text == null || text.isEmpty) && t?.finished != true) return line;
     var l = line;
@@ -316,7 +326,9 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
     } on TimeoutException {
       return null;
     } finally {
-      if (identical(_operatorInputFinalized, waiter)) _operatorInputFinalized = null;
+      if (identical(_operatorInputFinalized, waiter)) {
+        _operatorInputFinalized = null;
+      }
     }
     final input = _freshOperatorInput;
     return input?.turn == expectedTurn ? input : null;
@@ -328,17 +340,20 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
     NavTarget? navigate;
     for (final fc in call.functionCalls ?? const <FunctionCall>[]) {
       if (fc.name != 'pma') {
-        responses.add(FunctionResponse(fc.name, {'error': 'unknown tool'}, id: fc.id));
+        responses.add(
+          FunctionResponse(fc.name, {'error': 'unknown tool'}, id: fc.id),
+        );
         continue;
       }
       var command = '${fc.args['command'] ?? ''}'.trim();
       final pending = service.pending;
       if (_toolBusy) {
-        responses.add(FunctionResponse(
-          fc.name,
-          {'error': 'Wait for the current request to finish.', 'pending': pending != null},
-          id: fc.id,
-        ));
+        responses.add(
+          FunctionResponse(fc.name, {
+            'error': 'Wait for the current request to finish.',
+            'pending': pending != null,
+          }, id: fc.id),
+        );
         continue;
       }
       var input = _freshOperatorInput;
@@ -349,11 +364,12 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
           input ??= await _waitForFinalOperatorInput();
           if (gen != _generation) return;
           if (!identical(pending, service.pending)) {
-            responses.add(FunctionResponse(
-              fc.name,
-              {'error': 'The pending action changed.', 'pending': service.pending != null},
-              id: fc.id,
-            ));
+            responses.add(
+              FunctionResponse(fc.name, {
+                'error': 'The pending action changed.',
+                'pending': service.pending != null,
+              }, id: fc.id),
+            );
             continue;
           }
           if (input != null) {
@@ -361,17 +377,20 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
             _lastHandledOperatorTurn = input.turn;
             command = input.text;
           }
-          final collectingDetails = pending.kind == PendingKind.needSection ||
+          final collectingDetails =
+              pending.kind == PendingKind.needSection ||
               pending.kind == PendingKind.packingNeedInfo ||
               pending.kind == PendingKind.packingReview;
           if (input == null ||
               (!collectingDetails &&
-                  service.rules.confirmReply(command).kind == ConfirmKind.unclear)) {
-            responses.add(FunctionResponse(
-              fc.name,
-              {'error': 'The operator must say yes or tap Save to confirm.', 'pending': true},
-              id: fc.id,
-            ));
+                  service.rules.confirmReply(command).kind ==
+                      ConfirmKind.unclear)) {
+            responses.add(
+              FunctionResponse(fc.name, {
+                'error': 'The operator must say yes or tap Save to confirm.',
+                'pending': true,
+              }, id: fc.id),
+            );
             continue;
           }
         }
@@ -395,17 +414,15 @@ invent numbers, products or machines. Small talk and greetings need no tool.''';
       _waitForQuestionTurnEnd = service.pending != null && input == null;
       onReply?.call(reply);
       navigate ??= reply.navigate;
-      responses.add(FunctionResponse(
-        fc.name,
-        {
+      responses.add(
+        FunctionResponse(fc.name, {
           'reply_english': reply.en,
           'reply_urdu': reply.ur,
           'saved': reply.saved,
           'pending': service.pending != null,
           if (reply.statuses.isNotEmpty) 'statuses': reply.statuses,
-        },
-        id: fc.id,
-      ));
+        }, id: fc.id),
+      );
     }
     await _session?.sendToolResponse(responses);
     if (navigate != null) {

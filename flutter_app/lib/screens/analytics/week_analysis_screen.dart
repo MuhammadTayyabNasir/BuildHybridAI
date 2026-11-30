@@ -35,7 +35,8 @@ class _WeekBucket {
 
 class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
   int _weeks = 6; // number of weeks to compare (capped to the 90-day window)
-  String? _sectionId; // null = All sections (mirrors the Excel per-section deck)
+  String?
+  _sectionId; // null = All sections (mirrors the Excel per-section deck)
   List<_WeekBucket> _buckets = [];
   bool _loading = true;
 
@@ -45,9 +46,12 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
   static final _metrics = <_Metric>[
     _Metric('Weight Variation', (e) => e.weightStatus),
     _Metric('Leakage', (e) => e.leakageStatus),
-    _Metric('Printing', (e) => e.printingStatus == 'okay'
-        ? 'green'
-        : (e.printingColor == 'yellow' ? 'yellow' : 'red')),
+    _Metric(
+      'Printing',
+      (e) => e.printingStatus == 'okay'
+          ? 'green'
+          : (e.printingColor == 'yellow' ? 'yellow' : 'red'),
+    ),
     _Metric('Moisture', (e) => e.moistureStatus),
   ];
 
@@ -61,11 +65,15 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
     final now = DateTime.now();
     // Cap to the 90-day local window; +1 week of slack for the partial week.
     final days = (_weeks * 7).clamp(7, 90);
-    final from = DateTime(now.year, now.month, now.day)
-        .subtract(Duration(days: days - 1));
-    var entries = context
-        .read<EntriesProvider>()
-        .localEntriesInRange(from: from, to: now);
+    final from = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: days - 1));
+    var entries = context.read<EntriesProvider>().localEntriesInRange(
+      from: from,
+      to: now,
+    );
     // Per-section focus (matches the Excel "Weekly By Section" deck).
     if (_sectionId != null) {
       entries = entries.where((e) => e.section == _sectionId).toList();
@@ -351,20 +359,27 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Expanded(flex: 3, child: Text(m.label, style: const TextStyle(fontSize: 13))),
+          Expanded(
+            flex: 3,
+            child: Text(m.label, style: const TextStyle(fontSize: 13)),
+          ),
           if (prevPct != null)
             Expanded(
               flex: 2,
-              child: Text('${prevPct.toStringAsFixed(1)}%',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 12, color: Pma.inkSoft)),
+              child: Text(
+                '${prevPct.toStringAsFixed(1)}%',
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12, color: Pma.inkSoft),
+              ),
             ),
           const SizedBox(width: 6),
           Expanded(
             flex: 2,
-            child: Text('${curPct.toStringAsFixed(1)}%',
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            child: Text(
+              '${curPct.toStringAsFixed(1)}%',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(width: 6),
           if (delta != null)
@@ -374,11 +389,20 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Icon(
-                    improved ? Icons.arrow_downward : (worse ? Icons.arrow_upward : Icons.remove),
-                    size: 13, color: color,
+                    improved
+                        ? Icons.arrow_downward
+                        : (worse ? Icons.arrow_upward : Icons.remove),
+                    size: 13,
+                    color: color,
                   ),
-                  Text('${delta.abs().toStringAsFixed(1)}%',
-                      style: const TextStyle(fontSize: 12, color: Pma.ink, fontWeight: FontWeight.w600)),
+                  Text(
+                    '${delta.abs().toStringAsFixed(1)}%',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Pma.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -397,14 +421,30 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
       final rp = _pct(s.red, s.tot);
       if (yp > maxY) maxY = yp;
       if (rp > maxY) maxY = rp;
-      groups.add(BarChartGroupData(x: i, barsSpace: 3, barRods: [
-        BarChartRodData(
-            toY: yp, width: 9, color: Pma.warn,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(2))),
-        BarChartRodData(
-            toY: rp, width: 9, color: Pma.bad,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(2))),
-      ]));
+      groups.add(
+        BarChartGroupData(
+          x: i,
+          barsSpace: 3,
+          barRods: [
+            BarChartRodData(
+              toY: yp,
+              width: 9,
+              color: Pma.warn,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(2),
+              ),
+            ),
+            BarChartRodData(
+              toY: rp,
+              width: 9,
+              color: Pma.bad,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(2),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return PmaCard(
@@ -413,15 +453,21 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Expanded(
-              child: Text('WEAK LINK · ${m.label}',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-            _dot(Pma.warn, 'Yellow'),
-            const SizedBox(width: 10),
-            _dot(Pma.bad, 'Red'),
-          ]),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'WEAK LINK · ${m.label}',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              _dot(Pma.warn, 'Yellow'),
+              const SizedBox(width: 10),
+              _dot(Pma.bad, 'Red'),
+            ],
+          ),
           const SizedBox(height: 14),
           SizedBox(
             height: 180,
@@ -443,11 +489,18 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
                       interval: 1,
                       getTitlesWidget: (v, _) {
                         final i = v.toInt();
-                        if (i < 0 || i >= _buckets.length) return const Text('');
+                        if (i < 0 || i >= _buckets.length) {
+                          return const Text('');
+                        }
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('Wk ${_buckets[i].week}',
-                              style: const TextStyle(fontSize: 9, color: Pma.inkSoft)),
+                          child: Text(
+                            'Wk ${_buckets[i].week}',
+                            style: const TextStyle(
+                              fontSize: 9,
+                              color: Pma.inkSoft,
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -456,13 +509,22 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 30,
-                      interval: (maxY / 4).ceilToDouble().clamp(1, double.infinity),
-                      getTitlesWidget: (v, _) => Text('${v.toInt()}%',
-                          style: const TextStyle(fontSize: 9, color: Pma.inkSoft)),
+                      interval: (maxY / 4).ceilToDouble().clamp(
+                        1,
+                        double.infinity,
+                      ),
+                      getTitlesWidget: (v, _) => Text(
+                        '${v.toInt()}%',
+                        style: const TextStyle(fontSize: 9, color: Pma.inkSoft),
+                      ),
                     ),
                   ),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 barTouchData: BarTouchData(
@@ -516,23 +578,31 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            const Icon(Icons.link_off, size: 18, color: Pma.bad),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Weak-link machines · Week ${cur.week}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ]),
+          Row(
+            children: [
+              const Icon(Icons.link_off, size: 18, color: Pma.bad),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Weak-link machines · Week ${cur.week}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
-          const Text('Machines with the most failed entries this week.',
-              style: TextStyle(fontSize: 11, color: Pma.inkSoft)),
+          const Text(
+            'Machines with the most failed entries this week.',
+            style: TextStyle(fontSize: 11, color: Pma.inkSoft),
+          ),
           const Divider(),
           if (ranked.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('No failures this week — all machines green. ✅',
-                  style: TextStyle(color: Pma.ink)),
+              child: Text(
+                'No failures this week — all machines green. ✅',
+                style: TextStyle(color: Pma.ink),
+              ),
             )
           else
             for (final e in ranked.take(12))
@@ -541,25 +611,41 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
                 child: Row(
                   children: [
                     Container(
-                      width: 30, height: 22,
+                      width: 30,
+                      height: 22,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: Pma.bad.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text('${e.value.defects}',
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700, color: Pma.ink)),
+                      child: Text(
+                        '${e.value.defects}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Pma.ink,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(e.key,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        e.key,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                     Flexible(
-                      child: Text(e.value.issues.join(', '),
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(fontSize: 11, color: Pma.inkSoft)),
+                      child: Text(
+                        e.value.issues.join(', '),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Pma.inkSoft,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -570,11 +656,15 @@ class _WeekAnalysisScreenState extends State<WeekAnalysisScreen> {
   }
 
   Widget _dot(Color c, String label) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-          const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 11, color: Pma.inkSoft)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(fontSize: 11, color: Pma.inkSoft)),
+    ],
+  );
 }

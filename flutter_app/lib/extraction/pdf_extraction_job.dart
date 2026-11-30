@@ -54,24 +54,28 @@ class PdfExtractionJob extends ChangeNotifier {
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       for (final p in (m['pages'] as List? ?? const [])) {
-        final page = ExtractedPage.fromJson(Map<String, Object?>.from(p as Map));
+        final page = ExtractedPage.fromJson(
+          Map<String, Object?>.from(p as Map),
+        );
         pages[page.page] = page;
       }
-      (m['failures'] as Map? ?? const {}).forEach((k, v) => failures[int.parse('$k')] = '$v');
+      (m['failures'] as Map? ?? const {}).forEach(
+        (k, v) => failures[int.parse('$k')] = '$v',
+      );
     } catch (_) {
       // Corrupt progress: start over.
     }
   }
 
   Future<void> _persist() => writeMeta(
-        _key,
-        jsonEncode({
-          'file': fileName,
-          'pageCount': pageCount,
-          'pages': [for (final p in pages.values) p.toJson()],
-          'failures': {for (final e in failures.entries) '${e.key}': e.value},
-        }),
-      );
+    _key,
+    jsonEncode({
+      'file': fileName,
+      'pageCount': pageCount,
+      'pages': [for (final p in pages.values) p.toJson()],
+      'failures': {for (final e in failures.entries) '${e.key}': e.value},
+    }),
+  );
 
   /// Runs (or resumes) the job. [retryFailed] also re-attempts pages that
   /// failed in an earlier run.
@@ -105,7 +109,9 @@ class PdfExtractionJob extends ChangeNotifier {
     }
   }
 
-  Future<({ExtractedPage? page, String? error})> _readWithRetry(int page) async {
+  Future<({ExtractedPage? page, String? error})> _readWithRetry(
+    int page,
+  ) async {
     String? error;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       try {

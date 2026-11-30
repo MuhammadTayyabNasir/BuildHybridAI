@@ -22,8 +22,9 @@ class ChromeHybridAi implements HybridAi {
   final HybridAi cloud;
   JSObject? _session;
 
-  JSObject? get _api =>
-      globalContext.has('LanguageModel') ? globalContext['LanguageModel'] as JSObject : null;
+  JSObject? get _api => globalContext.has('LanguageModel')
+      ? globalContext['LanguageModel'] as JSObject
+      : null;
 
   @override
   bool get available => true;
@@ -33,7 +34,9 @@ class ChromeHybridAi implements HybridAi {
     final api = _api;
     if (api == null) return 'unsupported';
     try {
-      final s = await api.callMethod<JSPromise<JSString>>('availability'.toJS).toDart;
+      final s = await api
+          .callMethod<JSPromise<JSString>>('availability'.toJS)
+          .toDart;
       return s.toDart; // available | downloadable | downloading | unavailable
     } catch (_) {
       return 'unavailable';
@@ -54,7 +57,9 @@ class ChromeHybridAi implements HybridAi {
       return null;
     }
     try {
-      _session = await api.callMethod<JSPromise<JSObject>>('create'.toJS).toDart;
+      _session = await api
+          .callMethod<JSPromise<JSObject>>('create'.toJS)
+          .toDart;
     } catch (e) {
       debugPrint('Chrome built-in model unavailable: $e');
     }
@@ -66,8 +71,12 @@ class ChromeHybridAi implements HybridAi {
     if (session == null) return null;
     try {
       // Each call gets a fresh clone so turns do not leak into each other.
-      final s = await session.callMethod<JSPromise<JSObject>>('clone'.toJS).toDart;
-      final opts = schema == null ? null : {'responseConstraint': schema}.jsify();
+      final s = await session
+          .callMethod<JSPromise<JSObject>>('clone'.toJS)
+          .toDart;
+      final opts = schema == null
+          ? null
+          : {'responseConstraint': schema}.jsify();
       final r = await s
           .callMethod<JSPromise<JSString>>('prompt'.toJS, text.toJS, opts)
           .toDart;
@@ -80,17 +89,30 @@ class ChromeHybridAi implements HybridAi {
   }
 
   @override
-  Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async {
-    final local = await _prompt(intentPrompt(text, todayLabel(now)), schema: intentJsonSchema);
-    if (local != null && _looksLikeJson(local)) return HybridAnswer(local, AnswerSource.onDevice);
+  Future<HybridAnswer?> parseIntent(
+    String text, {
+    required DateTime now,
+  }) async {
+    final local = await _prompt(
+      intentPrompt(text, todayLabel(now)),
+      schema: intentJsonSchema,
+    );
+    if (local != null && _looksLikeJson(local)) {
+      return HybridAnswer(local, AnswerSource.onDevice);
+    }
     return cloud.parseIntent(text, now: now);
   }
 
   @override
-  Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async {
+  Future<HybridAnswer?> generate(
+    String prompt, {
+    bool cloudOnly = false,
+  }) async {
     if (!cloudOnly) {
       final local = await _prompt(prompt);
-      if (local != null && local.trim().isNotEmpty) return HybridAnswer(local, AnswerSource.onDevice);
+      if (local != null && local.trim().isNotEmpty) {
+        return HybridAnswer(local, AnswerSource.onDevice);
+      }
     }
     return cloud.generate(prompt, cloudOnly: cloudOnly);
   }

@@ -4,35 +4,38 @@ import 'package:pma/analytics/pma_metrics.dart';
 import 'package:pma/models/temp_humidity_model.dart';
 import 'package:pma/models/th_threshold_model.dart';
 
-TempHumidityReport report(String section, DateTime day, List<(double?, double?)> values) =>
-    TempHumidityReport(
-      id: '$section-${day.day}',
-      sectionId: section,
-      date: DateTime(day.year, day.month, day.day),
-      shift: 'morning',
-      rows: [
-        for (var i = 0; i < values.length; i++)
-          TempHumidityRow(
-            time: '09:0$i',
-            temperature: values[i].$1,
-            humidity: values[i].$2,
-            section: section,
-            enteredAt: day.add(Duration(minutes: i)),
-          ),
-      ],
-      createdAt: day,
-      updatedAt: day,
-    );
+TempHumidityReport report(
+  String section,
+  DateTime day,
+  List<(double?, double?)> values,
+) => TempHumidityReport(
+  id: '$section-${day.day}',
+  sectionId: section,
+  date: DateTime(day.year, day.month, day.day),
+  shift: 'morning',
+  rows: [
+    for (var i = 0; i < values.length; i++)
+      TempHumidityRow(
+        time: '09:0$i',
+        temperature: values[i].$1,
+        humidity: values[i].$2,
+        section: section,
+        enteredAt: day.add(Duration(minutes: i)),
+      ),
+  ],
+  createdAt: day,
+  updatedAt: day,
+);
 
 void main() {
   final now = DateTime(2026, 11, 24, 15);
 
   PmaMetrics metrics(List<TempHumidityReport> reports) => PmaMetrics(
-        entries: const [],
-        reports: reports,
-        threshold: ThThreshold.defaults,
-        now: now,
-      );
+    entries: const [],
+    reports: reports,
+    threshold: ThThreshold.defaults,
+    now: now,
+  );
 
   group('PmaMetrics', () {
     test('readings per day and trend', () {
@@ -58,7 +61,9 @@ void main() {
     });
 
     test('summary has no names, only numbers', () {
-      final s = metrics([report('chips', now, [(30, 40)])]).summary(days: 7);
+      final s = metrics([
+        report('chips', now, [(30, 40)]),
+      ]).summary(days: 7);
       final chips = (s['sections'] as Map)['chips'] as Map;
       expect(chips['readings'], 1);
       expect(chips['avgHumidity'], 40);
@@ -96,7 +101,9 @@ void main() {
 
     test('local fallback flags red and silent sections', () {
       final spec = DashboardSpec.local(
-        metrics([report('chips', now, [(45, 40)])]),
+        metrics([
+          report('chips', now, [(45, 40)]),
+        ]),
         urdu: false,
         days: 7,
       );

@@ -9,7 +9,11 @@ void main() {
     await db.put('entries', {'id': 'a', 'section': 'chips', 'data': '{}'});
     await db.put('entries', {'id': 'b', 'section': 'wafer', 'data': '{}'});
     await db.put('kv_store', {'key': 'pma_fast_mode', 'value': '1'});
-    await db.put('entries', {'id': 'a', 'section': 'nimko', 'data': '{}'}); // replace
+    await db.put('entries', {
+      'id': 'a',
+      'section': 'nimko',
+      'data': '{}',
+    }); // replace
     await db.deleteMany('entries', ['b']);
 
     final again = await openLocalDb('pma_db');

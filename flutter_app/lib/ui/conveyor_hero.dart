@@ -18,13 +18,20 @@ class ConveyorHero extends StatefulWidget {
   State<ConveyorHero> createState() => _ConveyorHeroState();
 }
 
-class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderStateMixin {
+class _ConveyorHeroState extends State<ConveyorHero>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 7),
   );
 
-  static const _packs = ['sec_chips', 'sec_peri_peri', 'sec_nimko', 'sec_wafer', 'sec_chocolate'];
+  static const _packs = [
+    'sec_chips',
+    'sec_peri_peri',
+    'sec_nimko',
+    'sec_wafer',
+    'sec_chocolate',
+  ];
 
   @override
   void didChangeDependencies() {
@@ -56,7 +63,8 @@ class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderSt
     final spacing = (beltW + pack) / _packs.length;
 
     return Semantics(
-      label: 'Packing belt carrying chips, peri peri, nimko, wafer and chocolate',
+      label:
+          'Packing belt carrying chips, peri peri, nimko, wafer and chocolate',
       child: SizedBox(
         width: w,
         height: h,
@@ -76,7 +84,10 @@ class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderSt
                   child: CustomPaint(painter: _BeltPainter(t)),
                 ),
                 // Legs.
-                for (final x in [beltLeft + beltW * 0.18, beltLeft + beltW * 0.82])
+                for (final x in [
+                  beltLeft + beltW * 0.18,
+                  beltLeft + beltW * 0.82,
+                ])
                   Positioned(
                     left: x - 4,
                     top: beltTop + beltH - 2,
@@ -101,16 +112,29 @@ class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderSt
                       children: [
                         for (var i = 0; i < _packs.length; i++)
                           Positioned(
-                            left: ((t * (beltW + pack) + i * spacing) % (beltW + pack)) - pack,
+                            left:
+                                ((t * (beltW + pack) + i * spacing) %
+                                    (beltW + pack)) -
+                                pack,
                             // A tiny bump as each pack crosses a roller.
-                            top: 2 - 2 * math.sin(((t * 5) + i / _packs.length) * 2 * math.pi).abs(),
+                            top:
+                                2 -
+                                2 *
+                                    math
+                                        .sin(
+                                          ((t * 5) + i / _packs.length) *
+                                              2 *
+                                              math.pi,
+                                        )
+                                        .abs(),
                             width: pack,
                             height: pack,
                             child: Image.asset(
                               Pma3d.path(_packs[i]),
                               fit: BoxFit.contain,
                               filterQuality: FilterQuality.medium,
-                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
                             ),
                           ),
                       ],
@@ -124,7 +148,9 @@ class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderSt
                   width: h * 0.17,
                   height: beltTop - pack * 0.15,
                   child: CustomPaint(
-                    painter: _ThermometerPainter(0.62 + 0.18 * math.sin(t * 2 * math.pi)),
+                    painter: _ThermometerPainter(
+                      0.62 + 0.18 * math.sin(t * 2 * math.pi),
+                    ),
                   ),
                 ),
                 // Humidity drop pulses and drips a tiny droplet.
@@ -138,9 +164,15 @@ class _ConveyorHeroState extends State<ConveyorHero> with SingleTickerProviderSt
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.25),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
                       ),
-                      child: Icon(Icons.water_drop_rounded, color: const Color(0xFF7CF5D6), size: h * 0.17),
+                      child: Icon(
+                        Icons.water_drop_rounded,
+                        color: const Color(0xFF7CF5D6),
+                        size: h * 0.17,
+                      ),
                     ),
                   ),
                 ),
@@ -160,7 +192,10 @@ class _BeltPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.height / 2;
-    final body = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(r));
+    final body = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(r),
+    );
     canvas.drawRRect(body, Paint()..color = Pma.ink);
     // Moving tread stripes.
     canvas.save();
@@ -177,7 +212,11 @@ class _BeltPainter extends CustomPainter {
     // Mint status light in the middle.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: size.center(Offset.zero), width: size.width * 0.18, height: 4),
+        Rect.fromCenter(
+          center: size.center(Offset.zero),
+          width: size.width * 0.18,
+          height: 4,
+        ),
         const Radius.circular(2),
       ),
       Paint()..color = const Color(0xFF7CF5D6),
@@ -192,7 +231,11 @@ class _BeltPainter extends CustomPainter {
         ..strokeWidth = 2;
       for (var k = 0; k < 3; k++) {
         final a = t * 2 * math.pi * 6 + k * 2 * math.pi / 3;
-        canvas.drawLine(c, c + Offset(math.cos(a), math.sin(a)) * (r - 3), spoke);
+        canvas.drawLine(
+          c,
+          c + Offset(math.cos(a), math.sin(a)) * (r - 3),
+          spoke,
+        );
       }
     }
   }
@@ -236,7 +279,11 @@ class _ThermometerPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     for (var i = 1; i < 5; i++) {
       final y = inner.top + inner.height * i / 5;
-      canvas.drawLine(Offset(tube.right + 1, y), Offset(tube.right + 4, y), tick);
+      canvas.drawLine(
+        Offset(tube.right + 1, y),
+        Offset(tube.right + 4, y),
+        tick,
+      );
     }
   }
 

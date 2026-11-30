@@ -1134,15 +1134,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context.read<EntriesProvider>(),
       context.read<LocalStorageService>(),
     );
-    final (count, readings) = await _runWithProgress(
-      'Seeding test data…',
-      (onProgress) async {
-        final count = await svc.seed(onProgress: onProgress);
-        onProgress(0, 0);
-        final readings = await svc.seedReadings();
-        return (count, readings);
-      },
-    );
+    final (count, readings) = await _runWithProgress('Seeding test data…', (
+      onProgress,
+    ) async {
+      final count = await svc.seed(onProgress: onProgress);
+      onProgress(0, 0);
+      final readings = await svc.seedReadings();
+      return (count, readings);
+    });
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

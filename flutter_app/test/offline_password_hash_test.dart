@@ -11,7 +11,10 @@ void main() {
   });
 
   test('two hashes of the same password differ (random salt)', () {
-    expect(OfflinePasswordHash.create('a'), isNot(OfflinePasswordHash.create('a')));
+    expect(
+      OfflinePasswordHash.create('a'),
+      isNot(OfflinePasswordHash.create('a')),
+    );
   });
 
   test('malformed verifiers are rejected', () {

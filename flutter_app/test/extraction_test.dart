@@ -29,7 +29,10 @@ void main() {
       expect(p.rows[1][FormColumn.dateCoding], '30-5-26 / 29-9-26');
       expect(p.rows[1][FormColumn.product], 'Masala');
       expect(p.rows[1][FormColumn.printing], 'ok');
-      expect(p.rows[2][FormColumn.product], 'Masala'); // "11" read as ditto in a text column
+      expect(
+        p.rows[2][FormColumn.product],
+        'Masala',
+      ); // "11" read as ditto in a text column
       expect(p.rows[2][FormColumn.price], '20'); // ditto under ditto
       expect(p.rows[1].origin[FormColumn.product], CellOrigin.ditto);
     });
@@ -61,44 +64,47 @@ void main() {
   });
 
   group('PdfExtractionJob', () {
-    test('retries a page, records a hard failure and resumes without re-reading', () async {
-      final kv = <String, String>{};
-      final calls = <int>[];
-      var flaky = 0;
-      Future<String> reader(int page) async {
-        calls.add(page);
-        if (page == 2 && flaky++ == 0) throw StateError('network');
-        if (page == 3) return 'not json';
-        return page1;
-      }
+    test(
+      'retries a page, records a hard failure and resumes without re-reading',
+      () async {
+        final kv = <String, String>{};
+        final calls = <int>[];
+        var flaky = 0;
+        Future<String> reader(int page) async {
+          calls.add(page);
+          if (page == 2 && flaky++ == 0) throw StateError('network');
+          if (page == 3) return 'not json';
+          return page1;
+        }
 
-      PdfExtractionJob job() => PdfExtractionJob(
-            fileHash: 'abc',
-            fileName: 'sheets.pdf',
-            pageCount: 3,
-            readPage: reader,
-            readMeta: (k) => kv[k],
-            writeMeta: (k, v) async => kv[k] = v,
-            maxAttempts: 2,
-            backoff: Duration.zero,
-          );
+        PdfExtractionJob job() => PdfExtractionJob(
+          fileHash: 'abc',
+          fileName: 'sheets.pdf',
+          pageCount: 3,
+          readPage: reader,
+          readMeta: (k) => kv[k],
+          writeMeta: (k, v) async => kv[k] = v,
+          maxAttempts: 2,
+          backoff: Duration.zero,
+        );
 
-      final first = job();
-      await first.run();
-      expect(first.pages.keys, unorderedEquals([1, 2]));
-      expect(first.failures.keys, [3]);
-      expect(calls, [1, 2, 2, 3, 3]);
+        final first = job();
+        await first.run();
+        expect(first.pages.keys, unorderedEquals([1, 2]));
+        expect(first.failures.keys, [3]);
+        expect(calls, [1, 2, 2, 3, 3]);
 
-      // A new job for the same file resumes from saved progress.
-      calls.clear();
-      final resumed = job();
-      expect(resumed.pages.keys, unorderedEquals([1, 2]));
-      await resumed.run();
-      expect(calls, isEmpty); // failed page is skipped unless asked
-      await resumed.run(retryFailed: true);
-      expect(calls, [3, 3]);
-      expect(resumed.allRows(), hasLength(6));
-    });
+        // A new job for the same file resumes from saved progress.
+        calls.clear();
+        final resumed = job();
+        expect(resumed.pages.keys, unorderedEquals([1, 2]));
+        await resumed.run();
+        expect(calls, isEmpty); // failed page is skipped unless asked
+        await resumed.run(retryFailed: true);
+        expect(calls, [3, 3]);
+        expect(resumed.allRows(), hasLength(6));
+      },
+    );
   });
 
   group('RowToEntry', () {
@@ -123,7 +129,9 @@ void main() {
             expiryDays: 120,
           ),
         ],
-        machines: const [MachineModel(id: 'm20', number: 20, section: 'peri_peri')],
+        machines: const [
+          MachineModel(id: 'm20', number: 20, section: 'peri_peri'),
+        ],
         operatorId: 'u1',
         operatorName: 'qc',
         sourceLabel: 'pdf:cloud',
@@ -194,7 +202,10 @@ void main() {
 
     test('requires a catalogue match and at least one pouch weight', () {
       final row = ExtractedRow({FormColumn.machine: '20'});
-      expect(conv.issues(p, row), [contains('catalogue'), contains('pouch weight')]);
+      expect(conv.issues(p, row), [
+        contains('catalogue'),
+        contains('pouch weight'),
+      ]);
     });
   });
 
@@ -215,7 +226,8 @@ void main() {
   // Rows as gemini-3.5-flash-lite returned them for a real scanned sheet
   // (Nov 2026): every value read, but one column to the right.
   group('ColumnShift', () {
-    const shifted = '''[{"date":"24-10-26","product":"Chips","shift":"B","rows":[
+    const shifted =
+        '''[{"date":"24-10-26","product":"Chips","shift":"B","rows":[
  {"sr":"1","machine":"20","price":"8:15","time":"24-10-26 / 23-3-27","dateCoding":"12","w1":"14","w2":"12","w3":"13","w4":"","product":"Chips Yogurt","moisture":"1.60","printing":"ok"},
  {"sr":"5","machine":"30","price":"","time":"\\"","dateCoding":"21","w1":"20","w2":"21","w3":"21","w4":"22","product":"\\"","printing":"ok"}
 ]}]''';
@@ -241,9 +253,34 @@ void main() {
 
     test('keeps aligned rows and both colliding values', () {
       final rows = [
-        ExtractedRow.fromJson({'sr': '1', 'machine': '20', 'price': '8:15', 'time': '24-10-26', 'dateCoding': '12', 'w1': '14', 'w2': '12', 'w3': '13', 'w4': '22', 'recheck': '23'}),
-        ExtractedRow.fromJson({'sr': '3', 'machine': '50', 'price': '9:00', 'time': '24-10-26', 'dateCoding': '35', 'w1': '35'}),
-        ExtractedRow.fromJson({'sr': '3', 'machine': '7', 'price': '40', 'time': '10:00', 'dateCoding': '24-10-26', 'w1': '30'}),
+        ExtractedRow.fromJson({
+          'sr': '1',
+          'machine': '20',
+          'price': '8:15',
+          'time': '24-10-26',
+          'dateCoding': '12',
+          'w1': '14',
+          'w2': '12',
+          'w3': '13',
+          'w4': '22',
+          'recheck': '23',
+        }),
+        ExtractedRow.fromJson({
+          'sr': '3',
+          'machine': '50',
+          'price': '9:00',
+          'time': '24-10-26',
+          'dateCoding': '35',
+          'w1': '35',
+        }),
+        ExtractedRow.fromJson({
+          'sr': '3',
+          'machine': '7',
+          'price': '40',
+          'time': '10:00',
+          'dateCoding': '24-10-26',
+          'w1': '30',
+        }),
       ];
       expect(ColumnShift.repair(rows), isTrue);
       expect(rows[0][FormColumn.recheck], '22 / 23');

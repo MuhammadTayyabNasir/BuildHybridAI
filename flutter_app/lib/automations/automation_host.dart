@@ -25,7 +25,8 @@ class AutomationHost extends StatefulWidget {
   State<AutomationHost> createState() => _AutomationHostState();
 }
 
-class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObserver {
+class _AutomationHostState extends State<AutomationHost>
+    with WidgetsBindingObserver {
   late final AutomationService _service;
   final _cloud = AutomationCloud();
 
@@ -64,7 +65,10 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _service.start());
     if (!auth.isDemo) {
-      AutomationCloud.configurePush(manager: _isManager(user?.role), uid: user?.id ?? '');
+      AutomationCloud.configurePush(
+        manager: _isManager(user?.role),
+        uid: user?.id ?? '',
+      );
     }
   }
 
@@ -86,34 +90,45 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
     // desktops instead of a full-width red strip.
     final side = w >= pmaWideBreakpoint ? w - 460 : 16.0;
     messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.fromLTRB(side, 0, 16, w >= pmaWideBreakpoint ? 24 : 96),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      showCloseIcon: true,
-      backgroundColor: switch (e.severity) {
-        'critical' => Pma.bad,
-        'warning' => Pma.ember,
-        _ => Pma.ink,
-      },
-      duration: const Duration(seconds: 6),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Short on screen; the full text stays in the Automations inbox.
-          Text(e.en,
+    messenger?.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.fromLTRB(
+          side,
+          0,
+          16,
+          w >= pmaWideBreakpoint ? 24 : 96,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        showCloseIcon: true,
+        backgroundColor: switch (e.severity) {
+          'critical' => Pma.bad,
+          'warning' => Pma.ember,
+          _ => Pma.ink,
+        },
+        duration: const Duration(seconds: 6),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Short on screen; the full text stays in the Automations inbox.
+            Text(
+              e.en,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(e.ur,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Text(
+              e.ur,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textDirection: TextDirection.rtl,
-              style: const TextStyle(fontSize: 12)),
-        ],
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -126,5 +141,8 @@ class _AutomationHostState extends State<AutomationHost> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) =>
-      ChangeNotifierProvider<AutomationService>.value(value: _service, child: widget.child);
+      ChangeNotifierProvider<AutomationService>.value(
+        value: _service,
+        child: widget.child,
+      );
 }

@@ -64,7 +64,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   final _fnMoisture = FocusNode();
 
   bool get isEdit => widget.existing != null;
-  bool get _hasMoisture => widget.section.id != 'wafer' && widget.section.id != 'chocolate';
+  bool get _hasMoisture =>
+      widget.section.id != 'wafer' && widget.section.id != 'chocolate';
 
   @override
   void initState() {
@@ -105,11 +106,21 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
-      final machines = context.read<MachinesProvider>().forSection(widget.section.id);
-      final products = context.read<ProductsProvider>().forSection(widget.section.id);
+      final machines = context.read<MachinesProvider>().forSection(
+        widget.section.id,
+      );
+      final products = context.read<ProductsProvider>().forSection(
+        widget.section.id,
+      );
       setState(() {
-        _selectedMachine = machines.firstWhere((m) => m.id == e.machineId, orElse: () => machines.first);
-        _selectedProduct = products.firstWhere((p) => p.id == e.productId, orElse: () => products.first);
+        _selectedMachine = machines.firstWhere(
+          (m) => m.id == e.machineId,
+          orElse: () => machines.first,
+        );
+        _selectedProduct = products.firstWhere(
+          (p) => p.id == e.productId,
+          orElse: () => products.first,
+        );
         if (_moistureCtrl.text.isEmpty && _selectedProduct != null) {
           _moistureCtrl.text = _selectedProduct!.moistureMax.toString();
         }
@@ -123,7 +134,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       _selectedProduct = p;
       if (p != null) {
         _expiry = AppDateUtils.expiryDate(_manufacture, p.expiryDays);
-        if (_moistureCtrl.text.isEmpty || parseFinite(_moistureCtrl.text) == null) {
+        if (_moistureCtrl.text.isEmpty ||
+            parseFinite(_moistureCtrl.text) == null) {
           _moistureCtrl.text = p.moistureMax.toString();
         }
       }
@@ -188,7 +200,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         toleranceYellow: _selectedProduct!.weightToleranceYellow,
       );
       final mStatus = moisture != null
-          ? StatusUtils.moistureStatus(moisture, _selectedProduct!.moistureMax, _selectedProduct!.moistureYellowMax)
+          ? StatusUtils.moistureStatus(
+              moisture,
+              _selectedProduct!.moistureMax,
+              _selectedProduct!.moistureYellowMax,
+            )
           : 'na';
 
       // NEW: Compile custom field values
@@ -223,17 +239,27 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         weightStatus: wStatus,
         printingStatus: _printingStatus,
         printingColor: _printingStatus == 'not_okay' ? _printingColor : null,
-        printingRemarks: _printingStatus == 'not_okay' ? _printingRemarksCtrl.text : null,
+        printingRemarks: _printingStatus == 'not_okay'
+            ? _printingRemarksCtrl.text
+            : null,
         leakageStatus: _leakageStatus,
-        leakageRemarks: _leakageStatus != 'green' ? _leakageRemarksCtrl.text.trim().isEmpty ? null : _leakageRemarksCtrl.text.trim() : null,
+        leakageRemarks: _leakageStatus != 'green'
+            ? _leakageRemarksCtrl.text.trim().isEmpty
+                  ? null
+                  : _leakageRemarksCtrl.text.trim()
+            : null,
         moistureStatus: mStatus,
         isSynced: false,
         createdAt: widget.existing?.createdAt ?? now,
         updatedAt: now,
-        customFields: customFieldsData.isEmpty ? null : customFieldsData, // Append custom fields
+        customFields: customFieldsData.isEmpty
+            ? null
+            : customFieldsData, // Append custom fields
       );
 
-      final err = isEdit ? await ep.updateEntry(entry) : await ep.addEntry(entry);
+      final err = isEdit
+          ? await ep.updateEntry(entry)
+          : await ep.addEntry(entry);
 
       if (mounted) {
         if (err == null) {
@@ -255,9 +281,18 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   @override
   void dispose() {
-    _pouch1.dispose(); _pouch2.dispose(); _pouch3.dispose(); _pouch4.dispose();
-    _moistureCtrl.dispose(); _printingRemarksCtrl.dispose(); _leakageRemarksCtrl.dispose();
-    _fnPouch1.dispose(); _fnPouch2.dispose(); _fnPouch3.dispose(); _fnPouch4.dispose(); _fnMoisture.dispose();
+    _pouch1.dispose();
+    _pouch2.dispose();
+    _pouch3.dispose();
+    _pouch4.dispose();
+    _moistureCtrl.dispose();
+    _printingRemarksCtrl.dispose();
+    _leakageRemarksCtrl.dispose();
+    _fnPouch1.dispose();
+    _fnPouch2.dispose();
+    _fnPouch3.dispose();
+    _fnPouch4.dispose();
+    _fnMoisture.dispose();
 
     // NEW: Clean up custom controllers
     for (final ctrl in _customCtrls.values) {
@@ -998,6 +1033,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     return 'Target: ≤$green% = OK · $green–$yellow% = Warning · >$yellow% = Alert';
   }
+
   Color? _getWeightColor(String text) {
     if (_selectedProduct == null) return null;
     final val = parseFinite(text);

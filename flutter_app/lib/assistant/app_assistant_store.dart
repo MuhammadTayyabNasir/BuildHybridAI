@@ -50,7 +50,8 @@ class AppAssistantStore implements AssistantStore {
   List<TempHumidityReport> thReports() => local.getTempHumidityReports();
 
   @override
-  ThThreshold thresholdFor(String sectionId) => thresholds.forSection(sectionId);
+  ThThreshold thresholdFor(String sectionId) =>
+      thresholds.forSection(sectionId);
 
   @override
   Future<void> saveThReport(TempHumidityReport report) async {

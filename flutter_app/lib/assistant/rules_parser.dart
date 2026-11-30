@@ -13,8 +13,8 @@ class RulesParser {
     final shift = _has(text, const ['subah', 'morning', 'din ', 'صبح'])
         ? 'morning'
         : _has(text, const ['raat', 'night', 'shaam', 'evening', 'رات', 'شام'])
-            ? 'night'
-            : null;
+        ? 'night'
+        : null;
 
     if (_has(text, _openWords)) {
       return AssistantIntent(
@@ -114,40 +114,85 @@ class RulesParser {
   /// "confirm kiya karo" / "confirmation on" -> false, otherwise null.
   bool? fastModeCommand(String input) {
     final t = normalize(input);
-    final mentionsConfirm =
-        _has(t, const ['confirm', 'tasdeeq', 'poocho', 'pucho', 'تصدیق']);
+    final mentionsConfirm = _has(t, const [
+      'confirm',
+      'tasdeeq',
+      'poocho',
+      'pucho',
+      'تصدیق',
+    ]);
     if (!mentionsConfirm && !_has(t, const ['fast mode', 'fast'])) return null;
-    if (_has(t, const ['zaroorat nahi', 'zarurat nahi', 'mat poocho',
-        'mat pucho', 'no need', 'fast mode on', 'band karo', 'off', 'ضرورت نہیں'])) {
+    if (_has(t, const [
+      'zaroorat nahi',
+      'zarurat nahi',
+      'mat poocho',
+      'mat pucho',
+      'no need',
+      'fast mode on',
+      'band karo',
+      'off',
+      'ضرورت نہیں',
+    ])) {
       return true;
     }
-    if (_has(t, const ['fast mode off', 'confirm karo', 'confirm kiya karo',
-        'poocha karo', 'pucha karo', 'confirmation on', 'tasdeeq karo'])) {
+    if (_has(t, const [
+      'fast mode off',
+      'confirm karo',
+      'confirm kiya karo',
+      'poocha karo',
+      'pucha karo',
+      'confirmation on',
+      'tasdeeq karo',
+    ])) {
       return false;
     }
     return null;
   }
 
-  bool isBatchStart(String input) => _has(normalize(input), const [
-        'batch', 'bulk', 'ek saath', 'aik saath', 'sab ek sath', 'بیچ',
+  bool isBatchStart(String input) =>
+      _has(normalize(input), const [
+        'batch',
+        'bulk',
+        'ek saath',
+        'aik saath',
+        'sab ek sath',
+        'بیچ',
       ]) &&
       !isBatchEnd(input);
 
   bool isBatchEnd(String input) => _hasWord(normalize(input), const [
-        'bas', 'done', 'khatam', 'finish', 'finished', 'ho gaya', 'ho gya',
-        'mukammal', 'بس', 'ختم',
-      ]);
+    'bas',
+    'done',
+    'khatam',
+    'finish',
+    'finished',
+    'ho gaya',
+    'ho gya',
+    'mukammal',
+    'بس',
+    'ختم',
+  ]);
 
   /// "number 3 humidity 48", "3 number 48", "number 3 hatao".
   ItemCommand? itemCommand(String input) {
     final t = normalize(input);
-    final m = RegExp(r'(?:number|nambar|item|نمبر)\s*(\d+)').firstMatch(t) ??
+    final m =
+        RegExp(r'(?:number|nambar|item|نمبر)\s*(\d+)').firstMatch(t) ??
         RegExp(r'(\d+)\s*(?:number|nambar|نمبر)').firstMatch(t);
     if (m == null) return null;
     final item = int.parse(m[1]!);
     final rest = t.replaceRange(m.start, m.end, ' ');
-    final remove = _has(rest, const ['hatao', 'hata do', 'remove', 'delete',
-      'nikalo', 'nikal do', 'cancel', 'ہٹاؤ', 'نکالو']);
+    final remove = _has(rest, const [
+      'hatao',
+      'hata do',
+      'remove',
+      'delete',
+      'nikalo',
+      'nikal do',
+      'cancel',
+      'ہٹاؤ',
+      'نکالو',
+    ]);
     final r = readingValues(rest);
     return ItemCommand(
       item: item,
@@ -158,8 +203,14 @@ class RulesParser {
     );
   }
 
-  bool isUndo(String input) => _has(normalize(input),
-      const ['undo', 'wapas lo', 'wapis lo', 'last entry delete', 'pichli entry hata', 'واپس']);
+  bool isUndo(String input) => _has(normalize(input), const [
+    'undo',
+    'wapas lo',
+    'wapis lo',
+    'last entry delete',
+    'pichli entry hata',
+    'واپس',
+  ]);
 
   // ---------------------------------------------------------------- numbers
 
@@ -174,7 +225,9 @@ class RulesParser {
     t = t.replaceAll(RegExp(r'[,?!؟،۔]'), ' ').replaceAll('%', ' percent ');
     // English compounds: "forty five" -> 45
     t = t.replaceAllMapped(
-      RegExp(r'\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b'),
+      RegExp(
+        r'\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b',
+      ),
       (m) => ' ${_englishTens[m[1]]! + _englishUnits[m[2]]!} ',
     );
     final words = t.split(RegExp(r'\s+'));
@@ -199,7 +252,8 @@ class RulesParser {
 
   /// Pulls temperature / humidity values from a normalized sentence.
   static ({double? temperature, double? humidity, bool guessed}) readingValues(
-      String t) {
+    String t,
+  ) {
     double? temp;
     double? hum;
     const num = r'(\d+(?:\.\d+)?)';
@@ -215,7 +269,10 @@ class RulesParser {
     if (hAfter != null) hum ??= double.parse(hAfter[2]!);
     // "humidity 30 aur temperature 25": the lazy match above can grab the
     // same number for both keys; keep the closest one to each keyword.
-    if (temp != null && hum != null && temp == hum && tAfter != null &&
+    if (temp != null &&
+        hum != null &&
+        temp == hum &&
+        tAfter != null &&
         hAfter != null) {
       final all = RegExp(num).allMatches(t).toList();
       if (all.length >= 2) {
@@ -247,12 +304,25 @@ class RulesParser {
 
   static bool _hasWord(String t, List<String> words) {
     final tokens = t.split(RegExp(r'\s+')).toSet();
-    return words.any((w) => w.contains(' ') ? t.contains(w) : tokens.contains(w));
+    return words.any(
+      (w) => w.contains(' ') ? t.contains(w) : tokens.contains(w),
+    );
   }
 
   static String? _findSection(String t) {
-    for (final k in const ['peri', 'پیری', 'chip', 'چپس', 'nimko', 'namko',
-        'نمکو', 'wafer', 'ویفر', 'choc', 'چاکلیٹ']) {
+    for (final k in const [
+      'peri',
+      'پیری',
+      'chip',
+      'چپس',
+      'nimko',
+      'namko',
+      'نمکو',
+      'wafer',
+      'ویفر',
+      'choc',
+      'چاکلیٹ',
+    ]) {
       if (t.contains(k)) return k;
     }
     return null;
@@ -265,10 +335,27 @@ class RulesParser {
   }
 
   static String _screen(String t) {
-    if (_has(t, const ['automation', 'alert', 'reminder', 'yaad dahani', 'آٹومیشن', 'الرٹ'])) {
+    if (_has(t, const [
+      'automation',
+      'alert',
+      'reminder',
+      'yaad dahani',
+      'آٹومیشن',
+      'الرٹ',
+    ])) {
       return 'automations';
     }
-    if (_has(t, const ['scan', 'pdf', 'kaghaz', 'kagaz', 'paper', 'photo', 'کاغذ'])) return 'extraction';
+    if (_has(t, const [
+      'scan',
+      'pdf',
+      'kaghaz',
+      'kagaz',
+      'paper',
+      'photo',
+      'کاغذ',
+    ])) {
+      return 'extraction';
+    }
     if (_has(t, const ['setting', 'سیٹنگ'])) return 'settings';
     if (_has(t, const ['analytic', 'report', 'graph', 'chart', 'رپورٹ'])) {
       return 'analytics';
@@ -280,26 +367,120 @@ class RulesParser {
     return 'entries';
   }
 
-  static const _openWords = ['kholo', 'khol do', 'kholen', 'open', 'dikhao',
-    'dikha do', 'show me', 'le chalo', 'کھولو', 'کھول', 'دکھاؤ'];
-  static const _missingWords = ['miss', 'reh gayi', 'reh gaye', 'rah gayi',
-    'rah gaye', 'reh gai', 'baqi', 'baaki', 'baki', 'chhoot', 'chhut', 'choot',
-    'skipped', 'pending', 'رہ گئی', 'رہ گئے', 'مس', 'باقی'];
-  static const _summaryWords = ['report kya', 'report batao', 'ki report',
-    'ka report', 'summary', 'khulasa', 'kaisa raha', 'kaisi rahi', 'haal',
-    'خلاصہ', 'رپورٹ'];
-  static const _countWords = ['kitni', 'kitne', 'how many', 'count', 'ginti',
-    'total', 'کتنی', 'کتنے'];
-  static const _yesWords = ['haan', 'han', 'haa', 'ha', 'ji', 'jee', 'ok',
-    'okay', 'theek', 'thik', 'theek hai', 'thik hai', 'sahi', 'save', 'confirm',
-    'yes', 'yeah', 'kar do', 'ہاں', 'جی', 'ٹھیک', 'درست'];
-  static const _noWords = ['nahi', 'nahin', 'nai', 'na', 'no', 'cancel', 'mat',
-    'galat', 'نہیں', 'غلط'];
+  static const _openWords = [
+    'kholo',
+    'khol do',
+    'kholen',
+    'open',
+    'dikhao',
+    'dikha do',
+    'show me',
+    'le chalo',
+    'کھولو',
+    'کھول',
+    'دکھاؤ',
+  ];
+  static const _missingWords = [
+    'miss',
+    'reh gayi',
+    'reh gaye',
+    'rah gayi',
+    'rah gaye',
+    'reh gai',
+    'baqi',
+    'baaki',
+    'baki',
+    'chhoot',
+    'chhut',
+    'choot',
+    'skipped',
+    'pending',
+    'رہ گئی',
+    'رہ گئے',
+    'مس',
+    'باقی',
+  ];
+  static const _summaryWords = [
+    'report kya',
+    'report batao',
+    'ki report',
+    'ka report',
+    'summary',
+    'khulasa',
+    'kaisa raha',
+    'kaisi rahi',
+    'haal',
+    'خلاصہ',
+    'رپورٹ',
+  ];
+  static const _countWords = [
+    'kitni',
+    'kitne',
+    'how many',
+    'count',
+    'ginti',
+    'total',
+    'کتنی',
+    'کتنے',
+  ];
+  static const _yesWords = [
+    'haan',
+    'han',
+    'haa',
+    'ha',
+    'ji',
+    'jee',
+    'ok',
+    'okay',
+    'theek',
+    'thik',
+    'theek hai',
+    'thik hai',
+    'sahi',
+    'save',
+    'confirm',
+    'yes',
+    'yeah',
+    'kar do',
+    'ہاں',
+    'جی',
+    'ٹھیک',
+    'درست',
+  ];
+  static const _noWords = [
+    'nahi',
+    'nahin',
+    'nai',
+    'na',
+    'no',
+    'cancel',
+    'mat',
+    'galat',
+    'نہیں',
+    'غلط',
+  ];
 
-  static const _englishTens = {'twenty': 20, 'thirty': 30, 'forty': 40,
-    'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90};
-  static const _englishUnits = {'one': 1, 'two': 2, 'three': 3, 'four': 4,
-    'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9};
+  static const _englishTens = {
+    'twenty': 20,
+    'thirty': 30,
+    'forty': 40,
+    'fifty': 50,
+    'sixty': 60,
+    'seventy': 70,
+    'eighty': 80,
+    'ninety': 90,
+  };
+  static const _englishUnits = {
+    'one': 1,
+    'two': 2,
+    'three': 3,
+    'four': 4,
+    'five': 5,
+    'six': 6,
+    'seven': 7,
+    'eight': 8,
+    'nine': 9,
+  };
 
   static const Map<String, int> _numberWords = {
     // English

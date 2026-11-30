@@ -11,8 +11,10 @@ class TempHumidityRow {
   // Audit trail for readings made through the PMA assistant.
   /// Who said / typed the reading.
   final String enteredBy;
+
   /// 'manual' | 'voice:on-device' | 'voice:cloud' | 'voice:rules' | 'text:…'
   final String source;
+
   /// Who confirmed the read-back ('' when saved without confirmation).
   final String confirmedBy;
   final DateTime? enteredAt;
@@ -31,32 +33,32 @@ class TempHumidityRow {
   });
 
   Map<String, dynamic> toMap() => {
-        'time': time,
-        if (temperature != null) 'temperature': temperature,
-        if (humidity != null) 'humidity': humidity,
-        'section': section,
-        'verifiedByQc': verifiedByQc,
-        'remarks': remarks,
-        if (enteredBy.isNotEmpty) 'enteredBy': enteredBy,
-        if (source.isNotEmpty) 'source': source,
-        if (confirmedBy.isNotEmpty) 'confirmedBy': confirmedBy,
-        if (enteredAt != null) 'enteredAt': enteredAt!.millisecondsSinceEpoch,
-      };
+    'time': time,
+    if (temperature != null) 'temperature': temperature,
+    if (humidity != null) 'humidity': humidity,
+    'section': section,
+    'verifiedByQc': verifiedByQc,
+    'remarks': remarks,
+    if (enteredBy.isNotEmpty) 'enteredBy': enteredBy,
+    if (source.isNotEmpty) 'source': source,
+    if (confirmedBy.isNotEmpty) 'confirmedBy': confirmedBy,
+    if (enteredAt != null) 'enteredAt': enteredAt!.millisecondsSinceEpoch,
+  };
 
   factory TempHumidityRow.fromMap(Map<String, dynamic> m) => TempHumidityRow(
-        time: m['time'] as String? ?? '',
-        temperature: (m['temperature'] as num?)?.toDouble(),
-        humidity: (m['humidity'] as num?)?.toDouble(),
-        section: m['section'] as String? ?? '',
-        verifiedByQc: m['verifiedByQc'] as String? ?? '',
-        remarks: m['remarks'] as String? ?? '',
-        enteredBy: m['enteredBy'] as String? ?? '',
-        source: m['source'] as String? ?? '',
-        confirmedBy: m['confirmedBy'] as String? ?? '',
-        enteredAt: m['enteredAt'] is int
-            ? DateTime.fromMillisecondsSinceEpoch(m['enteredAt'] as int)
-            : null,
-      );
+    time: m['time'] as String? ?? '',
+    temperature: (m['temperature'] as num?)?.toDouble(),
+    humidity: (m['humidity'] as num?)?.toDouble(),
+    section: m['section'] as String? ?? '',
+    verifiedByQc: m['verifiedByQc'] as String? ?? '',
+    remarks: m['remarks'] as String? ?? '',
+    enteredBy: m['enteredBy'] as String? ?? '',
+    source: m['source'] as String? ?? '',
+    confirmedBy: m['confirmedBy'] as String? ?? '',
+    enteredAt: m['enteredAt'] is int
+        ? DateTime.fromMillisecondsSinceEpoch(m['enteredAt'] as int)
+        : null,
+  );
 
   TempHumidityRow copyWith({
     String? time,
@@ -66,19 +68,18 @@ class TempHumidityRow {
     String? verifiedByQc,
     String? remarks,
     String? confirmedBy,
-  }) =>
-      TempHumidityRow(
-        time: time ?? this.time,
-        temperature: temperature ?? this.temperature,
-        humidity: humidity ?? this.humidity,
-        section: section ?? this.section,
-        verifiedByQc: verifiedByQc ?? this.verifiedByQc,
-        remarks: remarks ?? this.remarks,
-        enteredBy: enteredBy,
-        source: source,
-        confirmedBy: confirmedBy ?? this.confirmedBy,
-        enteredAt: enteredAt,
-      );
+  }) => TempHumidityRow(
+    time: time ?? this.time,
+    temperature: temperature ?? this.temperature,
+    humidity: humidity ?? this.humidity,
+    section: section ?? this.section,
+    verifiedByQc: verifiedByQc ?? this.verifiedByQc,
+    remarks: remarks ?? this.remarks,
+    enteredBy: enteredBy,
+    source: source,
+    confirmedBy: confirmedBy ?? this.confirmedBy,
+    enteredAt: enteredAt,
+  );
 }
 
 class TempHumidityReport {
@@ -110,17 +111,17 @@ class TempHumidityReport {
   });
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'sectionId': sectionId,
-        'date': date.millisecondsSinceEpoch,
-        'shift': shift,
-        'rows': rows.map((r) => r.toMap()).toList(),
-        'preparedBy': preparedBy,
-        'isSynced': isSynced,
-        'createdAt': createdAt.millisecondsSinceEpoch,
-        'updatedAt': updatedAt.millisecondsSinceEpoch,
-        if (ownerUid != null && ownerUid!.isNotEmpty) 'ownerUid': ownerUid,
-      };
+    'id': id,
+    'sectionId': sectionId,
+    'date': date.millisecondsSinceEpoch,
+    'shift': shift,
+    'rows': rows.map((r) => r.toMap()).toList(),
+    'preparedBy': preparedBy,
+    'isSynced': isSynced,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'updatedAt': updatedAt.millisecondsSinceEpoch,
+    if (ownerUid != null && ownerUid!.isNotEmpty) 'ownerUid': ownerUid,
+  };
 
   factory TempHumidityReport.fromMap(Map<String, dynamic> m, String id) {
     final rawRows = m['rows'];
@@ -158,19 +159,18 @@ class TempHumidityReport {
     String? preparedBy,
     bool? isSynced,
     DateTime? updatedAt,
-  }) =>
-      TempHumidityReport(
-        id: id,
-        sectionId: sectionId ?? this.sectionId,
-        date: date ?? this.date,
-        shift: shift ?? this.shift,
-        rows: rows ?? this.rows,
-        preparedBy: preparedBy ?? this.preparedBy,
-        isSynced: isSynced ?? this.isSynced,
-        createdAt: createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        ownerUid: ownerUid,
-      );
+  }) => TempHumidityReport(
+    id: id,
+    sectionId: sectionId ?? this.sectionId,
+    date: date ?? this.date,
+    shift: shift ?? this.shift,
+    rows: rows ?? this.rows,
+    preparedBy: preparedBy ?? this.preparedBy,
+    isSynced: isSynced ?? this.isSynced,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    ownerUid: ownerUid,
+  );
 
   /// Most readings one report may hold. The Firestore rules check every row
   /// and cannot loop, so they accept at most this many.

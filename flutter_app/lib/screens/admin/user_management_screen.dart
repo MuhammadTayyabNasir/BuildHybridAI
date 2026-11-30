@@ -36,7 +36,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     return Scaffold(
       backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Manage Users', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Manage Users',
+          style: TextStyle(color: Colors.black),
+        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

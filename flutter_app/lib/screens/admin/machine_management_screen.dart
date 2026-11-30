@@ -38,7 +38,10 @@ class _MachineManagementScreenState extends State<MachineManagementScreen>
     return Scaffold(
       backgroundColor: Pma.canvas,
       appBar: PmaAppBar(
-        title: const Text('Manage Machines', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Manage Machines',
+          style: TextStyle(color: Colors.black),
+        ),
         bottom: TabBar(
           labelColor: Colors.black,
           unselectedLabelColor: Colors.black,

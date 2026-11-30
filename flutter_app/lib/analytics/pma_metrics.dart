@@ -50,23 +50,30 @@ class PmaMetrics {
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  List<DateTime> lastDays(int n) =>
-      [for (var i = n - 1; i >= 0; i--) today.subtract(Duration(days: i))];
+  List<DateTime> lastDays(int n) => [
+    for (var i = n - 1; i >= 0; i--) today.subtract(Duration(days: i)),
+  ];
 
   /// Readings entered on [day] (by each row's entry time, so overnight
   /// readings filed under the shift's start day count on the day they were
   /// made).
   int readingsOn(DateTime day) => reports.fold(
-      0, (n, r) => n + r.rows.where((row) => _sameDay(row.enteredAt ?? r.date, day)).length);
+    0,
+    (n, r) =>
+        n +
+        r.rows.where((row) => _sameDay(row.enteredAt ?? r.date, day)).length,
+  );
 
   int entriesOn(DateTime day) =>
       entries.where((e) => _sameDay(e.createdAt, day)).length;
 
-  List<double> readingsPerDay(int n) =>
-      [for (final d in lastDays(n)) readingsOn(d).toDouble()];
+  List<double> readingsPerDay(int n) => [
+    for (final d in lastDays(n)) readingsOn(d).toDouble(),
+  ];
 
-  List<double> entriesPerDay(int n) =>
-      [for (final d in lastDays(n)) entriesOn(d).toDouble()];
+  List<double> entriesPerDay(int n) => [
+    for (final d in lastDays(n)) entriesOn(d).toDouble(),
+  ];
 
   /// Percentage change of today vs the average of the previous [n] days.
   /// Null when there is no history to compare against.
@@ -114,8 +121,13 @@ class PmaMetrics {
     if (recent.isEmpty) return 0;
     bool ok(String s) =>
         const {'pass', 'green', 'ok', 'okay', 'na'}.contains(s.toLowerCase());
-    final passed = recent.where((e) =>
-        ok(e.weightStatus) && ok(e.printingStatus) && ok(e.leakageStatus) && ok(e.moistureStatus));
+    final passed = recent.where(
+      (e) =>
+          ok(e.weightStatus) &&
+          ok(e.printingStatus) &&
+          ok(e.leakageStatus) &&
+          ok(e.moistureStatus),
+    );
     return passed.length / recent.length * 100;
   }
 
@@ -134,18 +146,27 @@ class PmaMetrics {
       final temps = rows.map((r) => r.temperature).whereType<double>().toList();
       final hums = rows.map((r) => r.humidity).whereType<double>().toList();
       final th = threshold(s.id);
-      final secEntries =
-          entries.where((e) => e.section == s.id && !e.createdAt.isBefore(from)).length;
+      final secEntries = entries
+          .where((e) => e.section == s.id && !e.createdAt.isBefore(from))
+          .length;
       sections[s.id] = {
         'name': s.name,
         'readings': rows.length,
         'packingEntries': secEntries,
         'avgTemperature': _avg(temps),
-        'maxTemperature': temps.isEmpty ? null : temps.reduce((a, b) => a > b ? a : b),
+        'maxTemperature': temps.isEmpty
+            ? null
+            : temps.reduce((a, b) => a > b ? a : b),
         'avgHumidity': _avg(hums),
-        'maxHumidity': hums.isEmpty ? null : hums.reduce((a, b) => a > b ? a : b),
-        'redTemperature': temps.where((t) => th.classifyTemp(t) == 'red').length,
-        'redHumidity': hums.where((h) => th.classifyHumidity(h) == 'red').length,
+        'maxHumidity': hums.isEmpty
+            ? null
+            : hums.reduce((a, b) => a > b ? a : b),
+        'redTemperature': temps
+            .where((t) => th.classifyTemp(t) == 'red')
+            .length,
+        'redHumidity': hums
+            .where((h) => th.classifyHumidity(h) == 'red')
+            .length,
         'limits': {
           'tempGreenMax': th.tempGreenMax,
           'tempYellowMax': th.tempYellowMax,

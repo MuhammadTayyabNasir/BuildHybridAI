@@ -30,15 +30,15 @@ class AutomationEvent {
   final String? sectionId;
 
   Map<String, Object?> toMap() => {
-        'ruleId': ruleId,
-        'key': key,
-        'en': en,
-        'ur': ur,
-        'severity': severity,
-        'notifyManager': notifyManager,
-        'at': at.millisecondsSinceEpoch,
-        if (sectionId != null) 'sectionId': sectionId,
-      };
+    'ruleId': ruleId,
+    'key': key,
+    'en': en,
+    'ur': ur,
+    'severity': severity,
+    'notifyManager': notifyManager,
+    'at': at.millisecondsSinceEpoch,
+    if (sectionId != null) 'sectionId': sectionId,
+  };
 
   static AutomationEvent? fromMap(Map<String, Object?> m) {
     try {
@@ -58,8 +58,10 @@ class AutomationEvent {
   }
 }
 
-typedef MissingFn = List<({String sectionId, String shift, String missing})> Function(
-    DateTime day);
+typedef MissingFn =
+    List<({String sectionId, String shift, String missing})> Function(
+      DateTime day,
+    );
 
 /// Pure, deterministic evaluation of automation rules against local data.
 /// No AI runs here: the model may only propose rules, never decide alerts.
@@ -129,7 +131,11 @@ class AutomationEngine {
     ];
   }
 
-  List<AutomationEvent> _shiftEnd(AutomationRule rule, DateTime now, MissingFn missing) {
+  List<AutomationEvent> _shiftEnd(
+    AutomationRule rule,
+    DateTime now,
+    MissingFn missing,
+  ) {
     final due = _lastDue(rule, now);
     if (due == null || now.difference(due) > checkWindow) return const [];
     // A night shift (20:00 → 08:00) checked in the morning belongs to the
@@ -146,18 +152,20 @@ class AutomationEngine {
     String whatUr(String m) => m == 'both'
         ? 'ٹمپریچر + ہیومیڈیٹی'
         : m == 'temperature'
-            ? 'ٹمپریچر'
-            : 'ہیومیڈیٹی';
+        ? 'ٹمپریچر'
+        : 'ہیومیڈیٹی';
     final shiftEn = rule.shift == 'morning' ? 'Morning' : 'Night';
     final shiftUr = rule.shift == 'morning' ? 'صبح' : 'رات';
     return [
       AutomationEvent(
         ruleId: rule.id,
         key: '${rule.id}|${_day(shiftDay)}',
-        en: '$shiftEn shift ended with ${miss.length} missed '
+        en:
+            '$shiftEn shift ended with ${miss.length} missed '
             '${miss.length == 1 ? 'reading' : 'readings'}: '
             '${miss.map((m) => '${Sections.byId(m.sectionId).name} (${what(m.missing)})').join(', ')}.',
-        ur: '$shiftUr کی شفٹ میں ${miss.length} ریڈنگز رہ گئیں: '
+        ur:
+            '$shiftUr کی شفٹ میں ${miss.length} ریڈنگز رہ گئیں: '
             '${miss.map((m) => '${_urName(m.sectionId)} (${whatUr(m.missing)})').join('، ')}۔',
         severity: 'warning',
         notifyManager: rule.notifyManager,
@@ -177,7 +185,9 @@ class AutomationEngine {
     final since = now.subtract(const Duration(hours: 24));
     for (final r in reports) {
       if (rule.sectionId != null && r.sectionId != rule.sectionId) continue;
-      if (r.date.isBefore(DateTime(since.year, since.month, since.day))) continue;
+      if (r.date.isBefore(DateTime(since.year, since.month, since.day))) {
+        continue;
+      }
       final th = threshold(r.sectionId);
       for (var i = 0; i < r.rows.length; i++) {
         final row = r.rows[i];
@@ -186,10 +196,11 @@ class AutomationEngine {
         final at = row.enteredAt ?? r.updatedAt;
         if (at.isBefore(since)) continue;
         final hit = switch (rule.op) {
-          'red' => (rule.metric == 'temperature'
-                  ? th.classifyTemp(v)
-                  : th.classifyHumidity(v)) ==
-              'red',
+          'red' =>
+            (rule.metric == 'temperature'
+                    ? th.classifyTemp(v)
+                    : th.classifyHumidity(v)) ==
+                'red',
           'lt' => v < (rule.value ?? double.negativeInfinity),
           _ => v > (rule.value ?? double.infinity),
         };
@@ -199,24 +210,26 @@ class AutomationEngine {
         final limit = rule.op == 'red'
             ? 'above the red limit'
             : rule.op == 'lt'
-                ? 'below ${_fmt(rule.value!)}$unit'
-                : 'above ${_fmt(rule.value!)}$unit';
+            ? 'below ${_fmt(rule.value!)}$unit'
+            : 'above ${_fmt(rule.value!)}$unit';
         final metricUr = rule.metric == 'temperature' ? 'ٹمپریچر' : 'ہیومیڈیٹی';
         final limitUr = rule.op == 'red'
             ? 'سرخ حد سے اوپر'
             : rule.op == 'lt'
-                ? '${_fmt(rule.value!)}$unit سے کم'
-                : '${_fmt(rule.value!)}$unit سے زیادہ';
-        out.add(AutomationEvent(
-          ruleId: rule.id,
-          key: '${rule.id}|${r.id}|$i|${_fmt(v)}',
-          en: '$name ${rule.metric} ${_fmt(v)}$unit is $limit (${row.time}).',
-          ur: '${_urName(r.sectionId)} $metricUr ${_fmt(v)}$unit — $limitUr (${row.time})۔',
-          severity: rule.op == 'red' ? 'critical' : 'warning',
-          notifyManager: rule.notifyManager,
-          at: now,
-          sectionId: r.sectionId,
-        ));
+            ? '${_fmt(rule.value!)}$unit سے کم'
+            : '${_fmt(rule.value!)}$unit سے زیادہ';
+        out.add(
+          AutomationEvent(
+            ruleId: rule.id,
+            key: '${rule.id}|${r.id}|$i|${_fmt(v)}',
+            en: '$name ${rule.metric} ${_fmt(v)}$unit is $limit (${row.time}).',
+            ur: '${_urName(r.sectionId)} $metricUr ${_fmt(v)}$unit — $limitUr (${row.time})۔',
+            severity: rule.op == 'red' ? 'critical' : 'warning',
+            notifyManager: rule.notifyManager,
+            at: now,
+            sectionId: r.sectionId,
+          ),
+        );
       }
     }
     return out;
@@ -225,7 +238,8 @@ class AutomationEngine {
   static String _fmt(double v) =>
       v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
 
-  static String _urName(String id) => const {
+  static String _urName(String id) =>
+      const {
         'chips': 'چپس',
         'peri_peri': 'پیری پیری',
         'nimko': 'نمکو',

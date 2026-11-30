@@ -24,6 +24,7 @@ class FakeStore implements AssistantStore {
   List<TempHumidityReport> thReports() => reports.values.toList();
   @override
   ThThreshold thresholdFor(String sectionId) => ThThreshold.defaults(sectionId);
+
   /// Fails the Nth save (1-based) to test retries; 0 = never.
   int failOnSave = 0;
   int saves = 0;
@@ -33,6 +34,7 @@ class FakeStore implements AssistantStore {
     if (saves == failOnSave) throw StateError('disk full');
     reports[r.id] = r;
   }
+
   @override
   Future<void> deleteThReport(String id) async => reports.remove(id);
   @override
@@ -42,12 +44,24 @@ class FakeStore implements AssistantStore {
 
   final productList = <ProductModel>[
     const ProductModel(
-      id: 'p1', name: 'Masala Chips', section: 'chips', price: 20,
-      weightGrams: 50, moistureMax: 1.7, moistureYellowMax: 2.0, expiryDays: 120,
+      id: 'p1',
+      name: 'Masala Chips',
+      section: 'chips',
+      price: 20,
+      weightGrams: 50,
+      moistureMax: 1.7,
+      moistureYellowMax: 2.0,
+      expiryDays: 120,
     ),
     const ProductModel(
-      id: 'p2', name: 'Cheese Chips', section: 'chips', price: 30,
-      weightGrams: 70, moistureMax: 1.7, moistureYellowMax: 2.0, expiryDays: 120,
+      id: 'p2',
+      name: 'Cheese Chips',
+      section: 'chips',
+      price: 30,
+      weightGrams: 70,
+      moistureMax: 1.7,
+      moistureYellowMax: 2.0,
+      expiryDays: 120,
     ),
   ];
   final machineList = <MachineModel>[
@@ -79,9 +93,15 @@ class OfflineAi implements HybridAi {
   @override
   Future<String> status() async => 'unsupported';
   @override
-  Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async => null;
+  Future<HybridAnswer?> parseIntent(
+    String text, {
+    required DateTime now,
+  }) async => null;
   @override
-  Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async => null;
+  Future<HybridAnswer?> generate(
+    String prompt, {
+    bool cloudOnly = false,
+  }) async => null;
 }
 
 class ScriptedAi extends OfflineAi {
@@ -91,31 +111,33 @@ class ScriptedAi extends OfflineAi {
   @override
   bool get available => true;
   @override
-  Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async =>
-      HybridAnswer(json, source);
+  Future<HybridAnswer?> parseIntent(
+    String text, {
+    required DateTime now,
+  }) async => HybridAnswer(json, source);
 }
 
 PackingEntryModel entry(DateTime at, {String op = 'u1'}) => PackingEntryModel(
-      id: 'e${at.microsecondsSinceEpoch}',
-      machineId: 'm1',
-      machineNumber: 1,
-      section: 'chips',
-      productId: 'p1',
-      productName: 'Test chips',
-      price: 20,
-      shift: 'morning',
-      operatorId: op,
-      operatorName: op == 'u1' ? 'operator1' : 'someone',
-      dateCodingManufacture: at,
-      dateCodingExpiry: at,
-      grossWeight: 20,
-      weightStatus: 'pass',
-      printingStatus: 'pass',
-      leakageStatus: 'pass',
-      moistureStatus: 'pass',
-      createdAt: at,
-      updatedAt: at,
-    );
+  id: 'e${at.microsecondsSinceEpoch}',
+  machineId: 'm1',
+  machineNumber: 1,
+  section: 'chips',
+  productId: 'p1',
+  productName: 'Test chips',
+  price: 20,
+  shift: 'morning',
+  operatorId: op,
+  operatorName: op == 'u1' ? 'operator1' : 'someone',
+  dateCodingManufacture: at,
+  dateCodingExpiry: at,
+  grossWeight: 20,
+  weightStatus: 'pass',
+  printingStatus: 'pass',
+  leakageStatus: 'pass',
+  moistureStatus: 'pass',
+  createdAt: at,
+  updatedAt: at,
+);
 
 void main() {
   const rules = RulesParser();
@@ -131,14 +153,18 @@ void main() {
     });
 
     test('Urdu number words and both values', () {
-      final i = rules.parse('chips ki humidity paintalis aur temperature pachees degree');
+      final i = rules.parse(
+        'chips ki humidity paintalis aur temperature pachees degree',
+      );
       expect(i.section, 'chips');
       expect(i.humidity, 45);
       expect(i.temperature, 25);
     });
 
     test('humidity first then temperature keeps each value', () {
-      final i = rules.parse('aj ki nimko humidity 30 or temperature 25 degree dal do');
+      final i = rules.parse(
+        'aj ki nimko humidity 30 or temperature 25 degree dal do',
+      );
       expect(i.humidity, 30);
       expect(i.temperature, 25);
     });
@@ -151,9 +177,14 @@ void main() {
     });
 
     test('count, missing and open intents', () {
-      expect(rules.parse('aaj main ne kitni entries ki?').type, IntentType.countEntries);
-      expect(rules.parse('aaj meri koi entry miss to nahi hui?').type,
-          IntentType.findMissingEntries);
+      expect(
+        rules.parse('aaj main ne kitni entries ki?').type,
+        IntentType.countEntries,
+      );
+      expect(
+        rules.parse('aaj meri koi entry miss to nahi hui?').type,
+        IntentType.findMissingEntries,
+      );
       final open = rules.parse('Peri Peri ki sheet kholo');
       expect(open.type, IntentType.openScreen);
       expect(open.section, 'peri_peri');
@@ -205,74 +236,115 @@ void main() {
       await store.setMeta(AssistantService.fastModeKey, '0');
     });
 
-    test('a failed save keeps the reading pending so Save can be retried', () async {
-      await svc.handle('chips humidity 45');
-      store.failOnSave = 1;
-      await expectLater(svc.confirmPending(), throwsStateError);
-      expect(svc.pending?.kind, PendingKind.thReading);
-      final r = await svc.confirmPending();
-      expect(r.saved, isTrue);
-      expect(store.reports, hasLength(1));
-    });
+    test(
+      'a failed save keeps the reading pending so Save can be retried',
+      () async {
+        await svc.handle('chips humidity 45');
+        store.failOnSave = 1;
+        await expectLater(svc.confirmPending(), throwsStateError);
+        expect(svc.pending?.kind, PendingKind.thReading);
+        final r = await svc.confirmPending();
+        expect(r.saved, isTrue);
+        expect(store.reports, hasLength(1));
+      },
+    );
 
-    test('a batch that fails halfway resumes from the first unsaved reading', () async {
-      await svc.handle('batch shuru karo');
-      await svc.handle('chips humidity 41');
-      await svc.handle('wafer humidity 42');
-      await svc.handle('nimko humidity 43');
-      await svc.handle('bas');
-      expect(svc.pending?.kind, PendingKind.batchReview);
-      store.failOnSave = 2;
-      await expectLater(svc.confirmPending(), throwsStateError);
-      expect(svc.pending?.batch, hasLength(2), reason: 'the first reading was saved');
-      await svc.confirmPending();
-      expect(store.reports, hasLength(3));
-    });
+    test(
+      'a batch that fails halfway resumes from the first unsaved reading',
+      () async {
+        await svc.handle('batch shuru karo');
+        await svc.handle('chips humidity 41');
+        await svc.handle('wafer humidity 42');
+        await svc.handle('nimko humidity 43');
+        await svc.handle('bas');
+        expect(svc.pending?.kind, PendingKind.batchReview);
+        store.failOnSave = 2;
+        await expectLater(svc.confirmPending(), throwsStateError);
+        expect(
+          svc.pending?.batch,
+          hasLength(2),
+          reason: 'the first reading was saved',
+        );
+        await svc.confirmPending();
+        expect(store.reports, hasLength(3));
+      },
+    );
 
-    test('cancelling after a partial batch says how many were already saved', () async {
-      await svc.handle('batch shuru karo');
-      await svc.handle('chips humidity 41');
-      await svc.handle('wafer humidity 42');
-      await svc.handle('bas');
-      store.failOnSave = 2;
-      await expectLater(svc.confirmPending(), throwsStateError);
-      final r = svc.cancelPending();
-      expect(r.en, contains('1 reading was already saved'));
-    });
+    test(
+      'cancelling after a partial batch says how many were already saved',
+      () async {
+        await svc.handle('batch shuru karo');
+        await svc.handle('chips humidity 41');
+        await svc.handle('wafer humidity 42');
+        await svc.handle('bas');
+        store.failOnSave = 2;
+        await expectLater(svc.confirmPending(), throwsStateError);
+        final r = svc.cancelPending();
+        expect(r.en, contains('1 reading was already saved'));
+      },
+    );
 
     group('input limits (boundary values)', () {
       test('humidity 0 and 100 are accepted, 101 is rejected', () async {
-        expect((await svc.handle('chips humidity 0')).pending?.kind, PendingKind.thReading);
+        expect(
+          (await svc.handle('chips humidity 0')).pending?.kind,
+          PendingKind.thReading,
+        );
         svc.cancelPending();
-        expect((await svc.handle('chips humidity 100')).pending?.kind, PendingKind.thReading);
+        expect(
+          (await svc.handle('chips humidity 100')).pending?.kind,
+          PendingKind.thReading,
+        );
         svc.cancelPending();
         final r = await svc.handle('chips humidity 101');
         expect(r.pending, isNull);
         expect(r.en, contains('between 0 and 100'));
       });
 
-      test('temperature 70 is accepted, 71 is rejected as impossible', () async {
-        expect((await svc.handle('chips temperature 70')).pending?.kind, PendingKind.thReading);
-        svc.cancelPending();
-        final r = await svc.handle('chips temperature 71');
-        expect(r.pending, isNull);
-        expect(r.en, contains('not a possible room reading'));
-      });
+      test(
+        'temperature 70 is accepted, 71 is rejected as impossible',
+        () async {
+          expect(
+            (await svc.handle('chips temperature 70')).pending?.kind,
+            PendingKind.thReading,
+          );
+          svc.cancelPending();
+          final r = await svc.handle('chips temperature 71');
+          expect(r.pending, isNull);
+          expect(r.en, contains('not a possible room reading'));
+        },
+      );
 
-      test('batch dictation closes for review at exactly 20 readings', () async {
-        await svc.handle('batch shuru karo');
-        AssistantReply? last;
-        for (var i = 1; i <= AssistantService.maxBatch; i++) {
-          last = await svc.handle('chips humidity 45');
-          if (i < AssistantService.maxBatch) expect(last.pending?.kind, isNot(PendingKind.batchReview));
-        }
-        expect(last!.pending?.kind, PendingKind.batchReview);
-        expect(store.reports, isEmpty, reason: 'nothing is saved before the read-back is confirmed');
-      });
+      test(
+        'batch dictation closes for review at exactly 20 readings',
+        () async {
+          await svc.handle('batch shuru karo');
+          AssistantReply? last;
+          for (var i = 1; i <= AssistantService.maxBatch; i++) {
+            last = await svc.handle('chips humidity 45');
+            if (i < AssistantService.maxBatch) {
+              expect(last.pending?.kind, isNot(PendingKind.batchReview));
+            }
+          }
+          expect(last!.pending?.kind, PendingKind.batchReview);
+          expect(
+            store.reports,
+            isEmpty,
+            reason: 'nothing is saved before the read-back is confirmed',
+          );
+        },
+      );
     });
 
     test('fast mode is on by default', () {
-      expect(AssistantService(store: FakeStore(), ai: OfflineAi(), clock: () => now).fastMode, isTrue);
+      expect(
+        AssistantService(
+          store: FakeStore(),
+          ai: OfflineAi(),
+          clock: () => now,
+        ).fastMode,
+        isTrue,
+      );
     });
 
     test('reading is read back and saved only after haan', () async {
@@ -356,10 +428,18 @@ void main() {
     });
 
     test('missing entries uses the schedule and only started shifts', () async {
-      await store.setMeta(AssistantService.scheduleKey,
-          const ThSchedule(sectionIds: ['chips', 'nimko'], shifts: ['morning', 'night']).toJson());
+      await store.setMeta(
+        AssistantService.scheduleKey,
+        const ThSchedule(
+          sectionIds: ['chips', 'nimko'],
+          shifts: ['morning', 'night'],
+        ).toJson(),
+      );
       var miss = svc.missingReadings(now);
-      expect(miss.map((m) => m.sectionId), ['chips', 'nimko']); // night not started
+      expect(miss.map((m) => m.sectionId), [
+        'chips',
+        'nimko',
+      ]); // night not started
       await svc.handle('chips humidity 45 temperature 30');
       await svc.handle('haan');
       miss = svc.missingReadings(now);
@@ -404,7 +484,9 @@ void main() {
       final saved = await svc.handle('haan');
       expect(saved.saved, isTrue);
       expect(store.reports, hasLength(2));
-      final nimko = store.reports.values.firstWhere((r) => r.sectionId == 'nimko');
+      final nimko = store.reports.values.firstWhere(
+        (r) => r.sectionId == 'nimko',
+      );
       expect(nimko.rows.single.temperature, 32);
       expect(nimko.rows.single.confirmedBy, 'operator1');
     });
@@ -419,12 +501,18 @@ void main() {
     });
 
     test('daily summary uses local facts offline', () async {
-      expect(rules.parse('aaj ki report kya hai').type, IntentType.dailySummary);
+      expect(
+        rules.parse('aaj ki report kya hai').type,
+        IntentType.dailySummary,
+      );
       await svc.handle('chips humidity 70');
       await svc.handle('haan');
       final r = await svc.handle('aaj ki report kya hai');
       expect(r.source, AnswerSource.rules);
-      expect(r.en, contains('1 temperature/humidity readings (1 above the red limit)'));
+      expect(
+        r.en,
+        contains('1 temperature/humidity readings (1 above the red limit)'),
+      );
     });
 
     test('daily summary is phrased by the model when available', () async {
@@ -437,27 +525,39 @@ void main() {
       expect(ai.prompt, contains('0 packing checks'));
     });
 
-    test('clear commands are answered on the phone without waiting for a model', () async {
-      final ai = ScriptedAi('{"intent":"unknown"}', AnswerSource.cloud);
-      final s = AssistantService(store: store, ai: ai, clock: () => now);
-      final r = await s.handle('how many entries did I make today');
-      expect(r.source, AnswerSource.rules);
-    });
+    test(
+      'clear commands are answered on the phone without waiting for a model',
+      () async {
+        final ai = ScriptedAi('{"intent":"unknown"}', AnswerSource.cloud);
+        final s = AssistantService(store: store, ai: ai, clock: () => now);
+        final r = await s.handle('how many entries did I make today');
+        expect(r.source, AnswerSource.rules);
+      },
+    );
 
-    test('unclear commands go to the model and its source is reported', () async {
-      final cloud = AssistantService(
-        store: store,
-        ai: ScriptedAi('{"intent":"count_entries","period":"today"}', AnswerSource.cloud),
-        clock: () => now,
-      );
-      final r = await cloud.handle('what did I get done on the line');
-      expect(r.source, AnswerSource.cloud);
-    });
+    test(
+      'unclear commands go to the model and its source is reported',
+      () async {
+        final cloud = AssistantService(
+          store: store,
+          ai: ScriptedAi(
+            '{"intent":"count_entries","period":"today"}',
+            AnswerSource.cloud,
+          ),
+          clock: () => now,
+        );
+        final r = await cloud.handle('what did I get done on the line');
+        expect(r.source, AnswerSource.cloud);
+      },
+    );
 
     test('offline without Nano skips the model', () async {
       final s = AssistantService(
         store: store,
-        ai: ScriptedAi('{"intent":"count_entries","period":"today"}', AnswerSource.cloud),
+        ai: ScriptedAi(
+          '{"intent":"count_entries","period":"today"}',
+          AnswerSource.cloud,
+        ),
         clock: () => now,
         isOnline: () async => false,
       );
@@ -465,27 +565,33 @@ void main() {
       expect(r.source, AnswerSource.rules);
     });
 
-    test('a general question is answered by the model in English and Urdu', () async {
-      final ai = _SummaryAi();
-      final s = AssistantService(store: store, ai: ai, clock: () => now);
-      final r = await s.handle('why does high humidity make chips soggy');
-      expect(r.source, AnswerSource.onDevice);
-      expect(r.en, 'All quiet today.');
-      expect(ai.prompt, contains('why does high humidity make chips soggy'));
-      expect(ai.prompt, contains('cannot save'));
-      expect(r.pending, isNull);
-    });
+    test(
+      'a general question is answered by the model in English and Urdu',
+      () async {
+        final ai = _SummaryAi();
+        final s = AssistantService(store: store, ai: ai, clock: () => now);
+        final r = await s.handle('why does high humidity make chips soggy');
+        expect(r.source, AnswerSource.onDevice);
+        expect(r.en, 'All quiet today.');
+        expect(ai.prompt, contains('why does high humidity make chips soggy'));
+        expect(ai.prompt, contains('cannot save'));
+        expect(r.pending, isNull);
+      },
+    );
 
-    test('a general question offline without Nano gets the help text', () async {
-      final s = AssistantService(
-        store: store,
-        ai: _SummaryAi(),
-        clock: () => now,
-        isOnline: () async => false,
-      );
-      final r = await s.handle('why does high humidity make chips soggy');
-      expect(r.en, startsWith('Sorry, I did not understand'));
-    });
+    test(
+      'a general question offline without Nano gets the help text',
+      () async {
+        final s = AssistantService(
+          store: store,
+          ai: _SummaryAi(),
+          clock: () => now,
+          isOnline: () async => false,
+        );
+        final r = await s.handle('why does high humidity make chips soggy');
+        expect(r.en, startsWith('Sorry, I did not understand'));
+      },
+    );
   });
 
   group('voice packing checks', () {
@@ -493,11 +599,17 @@ void main() {
     late AssistantService s;
     setUp(() {
       store = FakeStore();
-      s = AssistantService(store: store, ai: OfflineAi(), isOnline: () async => false);
+      s = AssistantService(
+        store: store,
+        ai: OfflineAi(),
+        isOnline: () async => false,
+      );
     });
 
     test('a full sentence is read back and saved only after haan', () async {
-      final r = await s.handle('chips machine 3 masala weight 50 51 49 50 leakage theek printing theek');
+      final r = await s.handle(
+        'chips machine 3 masala weight 50 51 49 50 leakage theek printing theek',
+      );
       expect(r.pending?.kind, PendingKind.packingReview);
       expect(r.en, contains('machine 3'));
       expect(r.en, contains('Masala Chips'));
@@ -525,19 +637,26 @@ void main() {
       expect(r.en, contains('machine'));
     });
 
-    test('last entry and catalogue questions are answered on the phone', () async {
-      await s.handle('chips machine 3 masala weight 50 leakage theek printing theek');
-      await s.handle('haan');
-      final last = await s.handle('aakhri entry kya thi');
-      expect(last.en, contains('machine 3'));
-      final products = await s.handle('chips ki kaun si products hain');
-      expect(products.en, contains('Masala Chips'));
-      final machines = await s.handle('kitni machines hain');
-      expect(machines.en, startsWith('1 machines'));
-    });
+    test(
+      'last entry and catalogue questions are answered on the phone',
+      () async {
+        await s.handle(
+          'chips machine 3 masala weight 50 leakage theek printing theek',
+        );
+        await s.handle('haan');
+        final last = await s.handle('aakhri entry kya thi');
+        expect(last.en, contains('machine 3'));
+        final products = await s.handle('chips ki kaun si products hain');
+        expect(products.en, contains('Masala Chips'));
+        final machines = await s.handle('kitni machines hain');
+        expect(machines.en, startsWith('1 machines'));
+      },
+    );
 
     test('leakage found makes the check red and undo removes it', () async {
-      await s.handle('chips machine 3 masala weight 50 leakage hai printing theek');
+      await s.handle(
+        'chips machine 3 masala weight 50 leakage hai printing theek',
+      );
       final saved = await s.handle('haan');
       expect(saved.statuses['leakage'], 'red');
       expect(store.entries.single.leakageStatus, 'red');
@@ -553,9 +672,14 @@ class _SummaryAi extends OfflineAi {
   @override
   bool get available => true;
   @override
-  Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async {
+  Future<HybridAnswer?> generate(
+    String prompt, {
+    bool cloudOnly = false,
+  }) async {
     this.prompt = prompt;
-    return const HybridAnswer('Line 1: All quiet today.\nLine 2: آج سب ٹھیک رہا۔', AnswerSource.onDevice);
+    return const HybridAnswer(
+      'Line 1: All quiet today.\nLine 2: آج سب ٹھیک رہا۔',
+      AnswerSource.onDevice,
+    );
   }
-
 }

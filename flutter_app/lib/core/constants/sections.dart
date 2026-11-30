@@ -67,6 +67,8 @@ class ShiftHelper {
   }
 
   static String shiftLabel(String shift) {
-    return shift == 'morning' ? 'Morning Shift (8AM–8PM)' : 'Night Shift (8PM–8AM)';
+    return shift == 'morning'
+        ? 'Morning Shift (8AM–8PM)'
+        : 'Night Shift (8PM–8AM)';
   }
 }

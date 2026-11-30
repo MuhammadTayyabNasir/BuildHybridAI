@@ -31,7 +31,10 @@ class RuleSuggester {
     return (rules: heuristics(summary, existing), source: AnswerSource.rules);
   }
 
-  static String prompt(Map<String, Object?> summary, List<AutomationRule> existing) =>
+  static String prompt(
+    Map<String, Object?> summary,
+    List<AutomationRule> existing,
+  ) =>
       'You help a snack factory QC manager set up automations for temperature and humidity '
       'logging. Based on the 14-day summary, propose at most $maxSuggestions NEW rules that '
       'would catch real problems. Reply with JSON only, no prose: '
@@ -70,19 +73,24 @@ class RuleSuggester {
     }
   }
 
-  static bool _duplicate(AutomationRule r, List<AutomationRule> others) => others.any((o) =>
-      o.kind == r.kind &&
-      o.sectionId == r.sectionId &&
-      o.metric == r.metric &&
-      o.op == r.op &&
-      o.shift == r.shift &&
-      (o.value ?? -1) == (r.value ?? -1) &&
-      (r.kind != RuleKind.reminder || o.time == r.time));
+  static bool _duplicate(AutomationRule r, List<AutomationRule> others) =>
+      others.any(
+        (o) =>
+            o.kind == r.kind &&
+            o.sectionId == r.sectionId &&
+            o.metric == r.metric &&
+            o.op == r.op &&
+            o.shift == r.shift &&
+            (o.value ?? -1) == (r.value ?? -1) &&
+            (r.kind != RuleKind.reminder || o.time == r.time),
+      );
 
   /// Offline fallback: an early-warning alert at the yellow limit for every
   /// section that hit red at least twice.
   static List<AutomationRule> heuristics(
-      Map<String, Object?> summary, List<AutomationRule> existing) {
+    Map<String, Object?> summary,
+    List<AutomationRule> existing,
+  ) {
     final out = <AutomationRule>[];
     final sections = summary['sections'];
     if (sections is! Map) return out;
@@ -91,10 +99,15 @@ class RuleSuggester {
       if (s is! Map) continue;
       final limits = s['limits'] as Map?;
       for (final metric in AutomationRule.metrics) {
-        final reds = (metric == 'temperature' ? s['redTemperature'] : s['redHumidity']) as int? ?? 0;
+        final reds =
+            (metric == 'temperature' ? s['redTemperature'] : s['redHumidity'])
+                as int? ??
+            0;
         if (reds < 2) continue;
-        final yellow = (limits?[metric == 'temperature' ? 'tempYellowMax' : 'humYellowMax'] as num?)
-            ?.toDouble();
+        final yellow =
+            (limits?[metric == 'temperature' ? 'tempYellowMax' : 'humYellowMax']
+                    as num?)
+                ?.toDouble();
         if (yellow == null) continue;
         final rule = AutomationRule(
           id: 'ai-${entry.key}-$metric-${yellow.toInt()}',
@@ -107,10 +120,14 @@ class RuleSuggester {
           op: 'gt',
           value: yellow - 1,
           notifyManager: true,
-          reason: '${s['name']} went into red $metric $reds times in 14 days; '
+          reason:
+              '${s['name']} went into red $metric $reds times in 14 days; '
               'warn one point before the yellow limit.',
         );
-        if (rule.validate() == null && !_duplicate(rule, [...existing, ...out])) out.add(rule);
+        if (rule.validate() == null &&
+            !_duplicate(rule, [...existing, ...out])) {
+          out.add(rule);
+        }
         if (out.length == maxSuggestions) return out;
       }
     }

@@ -9,6 +9,7 @@ import 'screens/auth/login_screen.dart';
 import 'automations/automation_host.dart';
 import 'screens/home/home_shell.dart';
 import 'widgets/shift_monitor.dart';
+
 class App extends StatefulWidget {
   const App({super.key});
 
@@ -74,7 +75,8 @@ class _SplashScreen extends StatefulWidget {
   State<_SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<_SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<_SplashScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1800),
@@ -96,10 +98,16 @@ class _SplashScreenState extends State<_SplashScreen> with SingleTickerProviderS
             mainAxisSize: MainAxisSize.min,
             children: [
               ScaleTransition(
-                scale: Tween(begin: 0.96, end: 1.04).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+                scale: Tween(
+                  begin: 0.96,
+                  end: 1.04,
+                ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(28),
-                  child: Image.asset('assets/images/pma_logo_anim.gif', width: 220),
+                  child: Image.asset(
+                    'assets/images/pma_logo_anim.gif',
+                    width: 220,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -107,7 +115,11 @@ class _SplashScreenState extends State<_SplashScreen> with SingleTickerProviderS
               const SizedBox(height: 10),
               const Text(
                 'Getting the factory floor ready…',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
               const SizedBox(height: 14),
               SizedBox(

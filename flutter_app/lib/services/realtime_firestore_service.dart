@@ -43,9 +43,9 @@ class RealtimeFirestoreService {
   FirebaseFirestore? _cached;
 
   FirebaseFirestore get _db => _cached ??= FirebaseFirestore.instanceFor(
-        app: Firebase.app(),
-        databaseId: FirebaseConfig.databaseId,
-      );
+    app: Firebase.app(),
+    databaseId: FirebaseConfig.databaseId,
+  );
 
   CollectionReference<Map<String, dynamic>> get _entries =>
       _db.collection('packing_entries');
@@ -87,7 +87,9 @@ class RealtimeFirestoreService {
   /// for ranges older than the local 90-day window. Bounded by the requested
   /// dates, so it never pulls the whole history.
   Future<List<PackingEntryModel>> fetchEntriesInRange(
-      DateTime from, DateTime to) async {
+    DateTime from,
+    DateTime to,
+  ) async {
     final snap = await _entries
         .where('createdAt', isGreaterThanOrEqualTo: from.millisecondsSinceEpoch)
         .where('createdAt', isLessThanOrEqualTo: to.millisecondsSinceEpoch)
@@ -159,17 +161,27 @@ class RealtimeFirestoreService {
   // ── Real-time reference data (products + machines) ──────────────────────
   // Small, rarely-changing collections — watch them whole and replace local.
   Stream<List<ProductModel>> watchProducts() {
-    return _db.collection('products').snapshots().map((s) => s.docs
-        .map((d) => ProductModel.fromMap(d.data(), d.id))
-        .where((p) => p.isActive)
-        .toList());
+    return _db
+        .collection('products')
+        .snapshots()
+        .map(
+          (s) => s.docs
+              .map((d) => ProductModel.fromMap(d.data(), d.id))
+              .where((p) => p.isActive)
+              .toList(),
+        );
   }
 
   Stream<List<MachineModel>> watchMachines() {
-    return _db.collection('machines').snapshots().map((s) => s.docs
-        .map((d) => MachineModel.fromMap(d.data(), d.id))
-        .where((m) => m.isActive)
-        .toList());
+    return _db
+        .collection('machines')
+        .snapshots()
+        .map(
+          (s) => s.docs
+              .map((d) => MachineModel.fromMap(d.data(), d.id))
+              .where((m) => m.isActive)
+              .toList(),
+        );
   }
 
   // ── Reference-data writes (gRPC) — mirror FirestoreService, no REST ───────
@@ -201,6 +213,9 @@ class RealtimeFirestoreService {
   // ── Device registry ─────────────────────────────────────────────────────
   Future<void> upsertDevice(Map<String, dynamic> payload) async {
     final id = payload['deviceId'] as String;
-    await _db.collection('devices').doc(id).set(payload, SetOptions(merge: true));
+    await _db
+        .collection('devices')
+        .doc(id)
+        .set(payload, SetOptions(merge: true));
   }
 }

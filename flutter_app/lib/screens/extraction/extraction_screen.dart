@@ -49,7 +49,11 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
   // ------------------------------------------------------------- photo
 
   Future<void> _photo(ImageSource source) async {
-    final shot = await ImagePicker().pickImage(source: source, imageQuality: 85, maxWidth: 2400);
+    final shot = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 2400,
+    );
     if (shot == null) return;
     setState(() {
       _busy = true;
@@ -61,12 +65,15 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
       if (!kIsWeb) {
         final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
         try {
-          final text = (await recognizer.processImage(InputImage.fromFilePath(shot.path))).text;
+          final text = (await recognizer.processImage(
+            InputImage.fromFilePath(shot.path),
+          )).text;
           if (text.trim().length > 20) {
             setState(() => _status = 'On-device OCR done. Structuring rows…');
             final res = await OcrTextStructurer(_ai).structure(text);
             page = res.page;
-            label = 'photo:${res.source == AnswerSource.onDevice ? 'on-device' : 'cloud'}';
+            label =
+                'photo:${res.source == AnswerSource.onDevice ? 'on-device' : 'cloud'}';
           }
         } finally {
           await recognizer.close();
@@ -74,7 +81,10 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
       }
       if (page == null || page.rows.isEmpty) {
         setState(() => _status = 'Asking cloud Gemini to read the photo…');
-        final raw = await CloudFormReader().read(await shot.readAsBytes(), 'image/jpeg');
+        final raw = await CloudFormReader().read(
+          await shot.readAsBytes(),
+          'image/jpeg',
+        );
         page = ExtractedPage.parseModel(raw, 1);
         if (page != null) DittoFill.apply(page.rows);
         label = 'photo:cloud';
@@ -85,13 +95,18 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (page == null || page.rows.isEmpty) {
-      setState(() => _status ??= 'No table rows found. Try a straighter, brighter photo.');
+      setState(
+        () => _status ??=
+            'No table rows found. Try a straighter, brighter photo.',
+      );
       return;
     }
     setState(() => _status = null);
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ReviewGridScreen(pages: [page!], sourceLabel: label),
-    ));
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReviewGridScreen(pages: [page!], sourceLabel: label),
+      ),
+    );
   }
 
   // ------------------------------------------------------------- pdf
@@ -121,7 +136,9 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
     setState(() {
       _pdf = pdf;
       _job = job;
-      _status = job.done > 0 ? 'Resuming: ${job.done} of ${job.pageCount} pages already read.' : null;
+      _status = job.done > 0
+          ? 'Resuming: ${job.done} of ${job.pageCount} pages already read.'
+          : null;
     });
     job.run();
   }
@@ -130,12 +147,14 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
     final job = _job;
     if (job == null || job.pages.isEmpty) return;
     final pages = job.pages.keys.toList()..sort();
-    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => ReviewGridScreen(
-        pages: [for (final k in pages) job.pages[k]!],
-        sourceLabel: 'pdf:cloud',
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ReviewGridScreen(
+          pages: [for (final k in pages) job.pages[k]!],
+          sourceLabel: 'pdf:cloud',
+        ),
       ),
-    ));
+    );
     if (saved == true) {
       await job.clear();
       if (mounted) setState(() => _job = null);
@@ -152,38 +171,56 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
           GradientHero(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 20, 24),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [
-                  BackButton(color: Colors.white),
-                  Text('Paper forms',
-                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-                ]),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 8, 0, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Photograph a packing sheet or upload a scanned PDF. Ditto marks (") are '
-                          'filled from the row above, and you review every row before it is saved.',
-                          style: TextStyle(color: Colors.white),
+                      BackButton(color: Colors.white),
+                      Text(
+                        'Paper forms',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      SizedBox(width: 8),
-                      Pma3d('empty_scan', size: 112),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                const Padding(
-                  padding: EdgeInsets.only(left: 12),
-                  child: Wrap(spacing: 8, runSpacing: 6, children: [
-                    TrendPill(label: 'Photo: on-device OCR + Nano', onDark: true),
-                    TrendPill(label: 'PDF: cloud Gemini', onDark: true),
-                  ]),
-                ),
-              ]),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 8, 0, 0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Photograph a packing sheet or upload a scanned PDF. Ditto marks (") are '
+                            'filled from the row above, and you review every row before it is saved.',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Pma3d('empty_scan', size: 112),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        TrendPill(
+                          label: 'Photo: on-device OCR + Nano',
+                          onDark: true,
+                        ),
+                        TrendPill(label: 'PDF: cloud Gemini', onDark: true),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -197,7 +234,10 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
             actions: [
               if (!kIsWeb)
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Pma.ink,
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: _busy ? null : () => _photo(ImageSource.camera),
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Camera'),
@@ -213,11 +253,15 @@ class _ExtractionScreenState extends State<ExtractionScreen> {
           _ActionCard(
             icon: Icons.picture_as_pdf_outlined,
             title: 'Bulk PDF',
-            subtitle: 'Many pages at once. Needs internet. Stops and resumes safely.',
+            subtitle:
+                'Many pages at once. Needs internet. Stops and resumes safely.',
             busy: false,
             actions: [
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Pma.ink,
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: _job?.running == true ? null : _pickPdf,
                 icon: const Icon(Icons.upload_file),
                 label: const Text('Choose PDF'),
@@ -252,29 +296,50 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: PmaCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: PmaCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
               CircleAvatar(
                 backgroundColor: Pma.flame.withValues(alpha: 0.12),
                 child: Icon(icon, color: Pma.ember),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  Text(subtitle, style: const TextStyle(color: Pma.inkSoft, fontSize: 13)),
-                ]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(color: Pma.inkSoft, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
               if (busy)
-                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
-            ]),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: actions),
-          ]),
-        ),
-      );
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: actions),
+        ],
+      ),
+    ),
+  );
 }
 
 class _JobCard extends StatelessWidget {
@@ -284,61 +349,97 @@ class _JobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: job,
-        builder: (context, _) {
-          final rows = job.pages.values.fold<int>(0, (n, p) => n + p.rows.length);
-          final progress = job.pageCount == 0 ? 0.0 : (job.done + job.failures.length) / job.pageCount;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: PmaCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(job.fileName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    color: Pma.flame,
-                    backgroundColor: Pma.flame.withValues(alpha: 0.12),
-                  ),
+    listenable: job,
+    builder: (context, _) {
+      final rows = job.pages.values.fold<int>(0, (n, p) => n + p.rows.length);
+      final progress = job.pageCount == 0
+          ? 0.0
+          : (job.done + job.failures.length) / job.pageCount;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: PmaCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                job.fileName,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  color: Pma.flame,
+                  backgroundColor: Pma.flame.withValues(alpha: 0.12),
                 ),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 6, children: [
-                  TrendPill(label: '${job.done}/${job.pageCount} pages read', color: Pma.good),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  TrendPill(
+                    label: '${job.done}/${job.pageCount} pages read',
+                    color: Pma.good,
+                  ),
                   TrendPill(label: '$rows rows', color: Pma.ink),
                   if (job.failures.isNotEmpty)
-                    TrendPill(label: '${job.failures.length} pages failed', color: Pma.bad),
+                    TrendPill(
+                      label: '${job.failures.length} pages failed',
+                      color: Pma.bad,
+                    ),
                   if (job.running && job.current != null)
-                    TrendPill(label: 'Reading page ${job.current}…', color: Pma.ember),
-                ]),
-                if (job.failures.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Failed: ${(job.failures.keys.toList()..sort()).join(', ')}',
-                    style: const TextStyle(color: Pma.bad, fontSize: 12),
-                  ),
+                    TrendPill(
+                      label: 'Reading page ${job.current}…',
+                      color: Pma.ember,
+                    ),
                 ],
-                const SizedBox(height: 10),
-                Wrap(spacing: 8, runSpacing: 8, children: [
+              ),
+              if (job.failures.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Failed: ${(job.failures.keys.toList()..sort()).join(', ')}',
+                  style: const TextStyle(color: Pma.bad, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   if (job.running)
-                    OutlinedButton(onPressed: job.cancel, child: const Text('Pause'))
+                    OutlinedButton(
+                      onPressed: job.cancel,
+                      child: const Text('Pause'),
+                    )
                   else if (!job.complete)
-                    OutlinedButton(onPressed: job.run, child: const Text('Resume')),
+                    OutlinedButton(
+                      onPressed: job.run,
+                      child: const Text('Resume'),
+                    ),
                   if (!job.running && job.failures.isNotEmpty)
                     OutlinedButton(
                       onPressed: () => job.run(retryFailed: true),
                       child: const Text('Retry failed pages'),
                     ),
                   FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
-                    onPressed: job.running || job.pages.isEmpty ? null : onReview,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Pma.ink,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: job.running || job.pages.isEmpty
+                        ? null
+                        : onReview,
                     child: Text('Review $rows rows'),
                   ),
-                ]),
-              ]),
-            ),
-          );
-        },
+                ],
+              ),
+            ],
+          ),
+        ),
       );
+    },
+  );
 }

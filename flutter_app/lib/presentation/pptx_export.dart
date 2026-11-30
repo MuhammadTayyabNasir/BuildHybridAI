@@ -58,12 +58,17 @@ class PptxExport {
       .replaceAll('"', '&quot;');
 
   static const _hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  static const _nsA = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
-  static const _nsR = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  static const _nsP = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
-  static const _rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  static const _nsA =
+      'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+  static const _nsR =
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  static const _nsP =
+      'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+  static const _rel =
+      'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-  static String _contentTypes(int n) => '$_hdr'
+  static String _contentTypes(int n) =>
+      '$_hdr'
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
       '<Default Extension="xml" ContentType="application/xml"/>'
@@ -79,14 +84,16 @@ class PptxExport {
       '${[for (var i = 1; i <= n; i++) '<Override PartName="/ppt/slides/slide$i.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/><Override PartName="/ppt/notesSlides/notesSlide$i.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>'].join()}'
       '</Types>';
 
-  static const _rootRels = '$_hdr'
+  static const _rootRels =
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/officeDocument" Target="ppt/presentation.xml"/>'
       '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
       '<Relationship Id="rId3" Type="$_rel/extended-properties" Target="docProps/app.xml"/>'
       '</Relationships>';
 
-  static String _core(String title) => '$_hdr'
+  static String _core(String title) =>
+      '$_hdr'
       '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
       'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
       'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
@@ -94,18 +101,21 @@ class PptxExport {
       '<dcterms:created xsi:type="dcterms:W3CDTF">${DateTime.now().toUtc().toIso8601String().split('.').first}Z</dcterms:created>'
       '</cp:coreProperties>';
 
-  static String _app(int n) => '$_hdr'
+  static String _app(int n) =>
+      '$_hdr'
       '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
       '<Application>PMA</Application><Slides>$n</Slides><Notes>$n</Notes></Properties>';
 
-  static String _presentation(int n) => '$_hdr<p:presentation $_nsA $_nsR $_nsP saveSubsetFonts="1">'
+  static String _presentation(int n) =>
+      '$_hdr<p:presentation $_nsA $_nsR $_nsP saveSubsetFonts="1">'
       '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
       '<p:notesMasterIdLst><p:notesMasterId r:id="rId2"/></p:notesMasterIdLst>'
       '<p:sldIdLst>${[for (var i = 1; i <= n; i++) '<p:sldId id="${255 + i}" r:id="rId${i + 10}"/>'].join()}</p:sldIdLst>'
       '<p:sldSz cx="$_cx" cy="$_cy"/><p:notesSz cx="6858000" cy="9144000"/>'
       '</p:presentation>';
 
-  static String _presentationRels(int n) => '$_hdr'
+  static String _presentationRels(int n) =>
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/slideMaster" Target="slideMasters/slideMaster1.xml"/>'
       '<Relationship Id="rId2" Type="$_rel/notesMaster" Target="notesMasters/notesMaster1.xml"/>'
@@ -113,7 +123,8 @@ class PptxExport {
       '${[for (var i = 1; i <= n; i++) '<Relationship Id="rId${i + 10}" Type="$_rel/slide" Target="slides/slide$i.xml"/>'].join()}'
       '</Relationships>';
 
-  static String _theme(String name) => '$_hdr<a:theme $_nsA name="$name"><a:themeElements>'
+  static String _theme(String name) =>
+      '$_hdr<a:theme $_nsA name="$name"><a:themeElements>'
       '<a:clrScheme name="PMA">'
       '<a:dk1><a:srgbClr val="1C1A1F"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
       '<a:dk2><a:srgbClr val="2B2A30"/></a:dk2><a:lt2><a:srgbClr val="F6F3F1"/></a:lt2>'
@@ -132,33 +143,40 @@ class PptxExport {
       '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>'
       '</a:fmtScheme></a:themeElements></a:theme>';
 
-  static const _emptyTree = '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+  static const _emptyTree =
+      '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree>';
 
-  static const _clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" '
+  static const _clrMap =
+      '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" '
       'accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
 
-  static const _slideMaster = '$_hdr<p:sldMaster $_nsA $_nsR $_nsP><p:cSld>'
+  static const _slideMaster =
+      '$_hdr<p:sldMaster $_nsA $_nsR $_nsP><p:cSld>'
       '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="F6F3F1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'
       '$_emptyTree</p:cSld>$_clrMap'
       '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>'
       '<p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>';
 
-  static const _slideMasterRels = '$_hdr'
+  static const _slideMasterRels =
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
       '<Relationship Id="rId2" Type="$_rel/theme" Target="../theme/theme1.xml"/>'
       '</Relationships>';
 
-  static const _slideLayout = '$_hdr<p:sldLayout $_nsA $_nsR $_nsP type="blank" preserve="1">'
+  static const _slideLayout =
+      '$_hdr<p:sldLayout $_nsA $_nsR $_nsP type="blank" preserve="1">'
       '<p:cSld name="Blank">$_emptyTree</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
 
-  static const _slideLayoutRels = '$_hdr'
+  static const _slideLayoutRels =
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/slideMaster" Target="../slideMasters/slideMaster1.xml"/>'
       '</Relationships>';
 
-  static const _notesMaster = '$_hdr<p:notesMaster $_nsA $_nsR $_nsP><p:cSld>'
+  static const _notesMaster =
+      '$_hdr<p:notesMaster $_nsA $_nsR $_nsP><p:cSld>'
       '<p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>'
       '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
@@ -167,12 +185,14 @@ class PptxExport {
       '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>'
       '</p:spTree></p:cSld>$_clrMap<p:notesStyle/></p:notesMaster>';
 
-  static const _notesMasterRels = '$_hdr'
+  static const _notesMasterRels =
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/theme" Target="../theme/theme2.xml"/>'
       '</Relationships>';
 
-  static String _slide(int i) => '$_hdr<p:sld $_nsA $_nsR $_nsP><p:cSld><p:spTree>'
+  static String _slide(int i) =>
+      '$_hdr<p:sld $_nsA $_nsR $_nsP><p:cSld><p:spTree>'
       '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
       '<p:pic><p:nvPicPr><p:cNvPr id="2" name="Slide $i" descr="PMA weekly review, slide $i"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
@@ -180,21 +200,24 @@ class PptxExport {
       '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$_cx" cy="$_cy"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
       '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
 
-  static String _slideRels(int i) => '$_hdr'
+  static String _slideRels(int i) =>
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
       '<Relationship Id="rId2" Type="$_rel/image" Target="../media/image$i.png"/>'
       '<Relationship Id="rId3" Type="$_rel/notesSlide" Target="../notesSlides/notesSlide$i.xml"/>'
       '</Relationships>';
 
-  static String _notesSlide(String text) => '$_hdr<p:notes $_nsA $_nsR $_nsP><p:cSld><p:spTree>'
+  static String _notesSlide(String text) =>
+      '$_hdr<p:notes $_nsA $_nsR $_nsP><p:cSld><p:spTree>'
       '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
       '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>'
       '<p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${_esc(text)}</a:t></a:r></a:p></p:txBody></p:sp>'
       '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
 
-  static String _notesSlideRels(int i) => '$_hdr'
+  static String _notesSlideRels(int i) =>
+      '$_hdr'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="$_rel/notesMaster" Target="../notesMasters/notesMaster1.xml"/>'
       '<Relationship Id="rId2" Type="$_rel/slide" Target="../slides/slide$i.xml"/>'

@@ -40,73 +40,97 @@ void main() {
     expect(cloud.uploads, isEmpty);
   });
 
-  test('ordinary-ID demo rows never sync and are removed before sign-in', () async {
-    final now = DateTime(2026, 11, 29);
-    final local = _Local();
-    final cloud = _Cloud();
-    final sync = SyncService(cloud, local, _Online());
-    await local.saveEntry(entry(now, op: DemoData.user.id).copyWith(id: 'manual-entry'));
-    await local.saveEntry(entry(now, op: 'seed').copyWith(id: 'settings-test-entry'));
-    await local.saveTempHumidityReport(
-      _report('manual-reading', now).copyWith(preparedBy: DemoData.user.username),
-    );
-    await local.saveTempHumidityReport(
-      _report('legacy-reading', now).copyWith(preparedBy: 'demo'),
-    );
-    final sample = _report('${TestDataService.readingPrefix}chips', now);
-    expect(DemoData.isDemoReport(sample), isFalse);
-    await local.saveTempHumidityReport(sample);
-    await local.saveEntry(entry(now).copyWith(id: 'real-entry'));
-    await local.saveTempHumidityReport(_report('real-reading', now));
-    await local.setMeta('pma_demo_seeded', '1');
-    await sync.syncPendingEntries();
-    expect(cloud.uploads, isEmpty);
+  test(
+    'ordinary-ID demo rows never sync and are removed before sign-in',
+    () async {
+      final now = DateTime(2026, 11, 29);
+      final local = _Local();
+      final cloud = _Cloud();
+      final sync = SyncService(cloud, local, _Online());
+      await local.saveEntry(
+        entry(now, op: DemoData.user.id).copyWith(id: 'manual-entry'),
+      );
+      await local.saveEntry(
+        entry(now, op: 'seed').copyWith(id: 'settings-test-entry'),
+      );
+      await local.saveTempHumidityReport(
+        _report(
+          'manual-reading',
+          now,
+        ).copyWith(preparedBy: DemoData.user.username),
+      );
+      await local.saveTempHumidityReport(
+        _report('legacy-reading', now).copyWith(preparedBy: 'demo'),
+      );
+      final sample = _report('${TestDataService.readingPrefix}chips', now);
+      expect(DemoData.isDemoReport(sample), isFalse);
+      await local.saveTempHumidityReport(sample);
+      await local.saveEntry(entry(now).copyWith(id: 'real-entry'));
+      await local.saveTempHumidityReport(_report('real-reading', now));
+      await local.setMeta('pma_demo_seeded', '1');
+      await sync.syncPendingEntries();
+      expect(cloud.uploads, isEmpty);
 
-    await DemoData.clear(local);
-    expect(local.entries.keys, ['real-entry']);
-    expect(local.reports.keys, ['real-reading']);
+      await DemoData.clear(local);
+      expect(local.entries.keys, ['real-entry']);
+      expect(local.reports.keys, ['real-reading']);
 
-    // The queue also rejects stale demo rows if the session marker is absent.
-    await local.saveEntry(entry(now, op: DemoData.user.id).copyWith(id: 'stale-demo-entry'));
-    await local.saveTempHumidityReport(
-      _report('stale-demo-reading', now).copyWith(preparedBy: DemoData.user.username),
-    );
-    await sync.syncPendingEntries();
-    expect(cloud.uploads, ['real-entry', 'real-reading']);
-  });
+      // The queue also rejects stale demo rows if the session marker is absent.
+      await local.saveEntry(
+        entry(now, op: DemoData.user.id).copyWith(id: 'stale-demo-entry'),
+      );
+      await local.saveTempHumidityReport(
+        _report(
+          'stale-demo-reading',
+          now,
+        ).copyWith(preparedBy: DemoData.user.username),
+      );
+      await sync.syncPendingEntries();
+      expect(cloud.uploads, ['real-entry', 'real-reading']);
+    },
+  );
 
-  test('sample reading deletes use the reading collection and retry on failure', () async {
-    final local = _Local();
-    final cloud = _Cloud()..failReadingDelete = true;
-    final online = _Online();
-    final sync = SyncService(cloud, local, online);
-    final entries = EntriesProvider(cloud, local, online, sync);
-    addTearDown(entries.dispose);
-    const id = '${TestDataService.readingPrefix}chips';
-    const readingKey = 'th:$id';
-    await local.saveTempHumidityReport(_report(id, DateTime(2026, 11, 29)));
+  test(
+    'sample reading deletes use the reading collection and retry on failure',
+    () async {
+      final local = _Local();
+      final cloud = _Cloud()..failReadingDelete = true;
+      final online = _Online();
+      final sync = SyncService(cloud, local, online);
+      final entries = EntriesProvider(cloud, local, online, sync);
+      addTearDown(entries.dispose);
+      const id = '${TestDataService.readingPrefix}chips';
+      const readingKey = 'th:$id';
+      await local.saveTempHumidityReport(_report(id, DateTime(2026, 11, 29)));
 
-    expect(await TestDataService(entries, local).wipeReadings(), 1);
-    expect(local.reports, isEmpty);
-    expect(local.getPendingDeletes(), {readingKey});
-    // A packing entry with the same document ID is an independent delete.
-    await local.addPendingDelete(id);
-    await sync.syncPendingEntries();
-    expect(local.getPendingDeletes(), {readingKey});
-    expect(cloud.packingDeletes, [id]);
-    expect(cloud.readingDeletes, isEmpty);
+      expect(await TestDataService(entries, local).wipeReadings(), 1);
+      expect(local.reports, isEmpty);
+      expect(local.getPendingDeletes(), {readingKey});
+      // A packing entry with the same document ID is an independent delete.
+      await local.addPendingDelete(id);
+      await sync.syncPendingEntries();
+      expect(local.getPendingDeletes(), {readingKey});
+      expect(cloud.packingDeletes, [id]);
+      expect(cloud.readingDeletes, isEmpty);
 
-    cloud.failReadingDelete = false;
-    await sync.syncPendingEntries();
-    expect(local.getPendingDeletes(), isEmpty);
-    expect(cloud.readingDeletes, [id]);
-  });
+      cloud.failReadingDelete = false;
+      await sync.syncPendingEntries();
+      expect(local.getPendingDeletes(), isEmpty);
+      expect(cloud.readingDeletes, [id]);
+    },
+  );
 }
 
 TempHumidityReport _report(String id, DateTime now) => TempHumidityReport(
-      id: id, sectionId: 'chips', date: now, shift: 'morning', rows: const [],
-      preparedBy: 'operator1', createdAt: now, updatedAt: now,
-    );
+  id: id,
+  sectionId: 'chips',
+  date: now,
+  shift: 'morning',
+  rows: const [],
+  preparedBy: 'operator1',
+  createdAt: now,
+  updatedAt: now,
+);
 
 class _Local extends LocalStorageService {
   final entries = <String, PackingEntryModel>{};
@@ -126,26 +150,33 @@ class _Local extends LocalStorageService {
   @override
   Future<void> setMeta(String key, String value) async => _meta[key] = value;
   @override
-  List<PackingEntryModel> getEntries({String? section}) => entries.values.toList();
+  List<PackingEntryModel> getEntries({String? section}) =>
+      entries.values.toList();
   @override
-  List<TempHumidityReport> getTempHumidityReports({String? sectionId}) => reports.values.toList();
+  List<TempHumidityReport> getTempHumidityReports({String? sectionId}) =>
+      reports.values.toList();
   @override
-  List<PackingEntryModel> getUnsyncedEntries() => getEntries().where((e) => !e.isSynced).toList();
+  List<PackingEntryModel> getUnsyncedEntries() =>
+      getEntries().where((e) => !e.isSynced).toList();
   @override
   List<TempHumidityReport> getUnsyncedTempReports() =>
       getTempHumidityReports().where((r) => !r.isSynced).toList();
   @override
-  Future<void> saveEntry(PackingEntryModel entry) async => entries[entry.id] = entry;
+  Future<void> saveEntry(PackingEntryModel entry) async =>
+      entries[entry.id] = entry;
   @override
-  Future<void> saveTempHumidityReport(TempHumidityReport report) async => reports[report.id] = report;
+  Future<void> saveTempHumidityReport(TempHumidityReport report) async =>
+      reports[report.id] = report;
   @override
   Future<void> deleteEntry(String id) async => entries.remove(id);
   @override
   Future<void> deleteTempHumidityReport(String id) async => reports.remove(id);
   @override
-  Future<void> markSynced(String id) async => entries[id] = entries[id]!.copyWith(isSynced: true);
+  Future<void> markSynced(String id) async =>
+      entries[id] = entries[id]!.copyWith(isSynced: true);
   @override
-  Future<void> markTempReportSynced(String id) async => reports[id] = reports[id]!.copyWith(isSynced: true);
+  Future<void> markTempReportSynced(String id) async =>
+      reports[id] = reports[id]!.copyWith(isSynced: true);
   @override
   Future<void> setLastSyncAll(DateTime time) async {}
   @override

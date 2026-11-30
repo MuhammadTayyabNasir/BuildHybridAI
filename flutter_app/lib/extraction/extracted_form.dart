@@ -27,16 +27,19 @@ enum FormColumn {
 
   /// Columns where a handwritten ditto (") is common and OCR often reads it
   /// as "11". Numbers are never forward-filled from "11".
-  bool get textDitto => !numeric && this != FormColumn.time && this != FormColumn.remarks;
+  bool get textDitto =>
+      !numeric && this != FormColumn.time && this != FormColumn.remarks;
 }
 
 /// Where a cell value came from, for review highlighting.
 enum CellOrigin { read, ditto, edited }
 
 class ExtractedRow {
-  ExtractedRow(Map<FormColumn, String> cells, {Map<FormColumn, CellOrigin>? origin})
-      : cells = {for (final c in FormColumn.values) c: (cells[c] ?? '').trim()},
-        origin = origin ?? {};
+  ExtractedRow(
+    Map<FormColumn, String> cells, {
+    Map<FormColumn, CellOrigin>? origin,
+  }) : cells = {for (final c in FormColumn.values) c: (cells[c] ?? '').trim()},
+       origin = origin ?? {};
 
   final Map<FormColumn, String> cells;
   final Map<FormColumn, CellOrigin> origin;
@@ -52,9 +55,14 @@ class ExtractedRow {
 
   /// Numeric pouch weights read on this row.
   List<double> get weights => [
-        for (final c in const [FormColumn.w1, FormColumn.w2, FormColumn.w3, FormColumn.w4])
-          ?parseFinite(cells[c] ?? ''),
-      ];
+    for (final c in const [
+      FormColumn.w1,
+      FormColumn.w2,
+      FormColumn.w3,
+      FormColumn.w4,
+    ])
+      ?parseFinite(cells[c] ?? ''),
+  ];
 
   /// Problems the reviewer must look at before saving.
   List<String> issues() {
@@ -64,17 +72,20 @@ class ExtractedRow {
       if (v.isEmpty || !c.numeric) continue;
       if (parseFinite(v) == null) out.add('${c.label} "$v" is not a number');
     }
-    if ((cells[FormColumn.machine] ?? '').isEmpty) out.add('Machine number missing');
+    if ((cells[FormColumn.machine] ?? '').isEmpty) {
+      out.add('Machine number missing');
+    }
     if (weights.isEmpty) out.add('No pouch weight');
     return out;
   }
 
   Map<String, String> toJson() => {
-        for (final c in FormColumn.values)
-          if ((cells[c] ?? '').isNotEmpty) c.key: cells[c]!,
-        for (final c in FormColumn.values)
-          if (origin[c] != null && origin[c] != CellOrigin.read) '_${c.key}': origin[c]!.name,
-      };
+    for (final c in FormColumn.values)
+      if ((cells[c] ?? '').isNotEmpty) c.key: cells[c]!,
+    for (final c in FormColumn.values)
+      if (origin[c] != null && origin[c] != CellOrigin.read)
+        '_${c.key}': origin[c]!.name,
+  };
 
   static ExtractedRow fromJson(Map<String, Object?> m) {
     final cells = <FormColumn, String>{};
@@ -84,13 +95,17 @@ class ExtractedRow {
       if (v != null) cells[c] = v is num ? _num(v) : '$v';
       final o = m['_${c.key}'];
       if (o is String) {
-        origin[c] = CellOrigin.values.firstWhere((x) => x.name == o, orElse: () => CellOrigin.read);
+        origin[c] = CellOrigin.values.firstWhere(
+          (x) => x.name == o,
+          orElse: () => CellOrigin.read,
+        );
       }
     }
     return ExtractedRow(cells, origin: origin);
   }
 
-  static String _num(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  static String _num(num v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 }
 
 /// One scanned page: header fields plus table rows.
@@ -110,23 +125,23 @@ class ExtractedPage {
   final List<ExtractedRow> rows;
 
   Map<String, Object?> toJson() => {
-        'page': page,
-        'date': date,
-        'product': product,
-        'shift': shift,
-        'rows': [for (final r in rows) r.toJson()],
-      };
+    'page': page,
+    'date': date,
+    'product': product,
+    'shift': shift,
+    'rows': [for (final r in rows) r.toJson()],
+  };
 
   static ExtractedPage fromJson(Map<String, Object?> m) => ExtractedPage(
-        page: (m['page'] as num?)?.toInt() ?? 0,
-        date: '${m['date'] ?? ''}',
-        product: '${m['product'] ?? ''}',
-        shift: '${m['shift'] ?? ''}',
-        rows: [
-          for (final r in (m['rows'] as List? ?? const []))
-            if (r is Map) ExtractedRow.fromJson(Map<String, Object?>.from(r)),
-        ],
-      );
+    page: (m['page'] as num?)?.toInt() ?? 0,
+    date: '${m['date'] ?? ''}',
+    product: '${m['product'] ?? ''}',
+    shift: '${m['shift'] ?? ''}',
+    rows: [
+      for (final r in (m['rows'] as List? ?? const []))
+        if (r is Map) ExtractedRow.fromJson(Map<String, Object?>.from(r)),
+    ],
+  );
 
   /// Reads the model's JSON for one page. Tolerates code fences and prose
   /// around the object; returns null when there is no usable table.
@@ -137,7 +152,10 @@ class ExtractedPage {
       if (start < 0 || end <= start) return null;
       final m = jsonDecode(raw.substring(start, end + 1));
       if (m is! Map) return null;
-      final p = ExtractedPage.fromJson({...Map<String, Object?>.from(m), 'page': page});
+      final p = ExtractedPage.fromJson({
+        ...Map<String, Object?>.from(m),
+        'page': page,
+      });
       p.rows.removeWhere((r) => r.isBlank);
       ColumnShift.repair(p.rows);
       return p;
@@ -153,15 +171,18 @@ class ExtractedPage {
 class DittoFill {
   const DittoFill._();
 
-  static final _ditto = RegExp(r'''^\s*(["“”″〃'`]{1,2}|,,|-?\s*do\s*-?|same|ditto)\s*$''',
-      caseSensitive: false);
+  static final _ditto = RegExp(
+    r'''^\s*(["“”″〃'`]{1,2}|,,|-?\s*do\s*-?|same|ditto)\s*$''',
+    caseSensitive: false,
+  );
 
   static bool isDitto(String v, FormColumn c) {
     if (_ditto.hasMatch(v)) return true;
     // OCR often reads a hand-drawn ditto as one of these. Like the original
     // Azure extractor (extractor.py), they count only in text columns, where
     // they cannot be a real value.
-    return c.textDitto && RegExp(r'^\s*(11|ll|\|\||1|M|of|C|c|O)\s*$').hasMatch(v);
+    return c.textDitto &&
+        RegExp(r'^\s*(11|ll|\|\||1|M|of|C|c|O)\s*$').hasMatch(v);
   }
 
   /// Returns how many cells were filled.
@@ -214,10 +235,12 @@ class ColumnShift {
   static final _date = RegExp(r'\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}');
 
   static bool _shiftedRow(ExtractedRow r) =>
-      _clock.hasMatch(r[FormColumn.price]) || _date.hasMatch(r[FormColumn.time]);
+      _clock.hasMatch(r[FormColumn.price]) ||
+      _date.hasMatch(r[FormColumn.time]);
 
   static bool _normalRow(ExtractedRow r) =>
-      _clock.hasMatch(r[FormColumn.time]) || _date.hasMatch(r[FormColumn.dateCoding]);
+      _clock.hasMatch(r[FormColumn.time]) ||
+      _date.hasMatch(r[FormColumn.dateCoding]);
 
   /// True when the page should be shifted back one column.
   static bool detect(List<ExtractedRow> rows) {
@@ -230,9 +253,16 @@ class ColumnShift {
   static bool repair(List<ExtractedRow> rows) {
     if (!detect(rows)) return false;
     const chain = [
-      FormColumn.sr, FormColumn.machine, FormColumn.price, FormColumn.time,
-      FormColumn.dateCoding, FormColumn.w1, FormColumn.w2, FormColumn.w3,
-      FormColumn.w4, FormColumn.recheck,
+      FormColumn.sr,
+      FormColumn.machine,
+      FormColumn.price,
+      FormColumn.time,
+      FormColumn.dateCoding,
+      FormColumn.w1,
+      FormColumn.w2,
+      FormColumn.w3,
+      FormColumn.w4,
+      FormColumn.recheck,
     ];
     for (final r in rows) {
       // A row that is clearly aligned already stays as it is; rows with no

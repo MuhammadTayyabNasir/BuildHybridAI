@@ -46,7 +46,10 @@ class SyncStatusBadge extends StatelessWidget {
               child: Text(
                 pending > 99 ? '99+' : '$pending',
                 style: const TextStyle(
-                    color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                ),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -82,11 +85,17 @@ class SyncStatusBadge extends StatelessWidget {
                     final e = pending[i];
                     return ListTile(
                       dense: true,
-                      leading: const Icon(Icons.cloud_upload_outlined,
-                          color: Colors.orange, size: 18),
+                      leading: const Icon(
+                        Icons.cloud_upload_outlined,
+                        color: Colors.orange,
+                        size: 18,
+                      ),
                       title: Text(
                         e.productName,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
                       subtitle: Text(
                         'Machine ${e.machineNumber} · ${e.section.replaceAll('_', ' ')} · '
@@ -94,16 +103,22 @@ class SyncStatusBadge extends StatelessWidget {
                         style: const TextStyle(fontSize: 11),
                       ),
                       trailing: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.orange.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('PENDING',
-                            style: TextStyle(
-                                fontSize: 9,
-                                color: Colors.orange,
-                                fontWeight: FontWeight.bold)),
+                        child: const Text(
+                          'PENDING',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Colors.orange,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     );
                   },

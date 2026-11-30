@@ -15,11 +15,11 @@ class AuthProvider extends ChangeNotifier {
   final LocalStorageService? _localStorageService;
 
   AuthProvider(
-      this._authService, {
-        FirestoreService? firestoreService,
-        LocalStorageService? localStorageService,
-      })  : _firestoreService = firestoreService,
-        _localStorageService = localStorageService;
+    this._authService, {
+    FirestoreService? firestoreService,
+    LocalStorageService? localStorageService,
+  }) : _firestoreService = firestoreService,
+       _localStorageService = localStorageService;
 
   AuthState _state = AuthState.initial;
   UserModel? _user;
@@ -42,7 +42,10 @@ class AuthProvider extends ChangeNotifier {
 
   /// Opens the app as a local demo admin. [seed] fills the phone with
   /// made-up data first; it runs before the home screen appears.
-  Future<void> startDemo(UserModel demoUser, Future<void> Function() seed) async {
+  Future<void> startDemo(
+    UserModel demoUser,
+    Future<void> Function() seed,
+  ) async {
     _state = AuthState.loading;
     _errorMessage = null;
     notifyListeners();
@@ -91,14 +94,20 @@ class AuthProvider extends ChangeNotifier {
     _state = AuthState.loading;
     _errorMessage = null;
     notifyListeners();
-    final err = await _authService.createOwnAccount(username: name, password: password);
+    final err = await _authService.createOwnAccount(
+      username: name,
+      password: password,
+    );
     if (err != null) {
       _state = AuthState.unauthenticated;
       notifyListeners();
       return err;
     }
     final ok = await login(name, password);
-    return ok ? null : (_errorMessage ?? 'Account created, but sign-in failed. Try signing in.');
+    return ok
+        ? null
+        : (_errorMessage ??
+              'Account created, but sign-in failed. Try signing in.');
   }
 
   Future<bool> login(String username, String password) async {
@@ -128,7 +137,10 @@ class AuthProvider extends ChangeNotifier {
       }
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('last_active_time', DateTime.now().millisecondsSinceEpoch);
+      await prefs.setInt(
+        'last_active_time',
+        DateTime.now().millisecondsSinceEpoch,
+      );
       notifyListeners();
 
       // Seeds default products and machines only when the database is empty,
@@ -137,12 +149,13 @@ class AuthProvider extends ChangeNotifier {
         _firestoreService?.seedInitialData();
       }
       return true;
-
     } on TimeoutException {
       return await _handleOfflineFallback(username, password);
     } catch (e) {
       final errorStr = e.toString();
-      if (errorStr.contains('network') || errorStr.contains('permission-denied') || errorStr.contains('unavailable')) {
+      if (errorStr.contains('network') ||
+          errorStr.contains('permission-denied') ||
+          errorStr.contains('unavailable')) {
         return await _handleOfflineFallback(username, password);
       }
 
@@ -163,7 +176,10 @@ class AuthProvider extends ChangeNotifier {
     }
 
     try {
-      final isLocalValid = await _localStorageService.validateOfflineLogin(username, password);
+      final isLocalValid = await _localStorageService.validateOfflineLogin(
+        username,
+        password,
+      );
 
       if (isLocalValid) {
         // NEW: Added the 'await' keyword here since getCachedUser is a Future
@@ -171,7 +187,8 @@ class AuthProvider extends ChangeNotifier {
 
         if (cachedUser != null) {
           if (cachedUser.isAdmin) {
-            _errorMessage = 'Admins must have an active internet connection to log in.';
+            _errorMessage =
+                'Admins must have an active internet connection to log in.';
             _state = AuthState.unauthenticated;
             notifyListeners();
             return false;
@@ -182,18 +199,21 @@ class AuthProvider extends ChangeNotifier {
           _isOfflineMode = true;
 
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setInt('last_active_time', DateTime.now().millisecondsSinceEpoch);
+          await prefs.setInt(
+            'last_active_time',
+            DateTime.now().millisecondsSinceEpoch,
+          );
 
           notifyListeners();
           return true;
         }
       }
 
-      _errorMessage = 'No internet connection, and invalid offline credentials.';
+      _errorMessage =
+          'No internet connection, and invalid offline credentials.';
       _state = AuthState.unauthenticated;
       notifyListeners();
       return false;
-
     } catch (e) {
       _errorMessage = 'Offline login error: $e';
       _state = AuthState.unauthenticated;
@@ -217,7 +237,11 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String role,
   }) async {
-    return _authService.createUser(username: username, password: password, role: role);
+    return _authService.createUser(
+      username: username,
+      password: password,
+      role: role,
+    );
   }
 
   Future<List<UserModel>> listUsers() => _authService.listUsers();

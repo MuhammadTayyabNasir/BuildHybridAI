@@ -44,7 +44,9 @@ class CloudModelFallback {
         return await call(pmaCloudModelName).timeout(primaryTimeout);
       } catch (e) {
         _primaryBadUntil = _now().add(cooldown);
-        debugPrint('PMA-AI $pmaCloudModelName failed ($e); using $pmaCloudFallbackModelName');
+        debugPrint(
+          'PMA-AI $pmaCloudModelName failed ($e); using $pmaCloudFallbackModelName',
+        );
       }
     }
     return call(pmaCloudFallbackModelName).timeout(fallbackTimeout);

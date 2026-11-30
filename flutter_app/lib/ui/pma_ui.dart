@@ -44,7 +44,13 @@ class Pma {
 /// `design/ASSET_PROMPTS_V2.md`), with a slow floating motion so the screen
 /// feels alive. The motion stops when the system asks for reduced motion.
 class Pma3d extends StatefulWidget {
-  const Pma3d(this.name, {super.key, this.size = 120, this.float = true, this.label});
+  const Pma3d(
+    this.name, {
+    super.key,
+    this.size = 120,
+    this.float = true,
+    this.label,
+  });
 
   /// File name without extension, e.g. `sec_chips` or `empty_alerts`.
   final String name;
@@ -69,7 +75,8 @@ class _Pma3dState extends State<Pma3d> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = !widget.float || MediaQuery.maybeDisableAnimationsOf(context) == true;
+    final still =
+        !widget.float || MediaQuery.maybeDisableAnimationsOf(context) == true;
     if (still) {
       _c.stop();
     } else if (!_c.isAnimating) {
@@ -93,12 +100,16 @@ class _Pma3dState extends State<Pma3d> with SingleTickerProviderStateMixin {
       filterQuality: FilterQuality.medium,
       semanticLabel: widget.label,
       excludeFromSemantics: widget.label == null,
-      errorBuilder: (_, _, _) => SizedBox(width: widget.size, height: widget.size),
+      errorBuilder: (_, _, _) =>
+          SizedBox(width: widget.size, height: widget.size),
     );
     return AnimatedBuilder(
       animation: _c,
       builder: (_, child) => Transform.translate(
-        offset: Offset(0, (Curves.easeInOut.transform(_c.value) - 0.5) * widget.size * 0.06),
+        offset: Offset(
+          0,
+          (Curves.easeInOut.transform(_c.value) - 0.5) * widget.size * 0.06,
+        ),
         child: child,
       ),
       child: image,
@@ -125,29 +136,33 @@ class PmaEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Pma3d(image, size: size),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Pma.ink),
-            ),
-            if (message != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Pma.inkSoft, height: 1.35),
-              ),
-            ],
-            if (action != null) ...[const SizedBox(height: 14), action!],
-          ],
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Pma3d(image, size: size),
+        const SizedBox(height: 8),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: Pma.ink,
+          ),
         ),
-      );
+        if (message != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            message!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Pma.inkSoft, height: 1.35),
+          ),
+        ],
+        if (action != null) ...[const SizedBox(height: 14), action!],
+      ],
+    ),
+  );
 }
 
 /// Rounded gradient header with soft decorative circles.
@@ -169,8 +184,16 @@ class GradientHero extends StatelessWidget {
             decoration: const BoxDecoration(gradient: Pma.heroGradient),
             child: Stack(
               children: [
-                Positioned(right: -40, top: -30, child: _Orb(size: 220, alpha: 0.16)),
-                Positioned(left: -50, bottom: -70, child: _Orb(size: 220, alpha: 0.10)),
+                Positioned(
+                  right: -40,
+                  top: -30,
+                  child: _Orb(size: 220, alpha: 0.16),
+                ),
+                Positioned(
+                  left: -50,
+                  bottom: -70,
+                  child: _Orb(size: 220, alpha: 0.10),
+                ),
                 Padding(padding: const EdgeInsets.all(8), child: child),
               ],
             ),
@@ -470,7 +493,9 @@ class PillNavBar extends StatelessWidget {
                           duration: const Duration(milliseconds: 240),
                           curve: Curves.easeOutCubic,
                           height: 52,
-                          padding: EdgeInsets.symmetric(horizontal: i == index ? 10 : 2),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: i == index ? 10 : 2,
+                          ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(26),
                             color: i == index ? Pma.ink : Colors.transparent,
@@ -483,7 +508,11 @@ class PillNavBar extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(items[i].icon, color: Colors.white, size: 20),
+                                      Icon(
+                                        items[i].icon,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
                                       const SizedBox(width: 6),
                                       Text(
                                         items[i].label,
@@ -503,7 +532,11 @@ class PillNavBar extends StatelessWidget {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(items[i].icon, color: Pma.inkSoft, size: 22),
+                                      Icon(
+                                        items[i].icon,
+                                        color: Pma.inkSoft,
+                                        size: 22,
+                                      ),
                                       const SizedBox(height: 2),
                                       Text(
                                         items[i].label,
@@ -942,65 +975,108 @@ class PmaOption {
 /// A list of choices in the PMA style: a bottom sheet with rounded tiles on
 /// phones, a centred dialog on desktop. The sheet closes before the choice
 /// runs.
-Future<void> showPmaOptions(BuildContext context, {required String title, required List<PmaOption> options}) {
+Future<void> showPmaOptions(
+  BuildContext context, {
+  required String title,
+  required List<PmaOption> options,
+}) {
   Widget body(BuildContext ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
-              child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Pma.ink)),
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 12),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Pma.ink,
             ),
-            for (final o in options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: Pma.canvas,
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      o.onTap();
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      child: Row(children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(color: Pma.flame.withValues(alpha: 0.13), shape: BoxShape.circle),
-                          child: Icon(o.icon, color: Pma.ember, size: 21),
+          ),
+        ),
+        for (final o in options)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Pma.canvas,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  o.onTap();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Pma.flame.withValues(alpha: 0.13),
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(o.title, style: const TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+                        child: Icon(o.icon, color: Pma.ember, size: 21),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              o.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Pma.ink,
+                              ),
+                            ),
                             if (o.hint != null)
-                              Text(o.hint!, style: const TextStyle(fontSize: 12.5, color: Pma.inkSoft)),
-                          ]),
+                              Text(
+                                o.hint!,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: Pma.inkSoft,
+                                ),
+                              ),
+                          ],
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: Pma.inkSoft),
-                      ]),
-                    ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Pma.inkSoft,
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
-      );
+            ),
+          ),
+      ],
+    ),
+  );
   if (MediaQuery.sizeOf(context).width >= pmaWideBreakpoint) {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(padding: const EdgeInsets.only(top: 18), child: body(ctx)),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: body(ctx),
+          ),
         ),
       ),
     );
   }
-  return showModalBottomSheet<void>(context: context, builder: (ctx) => SafeArea(child: body(ctx)));
+  return showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(child: body(ctx)),
+  );
 }

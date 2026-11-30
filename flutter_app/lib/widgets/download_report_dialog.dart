@@ -75,7 +75,7 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
                 _type == 'entries'
                     ? 'Raw packing log — one row per entry, color-coded by QC status.'
                     : 'QC summary with native charts — quality by section, issue '
-                    'types, by supervisor (QC), and a daily pass-rate trend.',
+                          'types, by supervisor (QC), and a daily pass-rate trend.',
                 style: const TextStyle(fontSize: 11, color: Colors.grey),
               ),
 
@@ -97,13 +97,13 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
         ElevatedButton.icon(
           icon: _generating
               ? const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
-            ),
-          )
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Icon(Icons.download, size: 18),
           label: const Text('Generate & Download'),
           onPressed: _generating ? null : _generate,
@@ -150,7 +150,7 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
               child: _dateTile(
                 'From',
                 _customFrom,
-                    (d) => setState(() {
+                (d) => setState(() {
                   _customFrom = d;
                   if (_customTo.isBefore(d)) _customTo = d;
                 }),
@@ -161,7 +161,7 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
               child: _dateTile(
                 'To',
                 _customTo,
-                    (d) => setState(() {
+                (d) => setState(() {
                   _customTo = d;
                   if (_customFrom.isAfter(d)) _customFrom = d;
                 }),
@@ -173,7 +173,11 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
     ];
   }
 
-  Widget _dateTile(String label, DateTime date, void Function(DateTime) onPicked) {
+  Widget _dateTile(
+    String label,
+    DateTime date,
+    void Function(DateTime) onPicked,
+  ) {
     return InkWell(
       onTap: () async {
         final d = await showDatePicker(
@@ -194,7 +198,10 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
             Text(
               DateFormat('dd MMM yyyy').format(date),
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -216,8 +223,8 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
       final (from, to) = switch (_entriesPeriod) {
         'today' => (today, today),
         'yesterday' => (
-        today.subtract(const Duration(days: 1)),
-        today.subtract(const Duration(days: 1)),
+          today.subtract(const Duration(days: 1)),
+          today.subtract(const Duration(days: 1)),
         ),
         _ => (_customFrom, _customTo),
       };
@@ -241,7 +248,10 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
           ShareService.shareReport(path, recipient: recipient);
         }
 
-        const btnStyle = TextStyle(color: Colors.white, fontWeight: FontWeight.w700);
+        const btnStyle = TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        );
 
         messenger.showSnackBar(
           SnackBar(
@@ -253,7 +263,8 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
                 const SizedBox(width: 8),
                 const Expanded(child: Text('Report saved')),
                 TextButton(
-                  onPressed: () => ShareService.shareReport(path, recipient: recipient),
+                  onPressed: () =>
+                      ShareService.shareReport(path, recipient: recipient),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: Size.zero,
@@ -278,7 +289,7 @@ class _DownloadReportDialogState extends State<DownloadReportDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red)
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {

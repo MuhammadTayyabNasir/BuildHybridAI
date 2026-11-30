@@ -22,7 +22,8 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen>
+    with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _usernameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
@@ -38,7 +39,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   );
 
   /// Loops: background drift and floating packs.
-  late final AnimationController _drift = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  );
 
   @override
   void didChangeDependencies() {
@@ -68,7 +72,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     // A real sign-in never sees demo rows left on this device.
     await DemoData.clear(context.read<LocalStorageService>());
     if (!mounted) return;
-    await context.read<AuthProvider>().login(_usernameCtrl.text.trim(), _passwordCtrl.text);
+    await context.read<AuthProvider>().login(
+      _usernameCtrl.text.trim(),
+      _passwordCtrl.text,
+    );
     // error is displayed inline via auth.errorMessage watched in build()
   }
 
@@ -77,7 +84,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     setState(() => _signUpError = null);
     await DemoData.clear(context.read<LocalStorageService>());
     if (!mounted) return;
-    final err = await context.read<AuthProvider>().signUp(_usernameCtrl.text.trim(), _passwordCtrl.text);
+    final err = await context.read<AuthProvider>().signUp(
+      _usernameCtrl.text.trim(),
+      _passwordCtrl.text,
+    );
     if (mounted && err != null) setState(() => _signUpError = err);
   }
 
@@ -85,7 +95,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     final local = context.read<LocalStorageService>();
     if (!DemoData.canStart(local)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The demo is available on a device or browser where nobody has signed in.')),
+        const SnackBar(
+          content: Text(
+            'The demo is available on a device or browser where nobody has signed in.',
+          ),
+        ),
       );
       return;
     }
@@ -94,11 +108,18 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       context.read<FirestoreService>(),
       context.read<EntriesProvider>(),
     );
-    await context.read<AuthProvider>().startDemo(DemoData.user, demo.ensureSeeded);
+    await context.read<AuthProvider>().startDemo(
+      DemoData.user,
+      demo.ensureSeeded,
+    );
   }
 
   /// 0→1 progress of one entrance step between [start] and [end] (0..1).
-  Animation<double> _step(double start, double end, {Curve curve = Curves.easeOutCubic}) => CurvedAnimation(
+  Animation<double> _step(
+    double start,
+    double end, {
+    Curve curve = Curves.easeOutCubic,
+  }) => CurvedAnimation(
     parent: _intro,
     curve: Interval(start, end, curve: curve),
   );
@@ -123,10 +144,16 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 constraints: BoxConstraints(minHeight: viewport.maxHeight - 36),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: isWide ? 440 : double.infinity),
+                    constraints: BoxConstraints(
+                      maxWidth: isWide ? 440 : double.infinity,
+                    ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [_buildHero(), const SizedBox(height: 18), _buildCard(auth)],
+                      children: [
+                        _buildHero(),
+                        const SizedBox(height: 18),
+                        _buildCard(auth),
+                      ],
                     ),
                   ),
                 ),
@@ -157,7 +184,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                 builder: (_, child) => Positioned(
                   right: 0,
                   top: -120 * (1 - claw.value),
-                  child: Opacity(opacity: claw.value.clamp(0.0, 1.0), child: child),
+                  child: Opacity(
+                    opacity: claw.value.clamp(0.0, 1.0),
+                    child: child,
+                  ),
                 ),
                 child: const Pma3d('login_hero', size: 148),
               ),
@@ -173,14 +203,20 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(26),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 24)],
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.18),
+                          blurRadius: 24,
+                        ),
+                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(26),
                       child: Image.asset(
                         'assets/images/pma_logo.png',
                         fit: BoxFit.cover,
-                        semanticLabel: 'PMA, Packing and Monitoring App, Hybrid AI and Voice',
+                        semanticLabel:
+                            'PMA, Packing and Monitoring App, Hybrid AI and Voice',
                       ),
                     ),
                   ),
@@ -194,7 +230,12 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           animation: tag,
           child: const Text(
             'Speak it. Check it. Save it.',
-            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -223,7 +264,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         // Judges: the demo is the first thing on screen, no scrolling.
         _FadeUp(
           animation: pills,
-          child: _DemoButton(onPressed: context.watch<AuthProvider>().state == AuthState.loading ? null : _demo),
+          child: _DemoButton(
+            onPressed: context.watch<AuthProvider>().state == AuthState.loading
+                ? null
+                : _demo,
+          ),
         ),
         const SizedBox(height: 6),
         _FadeUp(
@@ -253,7 +298,13 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             margin: const EdgeInsets.only(top: 22),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
-              boxShadow: const [BoxShadow(color: Color(0x29000000), blurRadius: 30, offset: Offset(0, 14))],
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x29000000),
+                  blurRadius: 30,
+                  offset: Offset(0, 14),
+                ),
+              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(28),
@@ -264,7 +315,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.80),
                     borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.2),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      width: 1.2,
+                    ),
                   ),
                   child: Form(
                     key: _formKey,
@@ -287,7 +341,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                 ? 'Make your own account to try PMA with real, synced data.'
                                 : 'Welcome back. Sign in with your username.',
                             key: ValueKey(_signUp),
-                            style: const TextStyle(color: Pma.inkSoft, fontSize: 13),
+                            style: const TextStyle(
+                              color: Pma.inkSoft,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -299,7 +356,9 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                           ),
                           autofillHints: const [AutofillHints.username],
                           textInputAction: TextInputAction.next,
-                          validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a username' : null,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Enter a username'
+                              : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -309,17 +368,34 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                             labelText: 'Password',
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
-                              tooltip: _obscure ? 'Show password' : 'Hide password',
-                              icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                              onPressed: () => setState(() => _obscure = !_obscure),
+                              tooltip: _obscure
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
                             ),
                           ),
-                          autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
-                          textInputAction: _signUp ? TextInputAction.next : TextInputAction.done,
+                          autofillHints: [
+                            _signUp
+                                ? AutofillHints.newPassword
+                                : AutofillHints.password,
+                          ],
+                          textInputAction: _signUp
+                              ? TextInputAction.next
+                              : TextInputAction.done,
                           onFieldSubmitted: (_) => _signUp ? null : _login(),
                           validator: (v) {
-                            if (v == null || v.isEmpty) return 'Enter a password';
-                            if (_signUp && v.length < 6) return 'At least 6 characters';
+                            if (v == null || v.isEmpty) {
+                              return 'Enter a password';
+                            }
+                            if (_signUp && v.length < 6) {
+                              return 'At least 6 characters';
+                            }
                             return null;
                           },
                         ),
@@ -334,11 +410,15 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     obscureText: _obscure,
                                     decoration: const InputDecoration(
                                       labelText: 'Confirm password',
-                                      prefixIcon: Icon(Icons.lock_reset_outlined),
+                                      prefixIcon: Icon(
+                                        Icons.lock_reset_outlined,
+                                      ),
                                     ),
                                     textInputAction: TextInputAction.done,
                                     onFieldSubmitted: (_) => _createAccount(),
-                                    validator: (v) => v != _passwordCtrl.text ? 'Passwords do not match' : null,
+                                    validator: (v) => v != _passwordCtrl.text
+                                        ? 'Passwords do not match'
+                                        : null,
                                   ),
                                 )
                               : const SizedBox(width: double.infinity),
@@ -346,18 +426,33 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                         const SizedBox(height: 16),
                         if (error != null) ...[
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: Pma.bad.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Pma.bad.withValues(alpha: 0.35)),
+                              border: Border.all(
+                                color: Pma.bad.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline, color: Pma.bad, size: 18),
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: Pma.bad,
+                                  size: 18,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(error, style: const TextStyle(color: Pma.bad, fontSize: 13)),
+                                  child: Text(
+                                    error,
+                                    style: const TextStyle(
+                                      color: Pma.bad,
+                                      fontSize: 13,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -367,17 +462,28 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                         SizedBox(
                           height: 52,
                           child: FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: Pma.ink, shape: const StadiumBorder()),
-                            onPressed: loading ? null : (_signUp ? _createAccount : _login),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Pma.ink,
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: loading
+                                ? null
+                                : (_signUp ? _createAccount : _login),
                             child: loading
                                 ? const SizedBox(
                                     width: 22,
                                     height: 22,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
                                   )
                                 : Text(
                                     _signUp ? 'Create account' : 'Sign in',
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                           ),
                         ),
@@ -407,7 +513,13 @@ class _Backdrop extends StatelessWidget {
   final double t;
   final Widget child;
 
-  static const _packs = ['sec_chips', 'sec_peri_peri', 'sec_nimko', 'sec_wafer', 'sec_chocolate'];
+  static const _packs = [
+    'sec_chips',
+    'sec_peri_peri',
+    'sec_nimko',
+    'sec_wafer',
+    'sec_chocolate',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -418,14 +530,33 @@ class _Backdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment(-1 + 0.4 * math.sin(a), -1),
           end: Alignment(1, 1 + 0.4 * math.cos(a)),
-          colors: const [Color(0xFFFFA24C), Color(0xFFFF6A3D), Color(0xFFE8431F)],
+          colors: const [
+            Color(0xFFFFA24C),
+            Color(0xFFFF6A3D),
+            Color(0xFFE8431F),
+          ],
         ),
       ),
       child: Stack(
         children: [
-          _orb(size.width * 0.75 + 30 * math.sin(a), -60 + 20 * math.cos(a), 220, 0.16),
-          _orb(-80 + 25 * math.cos(a), size.height * 0.55 + 30 * math.sin(a), 260, 0.10),
-          _orb(size.width * 0.3 + 20 * math.sin(a * 2), size.height * 0.85, 180, 0.08),
+          _orb(
+            size.width * 0.75 + 30 * math.sin(a),
+            -60 + 20 * math.cos(a),
+            220,
+            0.16,
+          ),
+          _orb(
+            -80 + 25 * math.cos(a),
+            size.height * 0.55 + 30 * math.sin(a),
+            260,
+            0.10,
+          ),
+          _orb(
+            size.width * 0.3 + 20 * math.sin(a * 2),
+            size.height * 0.85,
+            180,
+            0.08,
+          ),
           // Snack packs floating up, each on its own lane and speed.
           for (var i = 0; i < _packs.length; i++) _floatingPack(size, i),
           child,
@@ -473,7 +604,11 @@ class _Backdrop extends StatelessWidget {
 }
 
 class _FadeUp extends StatelessWidget {
-  const _FadeUp({required this.animation, required this.child, this.distance = 24});
+  const _FadeUp({
+    required this.animation,
+    required this.child,
+    this.distance = 24,
+  });
   final Animation<double> animation;
   final Widget child;
   final double distance;
@@ -483,7 +618,10 @@ class _FadeUp extends StatelessWidget {
     animation: animation,
     builder: (_, c) => Opacity(
       opacity: animation.value.clamp(0.0, 1.0),
-      child: Transform.translate(offset: Offset(0, distance * (1 - animation.value)), child: c),
+      child: Transform.translate(
+        offset: Offset(0, distance * (1 - animation.value)),
+        child: c,
+      ),
     ),
     child: child,
   );
@@ -512,7 +650,10 @@ class _Tabs extends StatelessWidget {
             ),
             child: Text(
               label,
-              style: TextStyle(fontWeight: FontWeight.w700, color: signUp == value ? Colors.white : Pma.inkSoft),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: signUp == value ? Colors.white : Pma.inkSoft,
+              ),
             ),
           ),
         ),
@@ -520,8 +661,13 @@ class _Tabs extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: Pma.canvas, borderRadius: BorderRadius.circular(25)),
-      child: Row(children: [tab('Sign in', false), tab('Create account', true)]),
+      decoration: BoxDecoration(
+        color: Pma.canvas,
+        borderRadius: BorderRadius.circular(25),
+      ),
+      child: Row(
+        children: [tab('Sign in', false), tab('Create account', true)],
+      ),
     );
   }
 }
@@ -538,7 +684,13 @@ class _DemoButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(26),
@@ -552,7 +704,11 @@ class _DemoButton extends StatelessWidget {
               child: Text(
                 'Try the demo, no login',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Pma.ember, fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(
+                  color: Pma.ember,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ),
           ],

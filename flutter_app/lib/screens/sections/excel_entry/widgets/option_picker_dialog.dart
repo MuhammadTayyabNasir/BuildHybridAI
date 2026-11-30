@@ -33,21 +33,27 @@ class OptionPickerDialog extends StatelessWidget {
         child: ListView(
           shrinkWrap: true,
           children: options
-              .map((o) => ListTile(
-            dense: true,
-            title: Text(o, style: const TextStyle(fontSize: 14)),
-            trailing: selected == o
-                ? Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary)
-                : null,
-            onTap: () => Navigator.pop(context, o),
-          ))
+              .map(
+                (o) => ListTile(
+                  dense: true,
+                  title: Text(o, style: const TextStyle(fontSize: 14)),
+                  trailing: selected == o
+                      ? Icon(
+                          Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () => Navigator.pop(context, o),
+                ),
+              )
               .toList(),
         ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
       ],
     );
   }

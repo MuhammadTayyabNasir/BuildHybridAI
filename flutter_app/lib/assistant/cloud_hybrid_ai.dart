@@ -9,7 +9,8 @@ export 'cloud_models.dart' show pmaCloudModelName, pmaCloudFallbackModelName;
 
 /// Same instructions as `intentPrompt` in MainActivity.kt, for platforms that
 /// call Firebase AI Logic from Dart (web, iOS).
-String intentPrompt(String text, String today) => '''
+String intentPrompt(String text, String today) =>
+    '''
 You read short commands from a snack factory floor operator. They speak
 English, Urdu, or Roman Urdu (Urdu in Latin letters). Extract the intent
 and slots as JSON. Do not invent values that were not said.
@@ -45,19 +46,26 @@ const intentJsonSchema = {
       ],
     },
     'section': {'type': 'string'},
-    'temperature': {'type': ['number', 'null']},
-    'humidity': {'type': ['number', 'null']},
+    'temperature': {
+      'type': ['number', 'null'],
+    },
+    'humidity': {
+      'type': ['number', 'null'],
+    },
     'shift': {'type': 'string'},
     'screen': {'type': 'string'},
     'period': {'type': 'string'},
     'product': {'type': 'string'},
-    'weight': {'type': ['number', 'null']},
+    'weight': {
+      'type': ['number', 'null'],
+    },
     'confidence': {'type': 'number'},
   },
   'required': ['intent', 'confidence'],
 };
 
-String todayLabel(DateTime now) => '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}';
+String todayLabel(DateTime now) =>
+    '${now.year}-${now.month}-${now.day} ${now.hour}:${now.minute}';
 
 /// Cloud-only Gemini through the Dart Firebase AI Logic SDK. Used by itself
 /// on iOS (until Apple Foundation Models are bridged) and as the fallback
@@ -69,8 +77,8 @@ class CloudHybridAi implements HybridAi {
   CloudHybridAi({
     GenerativeModel Function(String model, {required bool json})? modelFactory,
     CloudModelFallback? fallback,
-  })  : _factory = modelFactory ?? _firebaseModel,
-        _fallback = fallback ?? CloudModelFallback.shared;
+  }) : _factory = modelFactory ?? _firebaseModel,
+       _fallback = fallback ?? CloudModelFallback.shared;
 
   final GenerativeModel Function(String model, {required bool json}) _factory;
   final CloudModelFallback _fallback;
@@ -80,7 +88,10 @@ class CloudHybridAi implements HybridAi {
       FirebaseAI.googleAI().generativeModel(
         model: model,
         generationConfig: json
-            ? GenerationConfig(responseMimeType: 'application/json', temperature: 0)
+            ? GenerationConfig(
+                responseMimeType: 'application/json',
+                temperature: 0,
+              )
             : null,
       );
 
@@ -94,7 +105,10 @@ class CloudHybridAi implements HybridAi {
   Future<String> status() async => 'cloud';
 
   @override
-  Future<HybridAnswer?> parseIntent(String text, {required DateTime now}) async {
+  Future<HybridAnswer?> parseIntent(
+    String text, {
+    required DateTime now,
+  }) async {
     try {
       final prompt = [Content.text(intentPrompt(text, todayLabel(now)))];
       final r = await _fallback.run(
@@ -103,7 +117,9 @@ class CloudHybridAi implements HybridAi {
         fallbackTimeout: const Duration(seconds: 10),
       );
       final t = r.text;
-      return t == null || t.isEmpty ? null : HybridAnswer(t, AnswerSource.cloud);
+      return t == null || t.isEmpty
+          ? null
+          : HybridAnswer(t, AnswerSource.cloud);
     } catch (e) {
       debugPrint('Cloud intent failed: $e');
       return null;
@@ -111,7 +127,10 @@ class CloudHybridAi implements HybridAi {
   }
 
   @override
-  Future<HybridAnswer?> generate(String prompt, {bool cloudOnly = false}) async {
+  Future<HybridAnswer?> generate(
+    String prompt, {
+    bool cloudOnly = false,
+  }) async {
     try {
       final content = [Content.text(prompt)];
       final r = await _fallback.run(
@@ -120,7 +139,9 @@ class CloudHybridAi implements HybridAi {
         fallbackTimeout: Duration(seconds: cloudOnly ? 40 : 15),
       );
       final t = r.text;
-      return t == null || t.isEmpty ? null : HybridAnswer(t, AnswerSource.cloud);
+      return t == null || t.isEmpty
+          ? null
+          : HybridAnswer(t, AnswerSource.cloud);
     } catch (e) {
       debugPrint('Cloud generate failed: $e');
       return null;

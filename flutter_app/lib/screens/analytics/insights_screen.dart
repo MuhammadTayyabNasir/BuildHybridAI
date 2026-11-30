@@ -40,10 +40,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   String? _note;
 
   PmaMetrics _metrics() => PmaMetrics(
-        entries: context.read<LocalStorageService>().getEntries(),
-        reports: context.read<LocalStorageService>().getTempHumidityReports(),
-        threshold: context.read<ThThresholdService>().forSection,
-      );
+    entries: context.read<LocalStorageService>().getEntries(),
+    reports: context.read<LocalStorageService>().getTempHumidityReports(),
+    threshold: context.read<ThThresholdService>().forSection,
+  );
 
   @override
   void dispose() {
@@ -67,7 +67,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
       if (answer != null) {
         spec = DashboardSpec.tryParse(answer.text);
         source = answer.source;
-        if (spec == null) _note = 'The AI answer was not a valid dashboard; showing the on-phone version.';
+        if (spec == null) {
+          _note =
+              'The AI answer was not a valid dashboard; showing the on-phone version.';
+        }
       } else {
         _note = _ai.available
             ? 'Cloud AI is not reachable right now; showing the on-phone version.'
@@ -121,11 +124,19 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   Row(
                     children: [
                       const Expanded(
-                        child: Text('Insights',
-                            style: TextStyle(
-                                color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                        child: Text(
+                          'Insights',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                      TrendPill(label: online ? 'Cloud ready' : 'Offline', onDark: true),
+                      TrendPill(
+                        label: online ? 'Cloud ready' : 'Offline',
+                        onDark: true,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -163,13 +174,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: const StadiumBorder(),
                           ),
-                          onPressed: _loading ? null : () => _build(cloud: true),
+                          onPressed: _loading
+                              ? null
+                              : () => _build(cloud: true),
                           icon: _loading
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white))
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
                               : const Icon(Icons.auto_awesome),
                           label: const Text('Build AI dashboard'),
                         ),
@@ -194,20 +210,35 @@ class _InsightsScreenState extends State<InsightsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: PmaCard(
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WeeklyPresentationScreen()),
-              ),
-              child: const Row(children: [
-                Pma3d('tile_insights', size: 56, float: false),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Weekly presentation', style: TextStyle(fontWeight: FontWeight.w800, color: Pma.ink)),
-                    Text('Gemini builds a slide deck for any week; Dabba presents it; export as PowerPoint.',
-                        style: TextStyle(fontSize: 12.5, color: Pma.inkSoft)),
-                  ]),
+                MaterialPageRoute(
+                  builder: (_) => const WeeklyPresentationScreen(),
                 ),
-                Icon(Icons.slideshow_rounded, color: Pma.ember),
-              ]),
+              ),
+              child: const Row(
+                children: [
+                  Pma3d('tile_insights', size: 56, float: false),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Weekly presentation',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Pma.ink,
+                          ),
+                        ),
+                        Text(
+                          'Gemini builds a slide deck for any week; Dabba presents it; export as PowerPoint.',
+                          style: TextStyle(fontSize: 12.5, color: Pma.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.slideshow_rounded, color: Pma.ember),
+                ],
+              ),
             ),
           ),
           if (_quick != null)
@@ -217,12 +248,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      const Text('Quick summary',
-                          style: TextStyle(fontWeight: FontWeight.w700)),
-                      const Spacer(),
-                      if (_quickSource != null) SourceBadge(_quickSource!),
-                    ]),
+                    Row(
+                      children: [
+                        const Text(
+                          'Quick summary',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Spacer(),
+                        if (_quickSource != null) SourceBadge(_quickSource!),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Text(_quick!),
                   ],
@@ -232,7 +267,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
           if (_note != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Text(_note!, style: const TextStyle(color: Pma.inkSoft, fontSize: 12)),
+              child: Text(
+                _note!,
+                style: const TextStyle(color: Pma.inkSoft, fontSize: 12),
+              ),
             ),
           // While Gemini works, say so instead of showing an empty page.
           if (_loading)
@@ -243,8 +281,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   children: [
                     Pma3d('tile_insights', size: 120),
                     SizedBox(height: 8),
-                    Text('Gemini is building your dashboard…',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: Pma.ink)),
+                    Text(
+                      'Gemini is building your dashboard…',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Pma.ink,
+                      ),
+                    ),
                     SizedBox(height: 4),
                     Text(
                       'Picking the KPIs and charts that matter from your numbers. '
@@ -266,7 +309,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   children: [
                     const Pma3d('tile_insights', size: 130),
                     const SizedBox(height: 8),
-                    const Text('No dashboard yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text(
+                      'No dashboard yet',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     const SizedBox(height: 4),
                     const Text(
                       'Tap "Build AI dashboard". Only counts and averages are sent to the cloud — no names.',
@@ -290,112 +336,145 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   List<Widget> _dashboard(DashboardSpec spec) => [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-          child: Row(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              spec.title,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+          ),
+          SourceBadge(_source),
+        ],
+      ),
+    ),
+    if (spec.summary.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Text(
+          spec.summary,
+          style: const TextStyle(color: Pma.inkSoft, height: 1.4),
+        ),
+      ),
+    if (spec.spoken.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+            onPressed: () => _voice.say(spec.spoken, urdu: _urdu),
+            icon: const Icon(Icons.volume_up),
+            label: Text(_urdu ? 'سنیں' : 'Listen to the explanation'),
+          ),
+        ),
+      ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final w = (c.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: [
-              Expanded(
-                child: Text(spec.title,
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              for (final k in spec.kpis)
+                SizedBox(
+                  width: w,
+                  child: PmaCard(
+                    padding: const EdgeInsets.all(16),
+                    child: KpiTile(
+                      caption: k.label,
+                      value: k.value,
+                      pill: k.trend == null && k.status == null
+                          ? null
+                          : TrendPill(
+                              label: k.trend ?? k.status!,
+                              up: k.trend == null
+                                  ? null
+                                  : !k.trend!.startsWith('-'),
+                              color: k.status == null
+                                  ? null
+                                  : Pma.status(k.status!),
+                            ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+    for (final c in spec.charts)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+        child: PmaCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                c.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              SourceBadge(_source),
+              const SizedBox(height: 12),
+              c.type == 'line'
+                  ? AreaTrendChart(
+                      values: c.values,
+                      labels: c.labels,
+                      unit: c.unit,
+                    )
+                  : RoundedBarChart(
+                      values: c.values,
+                      labels: c.labels,
+                      unit: c.unit,
+                    ),
             ],
           ),
         ),
-        if (spec.summary.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(spec.summary, style: const TextStyle(color: Pma.inkSoft, height: 1.4)),
-          ),
-        if (spec.spoken.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: () => _voice.say(spec.spoken, urdu: _urdu),
-                icon: const Icon(Icons.volume_up),
-                label: Text(_urdu ? 'سنیں' : 'Listen to the explanation'),
+      ),
+    if (spec.insights.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+        child: PmaCard(
+          color: Pma.ink,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'What to do',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-          child: LayoutBuilder(builder: (context, c) {
-            final w = (c.maxWidth - 12) / 2;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final k in spec.kpis)
-                  SizedBox(
-                    width: w,
-                    child: PmaCard(
-                      padding: const EdgeInsets.all(16),
-                      child: KpiTile(
-                        caption: k.label,
-                        value: k.value,
-                        pill: k.trend == null && k.status == null
-                            ? null
-                            : TrendPill(
-                                label: k.trend ?? k.status!,
-                                up: k.trend == null ? null : !k.trend!.startsWith('-'),
-                                color: k.status == null ? null : Pma.status(k.status!),
-                              ),
+              const SizedBox(height: 8),
+              for (final i in spec.insights)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6, right: 8),
+                        child: Icon(Icons.circle, size: 6, color: Pma.sun),
                       ),
-                    ),
+                      Expanded(
+                        child: Text(
+                          i,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-              ],
-            );
-          }),
+                ),
+            ],
+          ),
         ),
-        for (final c in spec.charts)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: PmaCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(c.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 12),
-                  c.type == 'line'
-                      ? AreaTrendChart(values: c.values, labels: c.labels, unit: c.unit)
-                      : RoundedBarChart(values: c.values, labels: c.labels, unit: c.unit),
-                ],
-              ),
-            ),
-          ),
-        if (spec.insights.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: PmaCard(
-              color: Pma.ink,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('What to do',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  for (final i in spec.insights)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6, right: 8),
-                            child: Icon(Icons.circle, size: 6, color: Pma.sun),
-                          ),
-                          Expanded(
-                            child: Text(i, style: const TextStyle(color: Colors.white, height: 1.35)),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-      ];
+      ),
+  ];
 }

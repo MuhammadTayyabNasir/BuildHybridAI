@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth, FirebaseAuthException;
+import 'package:firebase_auth/firebase_auth.dart'
+    show FirebaseAuth, FirebaseAuthException;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
@@ -12,7 +13,10 @@ import 'local_storage_service.dart';
 class AuthService {
   final LocalStorageService _local;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: FirebaseConfig.databaseId);
+  final FirebaseFirestore _db = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: FirebaseConfig.databaseId,
+  );
 
   static const _emailDomain = '@pma.app';
 
@@ -88,7 +92,9 @@ class AuthService {
 
       // If profile is missing (new setup or doc doesn't exist yet), create it
       if (profile == null) {
-        debugPrint('[AuthService] No profile found for $uid — creating one now');
+        debugPrint(
+          '[AuthService] No profile found for $uid — creating one now',
+        );
         final role = usernameClean == 'admin' ? 'admin' : 'operator';
         final data = {
           'username': usernameClean,
@@ -97,7 +103,9 @@ class AuthService {
         };
         try {
           await _db.collection('users').doc(uid).set(data);
-          debugPrint('[AuthService] Profile created in Firestore at users/$uid');
+          debugPrint(
+            '[AuthService] Profile created in Firestore at users/$uid',
+          );
         } catch (e) {
           debugPrint('[AuthService] Could not write profile to Firestore: $e');
         }
@@ -120,7 +128,9 @@ class AuthService {
       return profile;
     } on FirebaseAuthException catch (e) {
       if (e.code == 'network-request-failed') {
-        debugPrint('[AuthService] Network error during login, checking offline cache.');
+        debugPrint(
+          '[AuthService] Network error during login, checking offline cache.',
+        );
         return _tryOfflineLogin(usernameClean, password);
       }
       throw Exception(_authErrorMessage(e.code));
@@ -134,16 +144,22 @@ class AuthService {
 
   Future<UserModel> _tryOfflineLogin(String username, String password) async {
     if (!_local.isAuthCacheValid()) {
-      throw Exception('No internet connection and no valid offline session. Please connect and log in online first.');
+      throw Exception(
+        'No internet connection and no valid offline session. Please connect and log in online first.',
+      );
     }
     final cache = _local.getAuthCache();
     if (cache == null) {
-      throw Exception('No offline session available. Please connect and log in online first.');
+      throw Exception(
+        'No offline session available. Please connect and log in online first.',
+      );
     }
     final cachedUsername = cache['username'] as String? ?? '';
     final cachedHash = cache['passwordHash'] as String? ?? '';
     if (cachedUsername != username) {
-      throw Exception('No offline session for this username. Please connect and log in online first.');
+      throw Exception(
+        'No offline session for this username. Please connect and log in online first.',
+      );
     }
     if (_hashPassword(password) != cachedHash) {
       throw Exception('Wrong password.');
@@ -192,7 +208,10 @@ class AuthService {
     );
   }
 
-  Future<UserModel?> _fetchUserProfile(String uid, String? usernameFallback) async {
+  Future<UserModel?> _fetchUserProfile(
+    String uid,
+    String? usernameFallback,
+  ) async {
     try {
       final doc = await _db.collection('users').doc(uid).get();
       if (doc.exists && doc.data() != null) {
@@ -212,10 +231,14 @@ class AuthService {
             .get();
         if (query.docs.isNotEmpty) {
           final doc = query.docs.first;
-          debugPrint('[AuthService] Found profile via username scan: ${doc.id}');
+          debugPrint(
+            '[AuthService] Found profile via username scan: ${doc.id}',
+          );
           return UserModel.fromMap(doc.data(), doc.id);
         }
-        debugPrint('[AuthService] Username scan: no doc with username=$usernameFallback');
+        debugPrint(
+          '[AuthService] Username scan: no doc with username=$usernameFallback',
+        );
       } catch (e) {
         debugPrint('[AuthService] Username scan failed: $e');
       }
@@ -242,7 +265,10 @@ class AuthService {
         options: Firebase.app().options,
       );
       final auth2 = FirebaseAuth.instanceFor(app: provisioning);
-      final result = await auth2.createUserWithEmailAndPassword(email: _emailOf(name), password: password);
+      final result = await auth2.createUserWithEmailAndPassword(
+        email: _emailOf(name),
+        password: password,
+      );
       final newUser = result.user!;
       try {
         await _db.collection('users').doc(newUser.uid).set({
@@ -268,10 +294,16 @@ class AuthService {
 
   /// Self sign-up from the login screen: creates the account, signs in as it
   /// and writes the user's own operator profile (allowed by the rules).
-  Future<String?> createOwnAccount({required String username, required String password}) async {
+  Future<String?> createOwnAccount({
+    required String username,
+    required String password,
+  }) async {
     try {
       final name = normalizeUsername(username);
-      final result = await _auth.createUserWithEmailAndPassword(email: _emailOf(name), password: password);
+      final result = await _auth.createUserWithEmailAndPassword(
+        email: _emailOf(name),
+        password: password,
+      );
       try {
         await _db.collection('users').doc(result.user!.uid).set({
           'username': name,
@@ -304,9 +336,7 @@ class AuthService {
   Future<List<UserModel>> listUsers() async {
     try {
       final snap = await _db.collection('users').get();
-      return snap.docs
-          .map((d) => UserModel.fromMap(d.data(), d.id))
-          .toList()
+      return snap.docs.map((d) => UserModel.fromMap(d.data(), d.id)).toList()
         ..sort((a, b) => a.username.compareTo(b.username));
     } catch (_) {
       return [];

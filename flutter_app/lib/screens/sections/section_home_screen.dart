@@ -704,7 +704,14 @@ class _THQuickDialogState extends State<_THQuickDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Pma.ink)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: Pma.ink,
+          ),
+        ),
         const SizedBox(height: 4),
         field,
       ],

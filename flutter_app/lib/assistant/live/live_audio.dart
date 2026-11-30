@@ -35,22 +35,27 @@ class LiveAudio {
     await stopMic();
     final recorder = AudioRecorder();
     _recorder = recorder;
-    final stream = await recorder.startStream(const RecordConfig(
-      encoder: AudioEncoder.pcm16bits,
-      sampleRate: inputRate,
-      numChannels: 1,
-      echoCancel: true,
-      noiseSuppress: true,
-      androidConfig: AndroidRecordConfig(
-        audioSource: AndroidAudioSource.voiceCommunication,
+    final stream = await recorder.startStream(
+      const RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: inputRate,
+        numChannels: 1,
+        echoCancel: true,
+        noiseSuppress: true,
+        androidConfig: AndroidRecordConfig(
+          audioSource: AndroidAudioSource.voiceCommunication,
+        ),
       ),
-    ));
-    _micSub = stream.listen((d) {
-      if (d.isNotEmpty) onChunk(d);
-    }, onError: (Object e) {
-      debugPrint('Live mic error: $e');
-      onError?.call(e);
-    });
+    );
+    _micSub = stream.listen(
+      (d) {
+        if (d.isNotEmpty) onChunk(d);
+      },
+      onError: (Object e) {
+        debugPrint('Live mic error: $e');
+        onError?.call(e);
+      },
+    );
   }
 
   Future<void> stopMic() async {
@@ -72,7 +77,10 @@ class LiveAudio {
 
   Future<bool> _ensurePlayer(int gen) async {
     if (!SoLoud.instance.isInitialized) {
-      await SoLoud.instance.init(sampleRate: outputRate, channels: Channels.mono);
+      await SoLoud.instance.init(
+        sampleRate: outputRate,
+        channels: Channels.mono,
+      );
     }
     if (gen != _playGen) return false;
     if (_stream != null) return true;

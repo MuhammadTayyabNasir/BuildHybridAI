@@ -4,15 +4,15 @@ import '../../../../../models/packing_entry_model.dart';
 
 bool isFail(PackingEntryModel e) =>
     e.weightStatus == 'red' ||
-        e.moistureStatus == 'red' ||
-        e.printingStatus == 'not_okay' ||
-        e.leakageStatus == 'red';
+    e.moistureStatus == 'red' ||
+    e.printingStatus == 'not_okay' ||
+    e.leakageStatus == 'red';
 
 bool isWarn(PackingEntryModel e) =>
     !isFail(e) &&
-        (e.weightStatus == 'yellow' ||
-            e.moistureStatus == 'yellow' ||
-            e.leakageStatus == 'yellow');
+    (e.weightStatus == 'yellow' ||
+        e.moistureStatus == 'yellow' ||
+        e.leakageStatus == 'yellow');
 
 Color rateColor(double pct) {
   if (pct >= 90) return AppColors.green;
