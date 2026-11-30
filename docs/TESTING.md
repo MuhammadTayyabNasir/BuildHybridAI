@@ -152,6 +152,18 @@ kept and the app now repairs the shift itself (`ColumnShift` in
 `lib/extraction/extracted_form.dart`, unit-tested with the real rows). Every
 extracted page still goes through the review grid before anything is saved.
 
+**On the phone (30 Nov, release APK, Bulk PDF of the same sheet).** The in-app
+model (`gemini-3.8-flash`) misaligned the page differently from the lab test:
+the date code landed in Wt 1, every weight sat one column right, and the
+stacked first weight ("21/20") was copied as one cell, so all 13 rows failed
+validation. v1.0.2 repairs both patterns from the cell contents
+(`ColumnShift.repairTail`, `WeightCells`), with tests built from those rows.
+After the fix, 9 of 13 rows were ready to save. The other 4 were correctly
+flagged for a person: "Potato Sticks" is not in the demo catalogue, and one
+date cell held a stray ";". Model output varies from run to run, which is
+why every extracted page goes through the review grid before anything is
+saved.
+
 ### Independent reviews
 
 - **CodeRabbit** (CLI) reviewed all of this release's commits and reported
