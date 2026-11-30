@@ -44,8 +44,9 @@ into forms on the floor.
 PMA lets floor staff **speak** instead of fill forms:
 
 - *"Peri Peri section ki humidity 45 dal do"* → Dabba, the box-robot
-  assistant, reads it back with a green/yellow/red status and saves only
-  after *"haan"*. *"Nahi, 48 karo"* corrects it.
+  assistant, reads it back with a green/yellow/red status. Yellow, red or
+  unclear readings wait for *"haan"*; in fast mode (default) a clear green
+  reading is saved at once with *"undo"*. *"Nahi, 48 karo"* corrects it.
 - *"Aaj meri koi entry miss to nahi hui?"* → lists the scheduled readings
   still missing this shift, computed on the phone.
 - *"Chips machine 3 masala weight 50 51 49 50, leakage theek"* → a full
@@ -82,8 +83,10 @@ Every answer in the app shows which engine produced it: **On-device**,
   a Kotlin bridge behind a MethodChannel. It selects Gemini Nano 4, checks,
   downloads and warms the model up, rechecks on resume, and reports the SDK's
   `inferenceSource` to Dart.
-- On Chrome, the built-in Prompt API answers on-device, with Firebase AI Logic
-  cloud Gemini as the fallback.
+- Bonus web build: on Chrome the app calls Chrome's built-in model directly
+  through the Prompt API, with Firebase AI Logic cloud Gemini as the fallback.
+  (The Flutter Firebase AI Logic SDK does not expose web hybrid mode yet, so
+  the submitted platform is Android.)
 - The model only turns speech into a strict JSON intent with a response
   schema. The app validates it deterministically (known section, physically
   possible values, admin thresholds) before anything is read back or saved.
@@ -144,7 +147,7 @@ design also needs a good answer for "no model at all".
 | Organization name | N/A |
 | Project start date (MM-DD-YY) | 11-20-26 (hackathon work; first commit in this repo) |
 | New or existing | Existing. This project did exist before Nov 11, 2026 |
-| Platforms | Android, Web (Chrome) |
+| Platforms | **Android** (a Chrome web build is included as a bonus) |
 | Demo URL | `https://buildhybridai-e2cc2.web.app` (Android APK: `https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest`) |
 | License URL | `https://github.com/MuhammadTayyabNasir/BuildHybridAI/blob/main/LICENSE` |
 | Age / eligibility / not an employee | **(you: tick only if true)** |
@@ -181,7 +184,8 @@ PMA's AI runs on Firebase AI Logic at runtime:
   Gemini fallback, and calls `generateContent` for intent parsing (with a JSON
   response schema) and for summaries. The SDK's `inferenceSource` is shown on
   every answer.
-- Chrome: the built-in Prompt API on-device, with Firebase AI Logic
+- Chrome (bonus build, not the submitted platform): Chrome's Prompt API
+  called directly on-device, with Firebase AI Logic
   (`FirebaseAI.googleAI().generativeModel`) as the cloud fallback.
 - Gemini Live through Firebase AI Logic `liveGenerativeModel` with one
   function tool.
@@ -192,11 +196,12 @@ PMA's AI runs on Firebase AI Logic at runtime:
 ### Testing instructions
 
 No account needed: on the web demo or the Android APK, tap **Try the demo (no
-login)**. It creates a local demo admin with three weeks of made-up data;
-nothing is uploaded.
+login)**. It creates a local demo admin with three weeks of made-up data.
+The sample data is not synced; AI requests still go to Gemini when the cloud
+path is used.
 
 1. Assistant tab → tap an example or type *"Peri Peri ki humidity 45 dal do"*
-   → read-back → **Save**. Then *"aaj meri koi entry miss to nahi hui?"*.
+   → saved and read back (fast mode). Then *"aaj meri koi entry miss to nahi hui?"*.
 2. Ask *"why does high humidity make chips soggy?"* → a model answer in
    English and Urdu with its engine badge.
 3. Insights tab → **Build AI dashboard** (needs internet).

@@ -25,6 +25,19 @@ each release is tagged `vX.Y.Z`.
   On the test sheet, 9 of 13 rows are now ready to save; the other 4 are
   flagged for a person (product not in the catalogue, unreadable date).
 
+### Security
+- Operators can edit only their own packing entries (managers any); new
+  emulator test (12 tamper tests).
+- Offline sign-in cache stores only a salted PBKDF2 hash; the legacy unsalted
+  SHA-256 copy is gone (older caches need one online sign-in).
+- `SETUP.md` deploys the tested rules file and requires a strong admin
+  password instead of pasting old rules with a default password.
+
+### Changed (docs)
+- Submitted platform is Android; the Chrome build is a bonus (its on-device
+  leg calls Chrome's Prompt API directly). Fast-mode saving, cloud data flows
+  and known limits are described precisely.
+
 ### Added
 - `design/ui-handoff/FEEDBACK.md`: UI/UX review, actions and questions for
   the client.

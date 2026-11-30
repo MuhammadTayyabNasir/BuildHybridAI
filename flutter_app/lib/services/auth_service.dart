@@ -1,8 +1,7 @@
+import 'offline_password_hash.dart';
 import '../core/constants/firebase_config.dart';
-import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart'
     show FirebaseAuth, FirebaseAuthException;
 import 'package:firebase_core/firebase_core.dart';
@@ -34,12 +33,6 @@ class AuthService {
 
   static String _emailOf(String username) =>
       username.contains('@') ? username : '$username$_emailDomain';
-
-  String _hashPassword(String password) {
-    final bytes = utf8.encode(password);
-    final digest = sha256.convert(bytes);
-    return digest.toString();
-  }
 
   static bool _isNetworkError(dynamic e) {
     if (e is FirebaseAuthException && e.code == 'network-request-failed') {
@@ -122,7 +115,8 @@ class AuthService {
         uid,
         usernameClean,
         profile.role,
-        _hashPassword(password),
+        // Salted PBKDF2, never the password or a fast unsalted hash.
+        OfflinePasswordHash.create(password),
       );
 
       return profile;
@@ -161,7 +155,9 @@ class AuthService {
         'No offline session for this username. Please connect and log in online first.',
       );
     }
-    if (_hashPassword(password) != cachedHash) {
+    // Caches written by older builds held an unsalted hash; they no longer
+    // verify, so the user signs in online once and gets a salted one.
+    if (!OfflinePasswordHash.verify(password, cachedHash)) {
       throw Exception('Wrong password.');
     }
     debugPrint('[AuthService] Offline login successful for $username');
