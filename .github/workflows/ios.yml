@@ -36,9 +36,13 @@ jobs:
           flutter-version: 3.41.9
           channel: stable
           cache: true
+      # Recent Firebase iOS SDKs are published for Swift Package Manager, not
+      # CocoaPods, so plugins that support it resolve through SPM.
+      - name: Enable Swift Package Manager
+        run: flutter config --enable-swift-package-manager
       - run: flutter pub get
-      - name: Install pods (refresh the CocoaPods index)
-        run: cd ios && pod install --repo-update
+      - name: Refresh the CocoaPods index (plugins without SPM support)
+        run: pod repo update
       - name: Build for the iOS Simulator
         run: flutter build ios --simulator --debug --no-codesign
       - name: Run on an iPhone simulator and capture the screen
