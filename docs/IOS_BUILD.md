@@ -12,6 +12,14 @@ the offline rules parser as the fallback. Apple Foundation Models are not
 bridged yet. Every other feature works: voice in Urdu and English, read-back,
 Live, insights, automations, paper forms and Try the demo.
 
+## Verified in CI
+
+Every change to the Flutter app is built for the iOS Simulator and launched on
+an iPhone simulator by GitHub Actions (`.github/workflows/ios.yml`). The run
+uploads `Runner.app.zip` (installable in any iOS Simulator or Appetize.io) and a
+screen recording. If you build locally with recent Firebase versions, enable
+Swift Package Manager first: `flutter config --enable-swift-package-manager`.
+
 ## What you need
 
 - A Mac with **Xcode 16 or newer** (command line tools installed:

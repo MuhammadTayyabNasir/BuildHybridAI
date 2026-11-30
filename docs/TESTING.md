@@ -226,6 +226,18 @@ Design choices that keep the app fast without losing accuracy:
   fast fallback for 5 minutes.
 - Animations stop when the system asks for reduced motion.
 
+### iOS (CI, 30 Nov)
+
+The `iOS build` workflow (`.github/workflows/ios.yml`) compiles PMA for the iOS
+Simulator on a GitHub-hosted macOS runner (unsigned), installs it on an iPhone
+simulator, launches it and uploads a screen recording. The app starts, shows
+its splash and reaches the login screen
+([screenshot](../design/ui-handoff/ios/01-login-iphone-simulator.png)).
+Recent Firebase iOS SDKs ship through Swift Package Manager, so the workflow
+enables SPM and installs CocoaPods only for plugins without SPM support. AI on
+iOS uses cloud Gemini through Firebase AI Logic; Apple Foundation Models are
+not bridged.
+
 ## Known limits
 
 - **On-device Gemini Nano 4** needs a supported phone with the AICore
