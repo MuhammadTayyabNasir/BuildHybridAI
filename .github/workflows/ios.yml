@@ -37,8 +37,29 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Install pods (refresh the CocoaPods index)
+        run: cd ios && pod install --repo-update
       - name: Build for the iOS Simulator
         run: flutter build ios --simulator --debug --no-codesign
+      - name: Run on an iPhone simulator and capture the screen
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r,v in d.items() if 'iOS' in r for x in v if 'iPhone' in x['name']))")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          mkdir -p ios-capture
+          xcrun simctl io "$UDID" recordVideo --codec=h264 ios-capture/pma-ios.mp4 & REC=$!
+          xcrun simctl launch "$UDID" app.pma.monitor
+          sleep 40
+          xcrun simctl io "$UDID" screenshot ios-capture/pma-ios.png
+          kill -INT $REC; sleep 3
+          ls -la ios-capture
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: pma-ios-simulator-capture
+          path: flutter_app/ios-capture/
+          retention-days: 14
       - name: Zip Runner.app
         run: cd build/ios/iphonesimulator && zip -qr Runner.app.zip Runner.app
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
