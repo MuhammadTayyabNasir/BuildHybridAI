@@ -4,3 +4,16 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: pub
+    directory: /flutter_app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /flutter_app/test_rules
+    schedule:
+      interval: monthly

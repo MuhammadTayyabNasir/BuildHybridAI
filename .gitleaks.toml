@@ -1,0 +1,19 @@
+# gitleaks config: default rules, plus an allowlist for public client identifiers.
+# Firebase API keys (AIza...) for Android, iOS and web, and the reCAPTCHA
+# Enterprise site key, are public by design (shipped in every app and web page)
+# and are restricted by App Check and Firestore rules. See SECURITY.md.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Firebase client keys and reCAPTCHA site key"
+regexes = [
+  '''AIzaSyAnf8Y1RFi8dAfVOyFaf9--Kb4JCRjLzv0''',
+  '''AIzaSyBXOsbfDOR_41rREh-IQqFZZ7KL535hNdw''',
+  '''AIzaSyDd4gEZO241b7Pt-c_4QmQP4o4P9B9swF4''',
+  '''6LeNki8uAAAAAHPpk3JriVNvkElm-moNYZXjdeYt''',
+]
+paths = [
+  '''flutter_app/build/''',
+  '''(^|/)node_modules/''',
+]
