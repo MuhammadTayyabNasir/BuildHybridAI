@@ -51,7 +51,7 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
   firebase_ai: ^5.1.0
-  firebase_app_check: ^0.5.1
+  firebase_app_check: ^0.5.2
   speech_to_text: ^7.4.0
   flutter_tts: ^4.2.5
   share_plus: ^12.0.2
