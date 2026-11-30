@@ -41,8 +41,10 @@ jobs:
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
       - run: flutter pub get
-      - name: Refresh the CocoaPods index (plugins without SPM support)
-        run: pod repo update
+      - name: Install CocoaPods for plugins without SPM support
+        run: |
+          flutter precache --ios
+          cd ios && pod install --repo-update
       - name: Build for the iOS Simulator
         run: flutter build ios --simulator --debug --no-codesign
       - name: Run on an iPhone simulator and capture the screen
