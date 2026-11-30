@@ -1,19 +1,29 @@
+# Version updates: GitHub Actions only, grouped into one monthly PR.
+# pub and npm: security updates only (open-pull-requests-limit: 0 turns off
+# routine version bumps; Dependabot security alerts still raise fix PRs).
+# Flutter packages are pinned to what Flutter 3.41.9 supports; newer ones need
+# a Flutter upgrade, which is done by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
   - package-ecosystem: pub
     directory: /flutter_app
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /functions
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /flutter_app/test_rules
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0

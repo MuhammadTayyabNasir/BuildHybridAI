@@ -99,6 +99,37 @@ rules answer commands; only the cloud AI answers fail.
 Use the iPhone's Screen Recording (Control Centre) with the microphone on, or
 QuickTime on the Mac (File → New Movie Recording → choose the iPhone).
 
+## Sharing the iOS build with judges (there is no "APK" for iPhone)
+
+An iPhone cannot install an app from a download link the way Android installs
+an APK. Apple only allows these routes:
+
+| Route | What it needs | Judge experience | Fits before the deadline? |
+|---|---|---|---|
+| **TestFlight public link** | Paid Apple Developer Program ($99/year), an app record in App Store Connect, Xcode → Product → Archive → upload, then **Beta App Review** for external testers (often a few hours, sometimes 1–2 days) | Install TestFlight, open the link, tap Install | Only if the account already exists and review is quick |
+| TestFlight internal testers | Same paid account; each tester added as an App Store Connect user (up to 100), no review | Invitation email → TestFlight | Not practical for unknown judges |
+| Ad Hoc build (.ipa) | Paid account; every judge's iPhone UDID registered before building | Install through a link or Apple Configurator | No: needs judges' device IDs |
+| Free Apple ID | Nothing extra | Runs only on the builder's own iPhone, expires after 7 days | Yes, for recording the demo only |
+
+**For this hackathon:** judges test the **Android APK** and the **web app**
+(the web app also works in Safari and Chrome on iPhone). Your friend builds
+with a free or paid Apple ID, records a 10–15 second clip of PMA running on
+the iPhone for the video, and sends you screenshots. If your friend already
+has a paid developer account, a TestFlight public link can be added to the
+Devpost page later; do not make the submission wait for Apple's review.
+
+TestFlight steps, if a paid account is available:
+1. In Xcode, set **Signing & Capabilities → Team** to the paid team and keep
+   the bundle id `app.pma.monitor` (or change it to one the team owns and
+   register that id as a new iOS app in Firebase).
+2. In App Store Connect, **My Apps → + → New App** with the same bundle id.
+3. `flutter build ipa --release --dart-define=APP_CHECK_DEBUG_TOKEN=<token>`
+   (from `flutter_app/`), then open `build/ios/archive/Runner.xcarchive` in
+   Xcode → **Distribute App → App Store Connect → Upload**.
+4. App Store Connect → **TestFlight** → add the build to an **External
+   testing** group → fill in the test information → submit for review.
+5. When approved, turn on **Public link** and share it.
+
 ## Troubleshooting
 
 | Problem | Fix |
