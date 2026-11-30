@@ -35,7 +35,7 @@ More in [`docs/screenshots/`](docs/screenshots/).
    **Try the demo (no login)**. It opens a local demo admin with three weeks of
    made-up data. The sample data stays in the browser (AI requests still go
    to Gemini when the cloud path is used).
-2. **Android:** install `PMA-1.0.1-arm64.apk` (or `-universal.apk` for older
+2. **Android:** install `PMA-1.0.2-arm64.apk` (or `-universal.apk` for older
    phones) from the [latest release](https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/latest) (Android 8+), tap
    **Try the demo**, open the **Assistant** tab and tap an example, or type
    *"Peri Peri ki humidity 45 dal do"* → saved and read back (fast mode;
@@ -263,7 +263,7 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 ## Versioning and releases
 
 PMA follows [Semantic Versioning](https://semver.org). The current version is
-**1.0.1** (`flutter_app/pubspec.yaml`); changes are listed in
+**1.0.2** (`flutter_app/pubspec.yaml`); changes are listed in
 [CHANGELOG.md](CHANGELOG.md) and releases are tagged `vX.Y.Z`. Every push runs
 [CI](.github/workflows/ci.yml): `flutter analyze`, `flutter test`, and web and
 Android builds.

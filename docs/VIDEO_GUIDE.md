@@ -27,7 +27,7 @@ still be edited until the deadline, so submit early and keep improving it.
 ## Before you record (30 minutes)
 
 ### Phone
-- [ ] Install the latest APK from the v1.0.1 release (`PMA-1.0.1-arm64.apk` for modern phones).
+- [ ] Install the latest APK from the v1.0.2 release (`PMA-1.0.2-arm64.apk` for modern phones).
 - [ ] Settings → Display: screen timeout 10 min, brightness high, **Do Not Disturb on** (no notifications in the video).
 - [ ] Set the phone language to English so system dialogs read well; speak to Dabba in Urdu / Roman Urdu.
 - [ ] Sign in with a real account (synced data). Keep "Try the demo" as a backup if Wi-Fi fails.
