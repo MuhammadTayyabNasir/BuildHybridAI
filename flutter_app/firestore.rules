@@ -1,0 +1,192 @@
+rules_version = '2';
+
+// Security rules for PMA — Packing & Monitoring App.
+//
+// PMA uses the project's `(default)` Firestore database.
+//
+// `request.auth` is populated by BOTH the Firebase Auth SDK (mobile) and the
+// REST id-token (Windows), so a single signed-in check covers every platform.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Only the stored profile can grant a role. A missing profile grants no writes.
+    function hasRole(roles) {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+
+    function canManage() {
+      return hasRole(['admin', 'manager']);
+    }
+
+    function canRecord() {
+      return hasRole(['admin', 'manager', 'operator']);
+    }
+
+    match /users/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || hasRole(['admin']);
+      allow list, delete: if hasRole(['admin']);
+      allow create, update: if hasRole(['admin']) &&
+        request.resource.data.role in ['admin', 'manager', 'operator', 'viewer'];
+      // First sign-in (and in-app account creation, which signs in as the new
+      // user) writes the user's own profile. Self-created profiles can only
+      // be operator or viewer, so nobody can grant themselves admin.
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role in ['operator', 'viewer'];
+    }
+
+    // Automation rules are stored in global_settings/automations.
+    match /{collection}/{id} {
+      allow read: if collection in ['products', 'machines', 'th_thresholds', 'global_settings'] && signedIn();
+      allow write: if collection in ['products', 'machines', 'th_thresholds', 'global_settings'] && canManage();
+    }
+
+    // ---- Server-side value checks ----------------------------------------
+    // The web client can be tampered with, so every write is checked here.
+    // Comparisons are false for NaN and Infinity fails the upper bound, so
+    // only real, finite numbers inside the physical range pass.
+    function finiteIn(v, lo, hi) {
+      return v is number && v >= lo && v <= hi;
+    }
+
+    function optionalIn(m, key, lo, hi) {
+      return !(key in m) || m[key] == null || finiteIn(m[key], lo, hi);
+    }
+
+    function knownSection(s) {
+      return s in ['chips', 'peri_peri', 'nimko', 'wafer', 'chocolate'];
+    }
+
+    function knownShift(s) {
+      return s in ['morning', 'night'];
+    }
+
+    function validEntry(d) {
+      return knownSection(d.section) && knownShift(d.shift) &&
+        finiteIn(d.grossWeight, 0, 100000) &&
+        optionalIn(d, 'price', 0, 1000000) &&
+        optionalIn(d, 'moistureActual', 0, 100) &&
+        d.productName is string && d.productName.size() <= 120 &&
+        d.weightStatus is string && d.weightStatus.size() <= 20;
+    }
+
+    // Kept small: rules stop after 1000 evaluated expressions per write.
+    function okTemp(v) {
+      return v == null || (v is number && v >= -50 && v <= 200);
+    }
+
+    function okHumidity(v) {
+      return v == null || (v is number && v >= 0 && v <= 100);
+    }
+
+    function validRow(r) {
+      return okTemp(r.get('temperature', null)) && okHumidity(r.get('humidity', null));
+    }
+
+    // Rules have no loops, so a report holds at most 16 rows (TempHumidityReport.maxRows;
+    // more than one section's shift needs) and every row position is checked on every
+    // write, including bulk edits that replace earlier rows.
+    function validReport(d) {
+      return knownSection(d.sectionId) && knownShift(d.shift) &&
+        d.rows is list && validRows(d, d.rows.size());
+    }
+
+    function validRows(d, n) {
+      return n <= 16 &&
+        (n <= 0 || validRow(d.rows[0])) &&
+        (n <= 1 || validRow(d.rows[1])) &&
+        (n <= 2 || validRow(d.rows[2])) &&
+        (n <= 3 || validRow(d.rows[3])) &&
+        (n <= 4 || validRow(d.rows[4])) &&
+        (n <= 5 || validRow(d.rows[5])) &&
+        (n <= 6 || validRow(d.rows[6])) &&
+        (n <= 7 || validRow(d.rows[7])) &&
+        (n <= 8 || validRow(d.rows[8])) &&
+        (n <= 9 || validRow(d.rows[9])) &&
+        (n <= 10 || validRow(d.rows[10])) &&
+        (n <= 11 || validRow(d.rows[11])) &&
+        (n <= 12 || validRow(d.rows[12])) &&
+        (n <= 13 || validRow(d.rows[13])) &&
+        (n <= 14 || validRow(d.rows[14])) &&
+        (n <= 15 || validRow(d.rows[15]));
+    }
+
+    // Ownership is set by the creator and cannot be changed afterwards
+    // (except by managers), so it can authorise "undo my own work".
+    function ownerUnchanged(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null);
+    }
+
+    // Operators may undo what they just did: within 10 minutes of the last
+    // change (timestamps are stored as epoch milliseconds).
+    function recentlyChanged() {
+      return resource.data.get('updatedAt', 0) is int &&
+        request.time.toMillis() - resource.data.get('updatedAt', 0) < 600000;
+    }
+
+    function notDemoEntry(id) {
+      return !id.matches('demo-.*') &&
+        request.resource.data.get('operatorId', '') != 'demo' &&
+        !request.resource.data.get('machineId', '').matches('demo-.*') &&
+        !request.resource.data.get('productId', '').matches('demo-.*');
+    }
+
+    match /packing_entries/{id} {
+      allow read: if signedIn();
+      // Manual demo entries can still have ordinary IDs.
+      allow create: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
+        (canManage() || request.resource.data.get('operatorId', '') == request.auth.uid);
+      allow update: if canRecord() && validEntry(request.resource.data) && notDemoEntry(id) &&
+        (canManage() || ownerUnchanged('operatorId'));
+      // Managers delete anything; operators undo their own entries.
+      allow delete: if canManage() ||
+        (canRecord() && resource.data.get('operatorId', '') == request.auth.uid);
+    }
+
+    function notDemoReport(id) {
+      return !id.matches('demo-.*') && request.resource.data.get('preparedBy', '') != 'Demo (local)';
+    }
+
+    match /temp_humidity/{id} {
+      allow read: if signedIn();
+      allow create: if canRecord() && validReport(request.resource.data) && notDemoReport(id) &&
+        request.resource.data.get('ownerUid', request.auth.uid) == request.auth.uid;
+      allow update: if canRecord() && validReport(request.resource.data) && notDemoReport(id) &&
+        (canManage() || ownerUnchanged('ownerUid'));
+      // Managers delete anything; an operator may undo a report they created,
+      // within 10 minutes of the last change.
+      allow delete: if canManage() ||
+        (canRecord() && resource.data.get('ownerUid', '') == request.auth.uid && recentlyChanged());
+    }
+
+    // FCM tokens for manager pushes. A phone can only register a token for its
+    // own user; the Cloud Function checks that user's role before sending.
+    // Only the phone knows its token, so any signed-in user of that phone may
+    // remove it (a shared phone stops getting alerts when a manager signs out).
+    match /push_tokens/{token} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['uid', 'updatedAt']);
+      allow delete: if signedIn();
+    }
+
+    // All signed-in installations can register on sync, including viewers.
+    match /devices/{id} { allow read, write: if signedIn(); }
+
+    // Automation alerts: phones raise them, the pushAlert Cloud Function
+    // sends them to managers over FCM. Alerts are never deleted from a phone.
+    match /alerts/{id} {
+      allow read, create, update: if signedIn();
+      allow delete: if false;
+    }
+
+    // Deny anything else by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,12 +1,12 @@
 {
-    "name": "flutter_app",
-    "short_name": "flutter_app",
+    "name": "PMA — Packing & Monitoring App",
+    "short_name": "PMA",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#FF6A3D",
+    "theme_color": "#FF6A3D",
+    "description": "Voice-first factory floor logging with hybrid on-device + cloud AI.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -2,16 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Recognize spoken wallet requests in English or Urdu.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Listen when you tap Speak to Buddy.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flutter App</string>
+	<string>PMA</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>flutter_app</string>
+	<string>pma</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -70,5 +66,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- PMA asks for these only when the feature is used. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PMA listens when you tap the mic so you can speak readings and questions in Urdu or English.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>PMA turns your speech into text to fill readings and answer questions.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>PMA uses the camera to photograph paper packing sheets so they can be read into the app.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PMA opens photos of paper packing sheets you choose so they can be read into the app.</string>
 </dict>
 </plist>

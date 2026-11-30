@@ -1,1 +1,23 @@
-{}
+{
+  "firestore": {
+    "rules": "flutter_app/firestore.rules"
+  },
+  "hosting": {
+    "public": "flutter_app/build/web",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "headers": [
+      {
+        "source": "**/*.@(js|wasm|png|webp|jpg|gif|otf|ttf)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+      }
+    ]
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "*.local", "test"]
+    }
+  ]
+}

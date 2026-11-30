@@ -1,0 +1,20 @@
+- `login_hero.png` — retried. A chrome-and-orange robotic claw holds an orange snack pouch surrounded by floating chips.
+- `today_hero.png` — ok. Three snack pouches ride a miniature conveyor beside a frosted thermometer and humidity droplet.
+- `assistant_hero.png` — ok. Dabba waves beside mint sound-wave arcs in a three-quarter view.
+- `hybrid_hero.png` — ok. A glowing orange chip floats above a tilted phone and connects to a frosted cloud by a mint line.
+- `empty_entries.png` — retried. Dabba holds one orange snack pouch beside a bare conveyor belt.
+- `empty_alerts.png` — ok. Dabba relaxes on two orange boxes below a mint bell and check mark.
+- `empty_offline.png` — ok. Dabba holds an orange umbrella and a glowing phone beneath a gray cloud.
+- `empty_scan.png` — ok. Dabba holds a paper form in a mint scanning beam from a floating phone.
+- `all_done.png` — ok. Dabba jumps with smiling eyes and raises a clipboard bearing a mint check mark.
+- `sec_chips.png` — ok. Golden potato chips spill from a glossy orange snack bag.
+- `sec_peri_peri.png` — retried. A small red chili leans against a sealed red-orange snack pouch.
+- `sec_nimko.png` — ok. A frosted-glass bowl holds a mix of crunchy savory snacks.
+- `sec_wafer.png` — retried. Three golden cream-filled wafers form a staggered stack.
+- `sec_chocolate.png` — ok. A chocolate bar peeks from an orange wrapper beside two broken-off squares.
+- `tile_insights.png` — ok. Glossy orange charts rise from a floating frosted-glass panel.
+- `tile_automations.png` — ok. An orange bell interlocks with a charcoal gear bearing mint clock hands.
+- `tile_scan.png` — ok. A curled paper sheet passes through a glowing mint frame and becomes a glossy table.
+- `tile_voice.png` — retried. A glossy orange microphone stands between mint sound-wave arcs.
+- `devpost_thumbnail.png` — ok. Dabba waves beside a phone dashboard, snack pouch, thermometer, and glowing chip against an orange gradient.
+- `video_title.png` — ok. Dabba holds a chip-displaying phone beside snack pouches and a thermometer, with open space on the left for a title.

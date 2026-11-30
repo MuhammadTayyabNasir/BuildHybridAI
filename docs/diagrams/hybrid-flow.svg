@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">How one voice reading is saved</title>
+  <desc id="desc">An operator speaks in Urdu or English. PMA transcribes and parses the command, checks the structured reading, reads it back for confirmation, saves locally, and syncs to Firestore for server-side validation.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#B64B12"/>
+    </marker>
+    <style>
+      text { font: 20px 'Segoe UI', Arial, sans-serif; fill: #1F2937 }
+      .title { font-size: 48px; font-weight: 700 }
+      .section { font-size: 18px; font-weight: 700; letter-spacing: 1.8px; fill: #9D3F10 }
+      .head { font-size: 25px; font-weight: 700 }
+      .sub { font-size: 22px; fill: #4B5563 }
+      .muted { fill: #4B5563 }
+      .box { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.5 }
+      .accent { fill: #FFF4EC; stroke: #F26B1D; stroke-width: 1.5 }
+      .link { fill: none; stroke: #B64B12; stroke-width: 3; marker-end: url(#arrow) }
+      .label { font-size: 18px; fill: #9D3F10 }
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#fff"/>
+  <rect x="56" y="44" width="58" height="6" rx="3" fill="#F26B1D"/>
+  <text x="56" y="108" class="title">How one voice reading is saved</text>
+  <text x="56" y="147" class="sub">From a spoken humidity reading to a write checked by Firestore</text>
+
+  <text x="56" y="199" class="section">CAPTURE</text>
+  <rect x="56" y="215" width="482" height="90" rx="14" class="box"/>
+  <text x="80" y="250" class="head">Operator speaks · Urdu or English</text>
+  <text x="80" y="280">“Peri Peri ki humidity 45 dal do”</text>
+  <path d="M538 260H619" class="link"/>
+  <rect x="620" y="215" width="360" height="90" rx="14" class="box"/>
+  <text x="644" y="250" class="head">Speech to text</text>
+  <text x="644" y="280">Transcribe the reading</text>
+  <path d="M800 305V340" class="link"/>
+
+  <rect x="56" y="340" width="1488" height="235" rx="18" fill="#FFF9F4" stroke="#F26B1D" stroke-width="1.5"/>
+  <text x="80" y="376" class="head">HybridAI picks an engine</text>
+  <text x="1520" y="376" text-anchor="end" class="muted">The reply shows which engine answered.</text>
+  <rect x="80" y="396" width="400" height="102" rx="12" class="accent"/>
+  <text x="102" y="434" class="head">1 · Nano on device</text>
+  <text x="102" y="467">Use the local model when ready</text>
+  <path d="M480 452H600" class="link"/>
+  <text x="540" y="430" text-anchor="middle" class="label">Unavailable</text>
+  <rect x="600" y="396" width="400" height="102" rx="12" class="accent"/>
+  <text x="622" y="434" class="head">2 · Cloud Gemini</text>
+  <text x="622" y="467">Use Firebase AI Logic when online</text>
+  <path d="M1000 452H1120" class="link"/>
+  <text x="1060" y="430" text-anchor="middle" class="label">No result</text>
+  <rect x="1120" y="396" width="400" height="102" rx="12" class="accent"/>
+  <text x="1142" y="434" class="head">3 · Offline rules</text>
+  <text x="1142" y="467">Parse the reading locally</text>
+  <text x="80" y="529" class="muted">Clear commands can use rules directly when no on-device model is ready.</text>
+  <text x="80" y="556" class="muted">When offline without Nano, the assistant goes straight to rules.</text>
+
+  <path d="M290 575V640" class="link"/>
+  <text x="309" y="611" class="label">Parsed intent</text>
+  <text x="56" y="626" class="section">REVIEW AND SAVE</text>
+  <rect x="56" y="640" width="280" height="109" rx="14" class="box"/>
+  <text x="76" y="679" class="head">Structured reading</text>
+  <text x="76" y="710">Peri Peri · Humidity 45%</text>
+  <text x="76" y="735">Check values before review</text>
+  <path d="M336 694H370" class="link"/>
+  <rect x="370" y="640" width="270" height="109" rx="14" class="box"/>
+  <text x="390" y="679" class="head">Read-back + confirm</text>
+  <text x="390" y="710">Hear and see the reading</text>
+  <text x="390" y="735">Confirm with “haan”</text>
+  <path d="M640 694H674" class="link"/>
+  <rect x="674" y="640" width="270" height="109" rx="14" class="box"/>
+  <text x="694" y="679" class="head">Validated save</text>
+  <text x="694" y="710">Only finite numbers</text>
+  <text x="694" y="735">within allowed ranges</text>
+  <path d="M944 694H978" class="link"/>
+  <rect x="978" y="640" width="219" height="109" rx="14" class="box"/>
+  <text x="998" y="679" class="head">Local DB</text>
+  <text x="998" y="710">Save on device</text>
+  <text x="998" y="735">Queue for sync</text>
+  <path d="M1197 694H1274" class="link"/>
+  <text x="1235" y="674" text-anchor="middle" class="label">Sync</text>
+  <rect x="1274" y="640" width="270" height="109" rx="14" class="accent"/>
+  <text x="1294" y="679" class="head">Firestore re-check</text>
+  <text x="1294" y="710">Rules enforce roles</text>
+  <text x="1294" y="735">and numeric ranges</text>
+
+  <path d="M56 792H1544" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="56" y="832" class="muted">This example uses explicit confirmation. The app also supports fast mode for clear, all-green readings.</text>
+  <text x="1544" y="832" text-anchor="end" class="muted">Sync runs when online.</text>
+</svg>
