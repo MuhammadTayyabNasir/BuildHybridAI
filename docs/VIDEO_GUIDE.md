@@ -59,61 +59,10 @@ Turn on airplane mode **before** scene 2. The status line and the answer badge c
 On-device / Rules. Turn Wi-Fi back on before the cloud scene. This handoff is the single most
 important thing for the "Technological implementation" score, so make it visible and say it out loud.
 
-## Script (about 420 words of narration, 2:50)
+## Script
 
-Narration is what you say over the footage. **On screen** is what to record.
-Captions in quotes are the exact Urdu lines to speak to the app; the English subtitle is in brackets.
-
-### 0:00–0:20 · The problem (impact)
-**On screen:** `design/submission/video-title.png` (3 s) → photo of a handwritten packing sheet →
-the old Excel workbook → the old PowerPoint slide for management (use `docs/diagrams/old-vs-new.svg`).
-
-**Narration:** "In our snack factory, every packing check is written by hand. Someone types the sheets
-into Excel, and every week someone builds a PowerPoint for management. It takes days, and mistakes slip
-through. PMA replaces that whole chain, and it works even when the factory Wi-Fi does not."
-
-### 0:20–0:50 · Voice on the floor, on device (tech)
-**On screen:** login → Today (animated belt) → airplane mode ON → Assistant.
-Speak: "Peri Peri ki humidity 45 dal do" [Set Peri Peri humidity to 45] → Dabba reads it back →
-"haan" [yes] → saved. Zoom on the engine badge (**On-device** / **Rules**).
-
-**Narration:** "This is Dabba, our voice assistant. Operators speak Urdu, Roman Urdu or English. With the
-phone offline, Firebase AI Logic runs Gemini Nano on the device. Dabba reads the value back before saving,
-and every answer shows which engine produced it."
-
-### 0:50–1:20 · Cloud handoff and safety (tech)
-**On screen:** airplane mode OFF → ask "Aaj meri koi entry miss to nahi hui?" [Did I miss any entry
-today?] → missing list. Then say a red value, e.g. "Chips ki temperature 95" → Dabba warns, you correct it.
-Optional 5 s: **Live** button, interrupt Dabba mid-sentence.
-
-**Narration:** "Back online, the same request can go to Gemini in the cloud through Firebase AI Logic,
-protected by App Check. If the main model is busy, PMA switches to a lighter one automatically. Out-of-range
-values are caught on the phone, and Firestore rules check them again on the server, so a tampered client cannot
-save impossible numbers."
-
-### 1:20–1:50 · Paper forms read by AI (idea)
-**On screen:** Sections → Paper forms → pick the scanned sheet → extraction progress → review grid with
-ditto cells highlighted → fix one cell → Save.
-
-**Narration:** "Old paper sheets don't go to waste. PMA reads a handwritten sheet with Firebase AI Logic,
-fills the ditto marks, fixes rows written one column off, and shows everything in a review grid. A person
-approves before anything is saved."
-
-### 1:50–2:30 · From data to management (impact + idea)
-**On screen:** Insights → Build AI dashboard → chart + spoken summary (5 s) → Weekly presentation →
-pick last week → slides appear → switch to **اردو** → press **Present** (Dabba narrates 5 s) → **Export** →
-PowerPoint opens.
-
-**Narration:** "Managers get live dashboards built by Gemini from totals only, never operator names. And the
-weekly PowerPoint that used to take a day is now written by AI in a minute, in English or Urdu. Every number
-on a slide is checked against the app's own calculations before it is shown, then exported as a real PowerPoint file."
-
-### 2:30–2:50 · Whole product + close (design)
-**On screen:** Chrome desktop (web link) with sidebar and Dabba side panel → quick pan over Today and
-Sections → final card with repo link, web link and "MIT licence".
-
-**Narration:** "PMA runs on Android, in Chrome and on iOS, with phone and desktop layouts. Gemini Nano on
-the device, Gemini in the cloud, one app for the whole packing floor. The code, the APK and the web demo are linked below."
+The full shot-by-shot script (device, screen, taps, exact words, captions and
+timings) is in **[VIDEO_SCRIPT.md](VIDEO_SCRIPT.md)**.
 
 ## Editing checklist
 - [ ] Cut dead time (typing, loading) hard. Keep the voice read-back and the engine badge.

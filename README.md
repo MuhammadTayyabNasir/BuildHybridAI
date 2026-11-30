@@ -261,7 +261,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
 - [Idea, audience and demo plan](IDEA.md)
 - [Official hackathon and technical sources](guides/README.md)
 - [Third-party resources and attribution](THIRD_PARTY_NOTICES.md)
-- [Architecture](docs/ARCHITECTURE.md) and [diagrams](docs/diagrams/) · [Devpost submission text](docs/SUBMISSION.md) · [Demo video guide](docs/VIDEO_GUIDE.md) · [UI hand-off](design/ui-handoff/)
+- [Architecture](docs/ARCHITECTURE.md) and [diagrams](docs/diagrams/) · [Devpost submission text](docs/SUBMISSION.md) · [Demo video guide](docs/VIDEO_GUIDE.md) and [script](docs/VIDEO_SCRIPT.md) · [UI hand-off](design/ui-handoff/)
 - [3D art prompts](design/ASSET_PROMPTS_V2.md) (images generated with an AI image model; originals in `design/generated/`)
 
 ## License
