@@ -1,6 +1,9 @@
 # PMA — Packing & Monitoring App
 
-[![CI](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml/badge.svg?branch=pma-pivot)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml)
+[![CI](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/codeql.yml)
+[![Security](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/MuhammadTayyabNasir/BuildHybridAI/badge)](https://securityscorecards.dev/viewer/?uri=github.com/MuhammadTayyabNasir/BuildHybridAI)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-1.0.1-ff6a3d.svg)](CHANGELOG.md)
 ![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter)
@@ -227,12 +230,13 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 - **White-box:** 114 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
   parser, confirm-before-save rules, fast mode, automations, paper-form
   extraction, the weekly report and the PowerPoint writer. Core logic
-  coverage 82–96 % (overall 56 %).
+  coverage 82–96 % (overall 58.5 %, reported by CI on every run).
 - **Tamper tests:** Firestore rules re-check every number on the server
-  (finite, in range, known sections); 9 emulator tests of tampered writes
+  (finite, in range, known sections); 11 emulator tests of tampered writes
   (`NaN`, `Infinity`, wrong types, self-promotion) all rejected.
-- **Static analysis and reviews:** `flutter analyze` clean; CodeRabbit (17
-  findings) and Codex reviews, fixes re-reviewed.
+- **Static analysis and reviews:** `flutter analyze` clean, `dart format`
+  enforced; CodeQL; CodeRabbit (6 rounds, every finding fixed or explained)
+  and Codex reviews.
 - **Black-box:** release APK on a Galaxy A12 (16 scenarios: demo, tour,
   voice entry, cloud answers and fallback, App Check, presentation and
   export, Back, sign-out) and Chrome at phone and desktop sizes; Playwright
@@ -240,8 +244,17 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 - **Performance (Galaxy A12):** warm start 0.9 s, 60 fps while scrolling the
   animated home (0 % of frames over 33 ms), 131 MB memory. Web Lighthouse:
   accessibility 92, SEO 100, first paint 0.7 s.
-- **CI:** GitHub Actions runs analyze, tests, web and Android builds on every
-  push.
+- **CI/CD pipeline (GitHub Actions):**
+
+  | Workflow | Runs on | Checks |
+  |---|---|---|
+  | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 114 unit tests with coverage, web and Android builds, Firestore rules in the emulator (11 tamper tests), Cloud Functions syntax + tests |
+  | [CodeQL](.github/workflows/codeql.yml) | push, PR, weekly | security-and-quality queries for the JavaScript code and the workflows |
+  | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile, dependency review on PRs |
+  | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | push, weekly | supply-chain practices, published score |
+
+  All actions are pinned to commit SHAs; Dependabot raises security fixes for
+  pub and npm and one grouped monthly update for the actions.
 
 ## Versioning and releases
 
