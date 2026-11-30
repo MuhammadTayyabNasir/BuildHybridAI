@@ -41,7 +41,7 @@ jobs:
           total=$(awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{printf "%.1f", (lf ? lh*100/lf : 0)}' coverage/lcov.info)
           echo "Line coverage: ${total}%"
           echo "### Line coverage: ${total}%" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-lcov
           path: flutter_app/coverage/lcov.info
@@ -60,7 +60,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pma-web
           path: flutter_app/build/web
@@ -83,7 +83,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --debug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pma-debug-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
