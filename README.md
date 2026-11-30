@@ -5,7 +5,7 @@
 [![Security](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/MuhammadTayyabNasir/BuildHybridAI/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/MuhammadTayyabNasir/BuildHybridAI/badge)](https://securityscorecards.dev/viewer/?uri=github.com/MuhammadTayyabNasir/BuildHybridAI)
 [![License: MIT](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.1-ff6a3d.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.2-ff6a3d.svg)](CHANGELOG.md)
 ![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter)
 ![Firebase AI Logic](https://img.shields.io/badge/Firebase%20AI%20Logic-Gemini%20Nano%204%20%2B%20Cloud-FFCA28?logo=firebase)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web%20%7C%20iOS-555)
@@ -227,7 +227,7 @@ docs/                 architecture, submission text, iOS guide, screenshots
 
 Full report: [docs/TESTING.md](docs/TESTING.md).
 
-- **White-box:** 114 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
+- **White-box:** 116 unit tests (`flutter test`), including boundary-value tests, covering the Urdu / English
   parser, confirm-before-save rules, fast mode, automations, paper-form
   extraction, the weekly report and the PowerPoint writer. Core logic
   coverage 82–96 % (overall 58.5 %, reported by CI on every run).
@@ -248,7 +248,7 @@ Full report: [docs/TESTING.md](docs/TESTING.md).
 
   | Workflow | Runs on | Checks |
   |---|---|---|
-  | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 114 unit tests with coverage, web and Android builds, Firestore rules in the emulator (11 tamper tests), Cloud Functions syntax + tests |
+  | [CI](.github/workflows/ci.yml) | every push and PR | `dart format`, `flutter analyze`, 116 unit tests with coverage, web and Android builds, Firestore rules in the emulator (11 tamper tests), Cloud Functions syntax + tests |
   | [CodeQL](.github/workflows/codeql.yml) | push, PR, weekly | security-and-quality queries for the JavaScript code and the workflows |
   | [Security](.github/workflows/security.yml) | push, PR, weekly | gitleaks secret scan of the full history, OSV-Scanner on every lockfile, dependency review on PRs |
   | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | push, weekly | supply-chain practices, published score |

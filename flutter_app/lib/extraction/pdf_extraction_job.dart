@@ -57,6 +57,9 @@ class PdfExtractionJob extends ChangeNotifier {
         final page = ExtractedPage.fromJson(
           Map<String, Object?>.from(p as Map),
         );
+        // Pages saved by an older build may still be misaligned.
+        ColumnShift.repairTail(page.rows);
+        WeightCells.clean(page.rows);
         pages[page.page] = page;
       }
       (m['failures'] as Map? ?? const {}).forEach(

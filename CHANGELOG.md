@@ -9,6 +9,26 @@ each release is tagged `vX.Y.Z`.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-11-30
+
+### Changed
+- Mobile nav bar (UI/UX review): icons only at rest; the selected tab shows
+  its label under the icon. Tooltips and screen-reader labels unchanged.
+- Paper forms screen says which sheet it is optimised for (Daily process
+  monitoring packing report) with a miniature of its headings, and warns that
+  other layouts need careful review.
+
+### Fixed
+- Paper forms on real scans: stacked first-weight cells ("21/20") and stray
+  ticks no longer block saving; a date code that lands in Wt 1 (with every
+  weight one column right) is moved back. Restored jobs get the same repairs.
+  On the test sheet, 9 of 13 rows are now ready to save; the other 4 are
+  flagged for a person (product not in the catalogue, unreadable date).
+
+### Added
+- `design/ui-handoff/FEEDBACK.md`: UI/UX review, actions and questions for
+  the client.
+
 ## [1.0.1] - 2026-11-29
 
 ### Fixed
@@ -73,6 +93,7 @@ the author's earlier packing-monitor app (baseline commit `133150f`).
 - Offline sign-in stores a salted PBKDF2 hash instead of the password.
 - App Check on every AI call.
 
-[Unreleased]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/MuhammadTayyabNasir/BuildHybridAI/releases/tag/v1.0.0

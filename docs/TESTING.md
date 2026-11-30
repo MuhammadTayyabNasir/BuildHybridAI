@@ -5,7 +5,7 @@ speed second.
 
 | Area | Method | Result |
 |---|---|---|
-| Unit logic (white-box) | `flutter test`, 114 tests in 15 files | **All pass** (locally and in CI) |
+| Unit logic (white-box) | `flutter test`, 116 tests in 15 files | **All pass** (locally and in CI) |
 | Boundary values | Limits tested at, just inside and just outside | **All pass** (see below) |
 | Tamper / security | Firestore rules in the emulator, 11 attack scenarios | **All pass**: tampered writes are rejected by the server |
 | Code coverage | `flutter test --coverage` (lcov) | Core logic 82–96 %; see below |
@@ -25,7 +25,7 @@ Run with `cd flutter_app && flutter test` (CI runs the same).
 |---|---:|---|
 | `assistant_test.dart` | 40 | Urdu / Roman Urdu / English parsing (number words, sections, shifts), read-back and save only after "haan", "nahi" cancels, "nahi 48 karo" corrects, fast mode saves only all-green readings (yellow/red still ask), fast mode on by default, batch dictation, undo, missed-entry schedule, daily summary wording from the model, general questions answered without saving, offline routing skips the model, voice packing checks, input limits (humidity 0/100/101, temperature 70/71, batch of 20), failed saves stay retryable and a failed batch resumes without duplicates |
 | `automations_test.dart` | 12 | Rule engine: reminders, shift-end missed-reading checks, red-limit alerts, de-duplication, AI-suggested rules stay paused until approved |
-| `extraction_test.dart` | 14 | Column-shift repair on rows copied from a real scanned sheet; ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
+| `extraction_test.dart` | 16 | Column-shift repair on rows copied from a real scanned sheet; ditto filling (OCR misreads `11`, `M`, `of` only in text columns; a numeric moisture `1` is kept), unknown QC results stay unknown, rows with missing machines, invalid weights or partly invalid date codes cannot be saved, resumable PDF jobs |
 | `insights_test.dart` | 7 | The dashboard spec from Gemini is validated against a whitelist; invalid replies fall back to the on-phone dashboard |
 | `weekly_report_test.dart` | 6 | Weekly numbers (only the chosen Mon–Sun week, comparison with the previous week, defects, weakest section), model JSON parsed into 7 slides, template fallback when the reply is not JSON, Urdu deck |
 | `cloud_models_test.dart` | 4 | Newest cloud model tried with a time limit, switch to the fallback model on errors or stalls, 5-minute cooldown, errors reach the caller |
